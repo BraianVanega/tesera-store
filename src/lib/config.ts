@@ -53,6 +53,18 @@ export const config = {
   /** Stock local por debajo del cual el pedido semanal sugiere reponer. */
   lowStockThreshold: 2,
 
+  /**
+   * Precio de lista = costo × (1 + margen) × (1 + mpFeePct). El 5 % cubre la comisión de MP sobre
+   * el precio con margen. Margen: el propio del producto (`Product.marginPct`), si no el de su
+   * categoría, si no `defaultMarginPct`. Brai, 29/11: 25 % general y 50 % en lubricantes.
+   * Al cambiar estos valores: `pnpm catalog:curate reprice`.
+   */
+  listPrice: {
+    defaultMarginPct: 25,
+    mpFeePct: 5,
+    marginPctByCategory: { lubricantes: 50 } as Record<string, number>,
+  },
+
   /** Cargo de acondicionamiento de SM en dropshipping, POR PEDIDO (pesos). Confirmado 25/11/2026. */
   smDropshipFeePerOrder: 2_300,
 

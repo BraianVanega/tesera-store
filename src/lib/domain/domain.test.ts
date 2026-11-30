@@ -4,6 +4,8 @@ import {
   dropshipOrderCost,
   dropshipOrderMargin,
   freeShippingStatus,
+  listPriceFromCost,
+  marginPctFor,
   orderTotals,
   transferPrice,
 } from "./pricing";
@@ -41,6 +43,18 @@ describe("zone", () => {
 });
 
 describe("pricing", () => {
+  it("lista = costo × (1 + margen) × 1,05, entero", () => {
+    expect(listPriceFromCost(10_000, 25)).toBe(13_125);
+    expect(listPriceFromCost(18_743, 25)).toBe(24_600);
+    expect(listPriceFromCost(10_000, 50)).toBe(15_750);
+    expect(listPriceFromCost(10_000, 30, 0)).toBe(13_000);
+  });
+  it("margen: el del producto, si no el de la categoría, si no el general", () => {
+    expect(marginPctFor("vibradores")).toBe(25);
+    expect(marginPctFor("lubricantes")).toBe(50);
+    expect(marginPctFor("lubricantes", 40)).toBe(40);
+    expect(marginPctFor("vibradores", 0)).toBe(0);
+  });
   it("transferencia = lista − 10 %, entero", () => {
     expect(transferPrice(10_000)).toBe(9_000);
     expect(transferPrice(24_990)).toBe(22_491);

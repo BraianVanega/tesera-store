@@ -4,6 +4,27 @@ import { freeShippingKey } from "./zone";
 /** Único lugar donde se redondea dinero. Siempre pesos enteros. */
 const round = (n: number) => Math.round(n);
 
+/** Margen (%) de un producto: el propio, si no el de su categoría, si no el general. */
+export function marginPctFor(
+  category: string,
+  own: number | null = null,
+  rules: {
+    defaultMarginPct: number;
+    marginPctByCategory: Record<string, number>;
+  } = config.listPrice,
+): number {
+  return own ?? rules.marginPctByCategory[category] ?? rules.defaultMarginPct;
+}
+
+/** Precio de lista a partir del costo del proveedor: costo × (1 + margen) × (1 + comisión MP). */
+export function listPriceFromCost(
+  cost: number,
+  marginPct: number,
+  mpFeePct: number = config.listPrice.mpFeePct,
+): number {
+  return round(cost * (1 + marginPct / 100) * (1 + mpFeePct / 100));
+}
+
 /** Precio con transferencia = lista − 10 %. Se comunica como "10% OFF", nunca como recargo por tarjeta. */
 export function transferPrice(listPrice: number, pct = config.transferDiscountPct): number {
   return round(listPrice * (1 - pct / 100));

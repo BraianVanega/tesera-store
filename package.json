@@ -18,6 +18,7 @@
     "postinstall": "prisma generate",
     "sm:sync": "tsx scripts/sm-sync.ts",
     "catalog:import": "tsx scripts/import-sm-catalog.ts",
+    "catalog:curate": "tsx scripts/catalog-curate.ts",
     "order:mark-paid": "tsx scripts/mark-paid.ts"
   },
   "dependencies": {

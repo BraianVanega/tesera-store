@@ -89,6 +89,8 @@ model Product {
   name         String
   description  String?
   price        Int                              // precio de lista (incluye +5% comisión MP)
+  marginPct    Int?                             // margen propio (%); null = el de la categoría (config.listPrice)
+  fixedPrice   Int?                             // precio de lista fijo (gana sobre el margen; reprice no lo pisa)
   category     String
   brand        String?
   isConsumable Boolean  @default(false)         // geles, aceites, preservativos
