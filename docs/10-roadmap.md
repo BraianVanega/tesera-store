@@ -88,13 +88,15 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - **Aceptación:** pago de prueba en sandbox → `PAID`; webhook duplicado no duplica; transferencia vence y libera stock; pedido dropship de prueba despachado a SM. 🛑
 
 ## Fase 5.5 · Admin: catálogo (adelantado de la Fase 7, pedido por Brai el 30/11)
-- [ ] Auth del panel: "Entrar con Google" (Auth.js) con allowlist de emails y roles `OWNER`/`OPERATOR`. Es la base que después usa toda la Fase 7.
-- [ ] `/panel/catalogo` (solo `OWNER`), mobile first:
-  - buscar entre todos los productos de SM y filtrar por publicado, categoría y estado de stock;
-  - por producto: foto, costo, precio, ganancia real, margen propio o precio fijo, categoría, publicar/despublicar; el precio se recalcula en vivo con la misma lógica que `pnpm catalog:curate` (`src/lib/catalog/curate.ts`), y nunca por debajo de costo + comisión de MP;
-  - acciones en lote: publicar varios a la vez y cambiar márgenes de una categoría;
-  - aviso de productos publicados con **costo nuevo de SM** (el sync no cambia precios solo).
-- [ ] `AuditLog` de cada cambio de precio o publicación.
+- [x] Auth del panel: "Entrar con Google" (Auth.js v5, sesión JWT) con allowlist en `User` y roles `OWNER`/`OPERATOR` (`src/lib/auth.ts`, `src/lib/panel/`). El rol se relee de la base en cada página y acción; `src/proxy.ts` solo redirige sin sesión. Allowlist: `pnpm panel:user add <email> --role OWNER`.
+- [x] `/panel/catalogo` (solo `OWNER`), mobile first:
+  - búsqueda por nombre o SKU; filtros publicado/borrador, categoría, con stock y **costo nuevo de SM** (`Product.pricedCost` ≠ costo actual);
+  - ficha: nombre, descripción, categoría (con sugerida), margen propio **o** precio fijo, consumible y publicado; precio, transferencia y ganancia (tarjeta, transferencia y dropship) en vivo; nunca por debajo de costo + comisión de MP;
+  - acciones en lote: publicar, despublicar, cambiar categoría o usar la sugerida;
+  - `/panel/catalogo/margenes`: márgenes por categoría en la tabla `PricingRule`, con vista previa y "Aplicar" (no toca precios fijos).
+- [x] `AuditLog` de cada cambio (antes/después, sin PII). `updateTag("catalog")`: la tienda lo muestra en el próximo request.
+- [x] Tests: unit (acceso, formularios, reglas), integración (`tests/integration/panel.test.ts`) y e2e (`tests/e2e/panel.spec.ts`, cookie de sesión firmada sin Google).
+- ⏳ Falta para la aceptación: credenciales de Google (Brai, ver `11`) y la prueba desde el celular en el preview.
 - **Aceptación:** Brai cambia el precio de un producto y publica otro desde el celular, y la tienda lo muestra en minutos. 🛑
 
 ## Fase 6 · Fulfillment y stock

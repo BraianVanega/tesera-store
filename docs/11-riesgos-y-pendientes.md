@@ -24,7 +24,11 @@
 - [ ] Datos de la cuenta bancaria para transferencias (alias/CBU/titular) → env.
 - [ ] Credenciales de producción de MP y API key de SM (solo en Vercel, nunca en el repo).
 - [ ] Proyecto de Vercel (región `gru1`), base Postgres de desarrollo (Neon o Supabase) y remoto de GitHub: cierran la Fase 0.
-- [ ] Auth del panel (proveedor y variables de entorno): se define en la Fase 7.
+- [ ] **Login del panel con Google** (Fase 5.5). En Google Cloud Console:
+  1. Proyecto nuevo → "Pantalla de consentimiento de OAuth": tipo **Externo**, estado **Prueba**, con tu email y el de Eric como usuarios de prueba (gratis, sin verificación de Google).
+  2. Credenciales → **ID de cliente de OAuth** → Aplicación web. URIs de redireccionamiento: `http://localhost:3000/api/auth/callback/google` y `https://tesera-store-git-feat-fase-5-5-admin-catalogo-braianvanegas-projects.vercel.app/api/auth/callback/google` (y la de producción cuando exista).
+  3. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` y `AUTH_SECRET` (`openssl rand -base64 33`) en `.env.local` y en Vercel → Preview. Nunca en el chat.
+  4. `pnpm panel:user add <tu email> --role OWNER`.
 - [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
 - [ ] **Datos para los ≥ 50 productos reales** (Fase 2): un JSON de `/products` de SM (o la API key) o el CSV de Buttman/SM con su formato. Al curar: categoría, precio, si es consumible y publicar.
 - [ ] Plazo de **Interior** en el badge: hoy "Envío 3 a 6 días"; docs/04 pide tomarlo de la cotización.
@@ -52,6 +56,8 @@
 - [ ] **Lighthouse mobile ≥ 90** en home y ficha (aceptación de la Fase 4): no se pudo correr en esta sesión.
 - [ ] Márgenes del resto de las categorías (hoy 25 %, salvo lubricantes 50 %).
 - [ ] Al publicar los productos reales, despublicar los 12 de ejemplo del seed (`catalog:curate set --sku DEMO-… --unpublish`).
+- [ ] **El e2e no tiene que correr contra Supabase**: `.env.local` apunta a la base del preview y el e2e crea pedidos y espera los productos de ejemplo. Correrlo con una base local: `DATABASE_URL=postgresql://tesera@127.0.0.1:54329/tesera DIRECT_URL=<igual> pnpm test:e2e`.
+- [ ] e2e intermitente (ya existía): "GBA: opciones reales de SM…" a veces falla en móvil porque Next 16 deja la página anterior montada y oculta (dos textos iguales). Pasa al reintentar.
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
 
 ## Riesgos

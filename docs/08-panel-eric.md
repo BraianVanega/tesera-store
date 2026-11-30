@@ -4,8 +4,8 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 
 ## Acceso
 
-- Auth con allowlist de emails (Auth.js, magic link o credenciales); roles `OWNER` (Brai) y `OPERATOR` (Eric). Sesión larga en el dispositivo de Eric.
-- Rutas bajo `/panel` protegidas por middleware; Server Actions verifican el rol siempre.
+- **Implementado en la Fase 5.5:** "Entrar con Google" (Auth.js v5, sesión JWT de 30 días) con allowlist en la tabla `User`; roles `OWNER` (Brai) y `OPERATOR` (Eric). Alta y baja: `pnpm panel:user add <email> --role OWNER|OPERATOR` / `remove <email>`.
+- `src/proxy.ts` redirige `/panel/*` a `/panel/entrar` sin sesión; cada página y cada server action vuelve a verificar el rol contra la base (`requirePanelPage` / `requirePanelAction`). Sin permiso: 404 (el panel no se anuncia).
 - `OPERATOR` no ve costos de proveedor ni ganancia total; ve lo necesario para operar. `OWNER` ve todo. (Confirmar con Brai qué ve Eric de la liquidación: su % sí.)
 
 ## Vistas
