@@ -23,6 +23,9 @@ export default defineConfig({
         "src/lib/shop/**",
         "src/lib/payments/mp-status.ts",
         "src/lib/payments/webhook.ts",
+        "src/lib/catalog/curate.ts",
+        "src/lib/panel/access.ts",
+        "src/lib/panel/catalog-forms.ts",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
       exclude: [

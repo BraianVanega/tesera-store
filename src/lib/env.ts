@@ -51,6 +51,11 @@ export const envSchema = z.object({
   RESEND_API_KEY: optional(z.string().min(1)),
   BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),
 
+  // Panel (Fase 5.5): login con Google vía Auth.js. Sin las tres, el panel dice "falta configurar".
+  AUTH_SECRET: optional(z.string().min(32, "Generalo con: openssl rand -base64 33")),
+  AUTH_GOOGLE_ID: optional(z.string().min(1)),
+  AUTH_GOOGLE_SECRET: optional(z.string().min(1)),
+
   // Vercel Cron: Vercel manda `Authorization: Bearer $CRON_SECRET`.
   CRON_SECRET: optional(z.string().min(16)),
 });

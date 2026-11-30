@@ -19,6 +19,7 @@
     "sm:sync": "tsx scripts/sm-sync.ts",
     "catalog:import": "tsx scripts/import-sm-catalog.ts",
     "catalog:curate": "tsx scripts/catalog-curate.ts",
+    "panel:user": "tsx scripts/panel-user.ts",
     "order:mark-paid": "tsx scripts/mark-paid.ts"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "@prisma/client": "7.10.1",
     "@vercel/blob": "^2.9.0",
     "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",

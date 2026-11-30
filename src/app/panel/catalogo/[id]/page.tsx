@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ProductEditor } from "@/components/panel/product-editor";
+import { PanelTop } from "@/components/panel/top";
+import { CATEGORIES } from "@/lib/catalog/categories";
+import { config } from "@/lib/config";
+import { db } from "@/lib/db";
+import { getAdminProduct } from "@/lib/panel/catalog";
+import { requirePanelPage } from "@/lib/panel/session";
+import { formatMoney } from "@/lib/shop/format";
+
+export default function ProductPage(props: PageProps<"/panel/catalogo/[id]">) {
+  return (
+    <>
+      <PanelTop current="productos" />
+      <Suspense fallback={<main className="p-main" aria-busy="true" />}>
+        <Product {...props} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
+  await requirePanelPage("OWNER");
+  const { id } = await params;
+  const data = id.length <= 40 ? await getAdminProduct(db(), id) : null;
+  if (!data) notFound();
+  const { product: p, rules, cost } = data;
+  const offer = p.offers[0];
+
+  return (
+    <main className="p-main">
+      <Link className="p-hint" href="/panel/catalogo">
+        ← Volver al catálogo
+      </Link>
+      <div className="flex gap-3">
+        {p.images[0] ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="p-thumb" style={{ width: 96, height: 96 }} src={p.images[0].url} alt="" />
+        ) : null}
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="p-eyebrow">{offer?.supplierSku ?? "sin SKU"}</span>
+          <h1 className="p-h1" style={{ textTransform: "none", fontSize: 22 }}>
+            {p.name}
+          </h1>
+          {p.published ? (
+            <Link className="p-hint" href={`/producto/${p.slug}`} target="_blank">
+              Ver en la tienda ↗
+            </Link>
+          ) : null}
+        </div>
+      </div>
+
+      <section className="p-card" aria-label="Proveedor">
+        <div className="m-row">
+          <span className="m-row-k">Costo SM</span>
+          <strong>{cost != null ? formatMoney(cost) : "—"}</strong>
+        </div>
+        <div className="m-row">
+          <span className="m-row-k">Stock SM</span>
+          <span>
+            {offer ? `${offer.stock} · ${offer.stockState ?? "sin dato"}` : "sin oferta de SM"}
+          </span>
+        </div>
+        {p.localStock ? (
+          <div className="m-row">
+            <span className="m-row-k">Stock propio</span>
+            <span>{p.localStock.quantity}</span>
+          </div>
+        ) : null}
+        {data.costChanged ? (
+          <p className="p-error">
+            SM cambió el costo: el precio se calculó con {formatMoney(p.pricedCost ?? 0)}. Guardá
+            para recalcularlo (o revisá el precio fijo).
+          </p>
+        ) : null}
+      </section>
+
+      <ProductEditor
+        product={{
+          id: p.id,
+          name: p.name,
+          description: p.description ?? "",
+          category: p.category,
+          marginPct: p.marginPct,
+          fixedPrice: p.fixedPrice,
+          isConsumable: p.isConsumable,
+          published: p.published,
+        }}
+        cost={cost}
+        minPrice={data.minPrice}
+        suggested={data.suggested}
+        rules={rules}
+        categories={CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }))}
+        fees={{
+          mpFeePct: config.listPrice.mpFeePct,
+          smDropshipFee: config.smDropshipFeePerOrder,
+        }}
+      />
+    </main>
+  );
+}
