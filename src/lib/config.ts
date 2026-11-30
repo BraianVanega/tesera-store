@@ -57,7 +57,8 @@ export const config = {
    * Precio de lista = costo × (1 + margen) × (1 + mpFeePct). El 5 % cubre la comisión de MP sobre
    * el precio con margen. Margen: el propio del producto (`Product.marginPct`), si no el de su
    * categoría, si no `defaultMarginPct`. Brai, 29/11: 25 % general y 50 % en lubricantes.
-   * Al cambiar estos valores: `pnpm catalog:curate reprice`.
+   * Los márgenes vigentes viven en la tabla `PricingRule` (panel → Catálogo → Márgenes); estos
+   * valores son solo el respaldo si falta una fila. `mpFeePct` sí se usa siempre de acá.
    */
   listPrice: {
     defaultMarginPct: 25,

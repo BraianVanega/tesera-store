@@ -91,6 +91,7 @@ model Product {
   price        Int                              // precio de lista (incluye +5% comisión MP)
   marginPct    Int?                             // margen propio (%); null = el de la categoría (config.listPrice)
   fixedPrice   Int?                             // precio de lista fijo (gana sobre el margen; reprice no lo pisa)
+  pricedCost   Int?                             // costo de SM con el que se calculó el precio (≠ costo actual → "costo nuevo")
   category     String
   brand        String?
   isConsumable Boolean  @default(false)         // geles, aceites, preservativos
@@ -104,6 +105,13 @@ model Product {
   updatedAt    DateTime @updatedAt
 
   @@index([category, published])
+}
+
+/// Margen (%) por categoría, editable desde el panel. `_default` = el general. Sin fila → config.listPrice.
+model PricingRule {
+  category  String   @id
+  marginPct Int
+  updatedAt DateTime @updatedAt
 }
 
 model ProductImage {

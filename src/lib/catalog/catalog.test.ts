@@ -185,6 +185,7 @@ describe("producto de catálogo", () => {
     price: 11_900,
     marginPct: null,
     fixedPrice: null,
+    pricedCost: null,
     category: "lubricantes",
     brand: null,
     isConsumable: true,

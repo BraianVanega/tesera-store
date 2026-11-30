@@ -12,7 +12,8 @@
  *       Recalcula todos los precios (después de cambiar márgenes en config.listPrice).
  *
  * Precio = costo de SM × (1 + margen) × 1,05. Margen: el del producto, si no el de la categoría,
- * si no el general (src/lib/config.ts → listPrice). La tienda refresca su cache en minutos.
+ * si no el general (tabla PricingRule, editable en /panel/catalogo/margenes). La tienda refresca
+ * su cache en minutos.
  */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -26,8 +27,10 @@ import {
   parseMargin,
   parseSelection,
   priceFor,
+  referenceCost,
 } from "../src/lib/catalog/curate";
 import { upsertSmProduct } from "../src/lib/catalog/upsert";
+import { loadRules } from "../src/lib/panel/catalog";
 import { createSmClient } from "../src/lib/sm/client";
 import { integrationLogger } from "../src/lib/sm/log";
 import { downloadImage, uploadPublicImage } from "../src/lib/storage/blob";
@@ -68,6 +71,7 @@ async function publish() {
   if (!args.file) throw new Error("Uso: pnpm catalog:curate publish --file seleccion.tsv");
   const { lines, errors } = parseSelection(readFileSync(args.file, "utf8"));
   if (errors.length) throw new Error(`La selección tiene errores:\n${errors.join("\n")}`);
+  const rules = await loadRules(db);
 
   const missing: string[] = [];
   const published: string[] = [];
@@ -77,12 +81,10 @@ async function publish() {
       missing.push(l.sku);
       continue;
     }
-    const price = priceFor({
-      offers: p.offers,
-      category: l.category,
-      marginPct: l.marginPct,
-      fixedPrice: p.fixedPrice,
-    });
+    const price = priceFor(
+      { offers: p.offers, category: l.category, marginPct: l.marginPct, fixedPrice: p.fixedPrice },
+      rules,
+    );
     if (price == null) {
       missing.push(l.sku);
       continue;
@@ -98,6 +100,7 @@ async function publish() {
           marginPct: l.marginPct,
           isConsumable: isConsumableCategory(l.category),
           price,
+          pricedCost: referenceCost(p.offers),
           published: true,
         },
       });
@@ -155,7 +158,8 @@ async function set() {
       `${money(fixedPrice)} no cubre el costo + la comisión de MP: mínimo ${money(min)}`,
     );
   }
-  const price = priceFor({ offers: p.offers, category, marginPct, fixedPrice }) ?? p.price;
+  const rules = await loadRules(db);
+  const price = priceFor({ offers: p.offers, category, marginPct, fixedPrice }, rules) ?? p.price;
   const published = args.publish ? true : args.unpublish ? false : p.published;
   const real = effectiveMarginPct(price, p.offers);
   console.log(
@@ -175,6 +179,7 @@ async function set() {
         marginPct,
         fixedPrice,
         price,
+        pricedCost: referenceCost(p.offers),
         published,
         isConsumable: isConsumableCategory(category),
       },
@@ -187,14 +192,20 @@ async function reprice() {
     where: { offers: { some: { supplier: "SM" } } },
     include: { offers: { where: { supplier: "SM" }, select: { cost: true } } },
   });
+  const rules = await loadRules(db);
   let changed = 0;
   for (const p of products) {
-    const price = priceFor(p);
+    const price = priceFor(p, rules);
     if (price == null || price === p.price) continue;
     changed++;
     if (p.published)
       console.log(`${money(p.price).padStart(11)} → ${money(price).padStart(11)}  ${p.name}`);
-    if (!dry) await db.product.update({ where: { id: p.id }, data: { price } });
+    if (!dry) {
+      await db.product.update({
+        where: { id: p.id },
+        data: { price, pricedCost: referenceCost(p.offers) },
+      });
+    }
   }
   console.log(
     `${dry ? "[dry-run] " : ""}Precios recalculados: ${changed} de ${products.length} (se listan los publicados).`,

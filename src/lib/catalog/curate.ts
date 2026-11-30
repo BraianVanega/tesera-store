@@ -1,13 +1,35 @@
 import { config } from "../config";
-import { listPriceFromCost, marginPctFor } from "../domain/pricing";
+import { listPriceFromCost, marginPctFor, transferPrice } from "../domain/pricing";
 import { isCategory, type CategorySlug } from "./categories";
 
 /**
  * Curado del catálogo (lógica pura; el script `pnpm catalog:curate` solo orquesta).
  *
  * Precio de lista = costo de SM × (1 + margen) × 1,05. Margen: el propio del producto
- * (`Product.marginPct`), si no el de su categoría, si no el general (config.listPrice).
+ * (`Product.marginPct`), si no el de su categoría, si no el general. Los márgenes por categoría
+ * viven en la tabla `PricingRule` (editables desde el panel); sin fila, `config.listPrice`.
  */
+
+export type PricingRules = {
+  defaultMarginPct: number;
+  marginPctByCategory: Record<string, number>;
+};
+
+/** Clave de `PricingRule` para el margen general. */
+export const DEFAULT_RULE = "_default";
+
+/** Filas de `PricingRule` → reglas. Lo que falta sale de `config.listPrice`. */
+export function rulesFromRows(rows: { category: string; marginPct: number }[]): PricingRules {
+  const rules: PricingRules = {
+    defaultMarginPct: config.listPrice.defaultMarginPct,
+    marginPctByCategory: { ...config.listPrice.marginPctByCategory },
+  };
+  for (const r of rows) {
+    if (r.category === DEFAULT_RULE) rules.defaultMarginPct = r.marginPct;
+    else rules.marginPctByCategory[r.category] = r.marginPct;
+  }
+  return rules;
+}
 
 export type SelectionLine = { sku: string; category: CategorySlug; marginPct: number | null };
 
@@ -64,15 +86,70 @@ export function referenceCost(offers: { cost: number }[]): number | null {
 }
 
 /** Precio de lista: el fijo si lo tiene; si no, según su costo, categoría y margen propio. */
-export function priceFor(p: {
-  offers: { cost: number }[];
-  category: string;
-  marginPct: number | null;
-  fixedPrice?: number | null;
-}): number | null {
+export function priceFor(
+  p: {
+    offers: { cost: number }[];
+    category: string;
+    marginPct: number | null;
+    fixedPrice?: number | null;
+  },
+  rules: PricingRules = config.listPrice,
+): number | null {
   if (p.fixedPrice != null) return p.fixedPrice;
   const cost = referenceCost(p.offers);
-  return cost == null ? null : listPriceFromCost(cost, marginPctFor(p.category, p.marginPct));
+  return cost == null
+    ? null
+    : listPriceFromCost(cost, marginPctFor(p.category, p.marginPct, rules));
+}
+
+/** SM cambió el costo desde que se calculó el precio (los productos viejos sin `pricedCost`, no). */
+export function costChanged(p: { pricedCost: number | null; offers: { cost: number }[] }): boolean {
+  const cost = referenceCost(p.offers);
+  return p.pricedCost != null && cost != null && cost !== p.pricedCost;
+}
+
+/**
+ * Cuánto queda por venta (pesos), antes del envío y de los costos fijos:
+ * - `card`: precio de lista − costo − comisión de MP;
+ * - `transfer`: precio con 10 % OFF − costo (la transferencia no paga comisión);
+ * - `dropship`: `card` − cargo de SM por pedido, si el producto sale solo por dropship.
+ */
+export function profitBreakdown(price: number, offers: { cost: number }[]) {
+  const cost = referenceCost(offers);
+  if (cost == null) return null;
+  const card = Math.round(price * (1 - config.listPrice.mpFeePct / 100)) - cost;
+  return {
+    card,
+    transfer: transferPrice(price) - cost,
+    dropship: card - config.smDropshipFeePerOrder,
+  };
+}
+
+/**
+ * Categoría sugerida por palabras del nombre de SM (SM no manda categoría). Es una ayuda para
+ * curar: siempre la confirma una persona. `null` si no hay pista clara.
+ */
+const SUGGESTIONS: [RegExp, CategorySlug][] = [
+  [/SUCCION|SUXX|AIR ?PULSE|SUCCI[OÓ]N/, "succionadores"],
+  [/\bGEL\b|LUBRIC|ACEITE|SACHET|LIMPIADOR|TOY CLEANER|SEDANAL|MISS V|ESENCIA/, "lubricantes"],
+  [/\bPLUG\b|\bANAL\b|DUCHA|ENEMA|PROSTAT/, "anal"],
+  [
+    /CONJUNTO|\bBODY\b|BABY ?DOLL|CAMISOL|PORTALIGA|MEDIAS|CORSET|TANGA|COLALESS|LENCER|CULOTTE|PEZONERA/,
+    "lenceria",
+  ],
+  [
+    /VIBRAD|VIBRO|\bBALA\b|BULLET|RABBIT|CONEJ|WAND|MASAJEADOR|G-SPOT|PUNTO G|REALIST|CONSOLADOR|DILDO/,
+    "vibradores",
+  ],
+  [
+    /\bKIT\b|\bSET\b|ESPOSA|ANTIFAZ|BONDAGE|L[AÁ]TIGO|JUEGO|DADOS|MASTURBA|ANILLO|ARN[EÉ]S|KEGEL/,
+    "kits",
+  ],
+];
+
+export function suggestCategory(name: string): CategorySlug | null {
+  const n = name.toUpperCase();
+  return SUGGESTIONS.find(([re]) => re.test(n))?.[1] ?? null;
 }
 
 /**
