@@ -17,6 +17,13 @@ export const FAKE = {
   mpSecret: "e2e-webhook-secret",
 };
 
+/** Auth.js de prueba: sin Google. El e2e firma la cookie de sesión con este secret. */
+export const E2E_AUTH = {
+  secret: "e2e-auth-secret-0123456789-abcdefghij-xyz",
+  googleId: "e2e-google-id",
+  googleSecret: "e2e-google-secret",
+};
+
 const fixture = (n: string) =>
   JSON.parse(readFileSync(join(process.cwd(), "tests/fixtures/sm", `${n}.json`), "utf8"));
 

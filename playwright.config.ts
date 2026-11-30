@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { FAKE } from "./tests/e2e/fakes";
+import { E2E_AUTH, FAKE } from "./tests/e2e/fakes";
 
 const PORT = Number(process.env.E2E_PORT ?? 3000);
 
@@ -31,6 +31,9 @@ export default defineConfig({
       TRANSFER_CBU: "0000003100000000000001",
       TRANSFER_ALIAS: "tesera.prueba",
       WHATSAPP_NUMBER: "5492230000000",
+      AUTH_SECRET: E2E_AUTH.secret,
+      AUTH_GOOGLE_ID: E2E_AUTH.googleId,
+      AUTH_GOOGLE_SECRET: E2E_AUTH.googleSecret,
     },
   },
 });
