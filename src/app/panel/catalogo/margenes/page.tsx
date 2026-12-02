@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { MarginsEditor } from "@/components/panel/margins-editor";
-import { PanelTop } from "@/components/panel/top";
+import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { DEFAULT_RULE } from "@/lib/catalog/curate";
 import { db } from "@/lib/db";
@@ -14,6 +14,7 @@ export default function MarginsPage() {
       <Suspense fallback={<main className="p-main" aria-busy="true" />}>
         <Margins />
       </Suspense>
+      <PanelTabs current="catalogo" owner />
     </>
   );
 }

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductEditor } from "@/components/panel/product-editor";
-import { PanelTop } from "@/components/panel/top";
+import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { config } from "@/lib/config";
 import { db } from "@/lib/db";
@@ -17,6 +17,7 @@ export default function ProductPage(props: PageProps<"/panel/catalogo/[id]">) {
       <Suspense fallback={<main className="p-main" aria-busy="true" />}>
         <Product {...props} />
       </Suspense>
+      <PanelTabs current="catalogo" owner />
     </>
   );
 }

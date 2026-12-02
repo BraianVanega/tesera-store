@@ -183,3 +183,64 @@
   height: 22px;
   accent-color: var(--text);
 }
+
+/* Pestañas de abajo (Panel.dc.html) */
+.p-tabbar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  z-index: 5;
+}
+.p-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 2px;
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  border-top: 3px solid transparent;
+}
+.p-tab[aria-current="page"] {
+  color: var(--text);
+  border-top-color: var(--accent);
+}
+.p-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.p-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 -4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.p-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.p-urgent {
+  color: var(--accent);
+  font-weight: 600;
+}

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// Por ahora la única vista del panel es Catálogo (Fase 5.5); el resto llega en la Fase 7.
+// La bandeja de entrada del panel es "Hoy" (docs/08).
 export default function PanelHome() {
-  redirect("/panel/catalogo");
+  redirect("/panel/hoy");
 }

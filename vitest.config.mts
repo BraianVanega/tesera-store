@@ -26,6 +26,7 @@ export default defineConfig({
         "src/lib/catalog/curate.ts",
         "src/lib/panel/access.ts",
         "src/lib/panel/catalog-forms.ts",
+        "src/lib/panel/order-forms.ts",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
       exclude: [

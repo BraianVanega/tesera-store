@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { PanelTop } from "@/components/panel/top";
+import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { CATEGORIES, UNCATEGORIZED } from "@/lib/catalog/categories";
 import { db } from "@/lib/db";
 import { listAdminProducts, type AdminRow } from "@/lib/panel/catalog";
@@ -16,6 +16,7 @@ export default function CatalogPage(props: PageProps<"/panel/catalogo">) {
       <Suspense fallback={<main className="p-main" aria-busy="true" />}>
         <Catalog {...props} />
       </Suspense>
+      <PanelTabs current="catalogo" owner />
     </>
   );
 }

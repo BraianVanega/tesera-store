@@ -1,4 +1,4 @@
-import { put } from "@vercel/blob";
+import { get, put } from "@vercel/blob";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -62,4 +62,11 @@ export async function uploadPrivateProof(
     addRandomSuffix: true,
   });
   return blob.url;
+}
+
+/** Lee un comprobante privado (solo el panel, con el token del servidor). null = no existe. */
+export async function readPrivateProof(url: string, token: string) {
+  const r = await get(url, { access: "private", token, useCache: false });
+  if (!r || r.statusCode !== 200) return null;
+  return { stream: r.stream, contentType: r.blob.contentType, size: r.blob.size };
 }

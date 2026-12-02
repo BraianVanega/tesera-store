@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { signOutAction } from "@/app/panel/actions";
 
-/** Encabezado del panel: marca, secciones del catálogo y "Salir". */
-export function PanelTop({ current }: { current: "productos" | "margenes" }) {
+/** Encabezado del panel: marca, "Salir" y (en Catálogo) sus secciones. */
+export function PanelTop({ current }: { current?: "productos" | "margenes" }) {
   return (
     <>
       <header className="p-top">
@@ -13,22 +13,57 @@ export function PanelTop({ current }: { current: "productos" | "margenes" }) {
           </button>
         </form>
       </header>
-      <nav className="flex gap-2 px-4" aria-label="Catálogo">
-        <Link
-          className="p-chip"
-          href="/panel/catalogo"
-          aria-current={current === "productos" ? "page" : undefined}
-        >
-          Productos
-        </Link>
-        <Link
-          className="p-chip"
-          href="/panel/catalogo/margenes"
-          aria-current={current === "margenes" ? "page" : undefined}
-        >
-          Márgenes
-        </Link>
-      </nav>
+      {current ? (
+        <nav className="flex gap-2 px-4" aria-label="Catálogo">
+          <Link
+            className="p-chip"
+            href="/panel/catalogo"
+            aria-current={current === "productos" ? "page" : undefined}
+          >
+            Productos
+          </Link>
+          <Link
+            className="p-chip"
+            href="/panel/catalogo/margenes"
+            aria-current={current === "margenes" ? "page" : undefined}
+          >
+            Márgenes
+          </Link>
+        </nav>
+      ) : null}
     </>
+  );
+}
+
+const TABS = [
+  { key: "hoy", href: "/panel/hoy", label: "Hoy", icon: "◎", ownerOnly: false },
+  { key: "pedidos", href: "/panel/pedidos", label: "Pedidos", icon: "≡", ownerOnly: false },
+  { key: "catalogo", href: "/panel/catalogo", label: "Catálogo", icon: "▦", ownerOnly: true },
+] as const;
+
+/** Pestañas de abajo. Catálogo solo para OWNER (docs/08). */
+export function PanelTabs({
+  current,
+  owner,
+}: {
+  current: (typeof TABS)[number]["key"];
+  owner: boolean;
+}) {
+  return (
+    <nav className="p-tabbar" aria-label="Secciones">
+      {TABS.filter((t) => owner || !t.ownerOnly).map((t) => (
+        <Link
+          key={t.key}
+          className="p-tab"
+          href={t.href}
+          aria-current={current === t.key ? "page" : undefined}
+        >
+          <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>
+            {t.icon}
+          </span>
+          <span>{t.label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }
