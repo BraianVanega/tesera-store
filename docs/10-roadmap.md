@@ -71,12 +71,31 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
   - Fuera de esta fase: el botón "Continuar con tus datos" queda deshabilitado hasta la Fase 5; los links de ayuda/legales del footer y el newsletter del diseño, Fase 8; "más elegidos" por ventas reales, Fase 6 (hoy son los últimos publicados).
 
 ## Fase 5 · Checkout y pagos
-- _Definido por Brai (26/11):_ cadete en MdP gratis desde $ 15.000 (falta el precio por debajo); comprobante de transferencia **subido a Blob y por WhatsApp** (falta el número); MP se integra con ayuda del MCP oficial (`.mcp.json`).
-- [ ] Checkout 3 pasos; segunda cotización con calle y número; guardado de `quoteId`.
-- [ ] `PaymentProvider` + Mercado Pago Checkout Pro, preferencia, webhook verificado e idempotente, efectivo vía MP.
-- [ ] Transferencia: reserva, timer 24 h, comprobante a Blob, `expire-transfers`.
-- [ ] Confirmación (MP / Transferencia) y seguimiento.
+- _Definido por Brai (26/11):_
+  - Cadete en MdP: **$ 2.500 por tanda**, gratis cada tanda desde $ 15.000.
+  - Envío gratis en AMBA: **solo la opción más barata** queda en $ 0; las demás pagan la diferencia.
+  - Comprobante de transferencia: **subido a Blob y por WhatsApp**.
+  - MP se integra con ayuda del MCP oficial (`.mcp.json`).
+- [x] Checkout 3 pasos (`/checkout`); cotización de checkout con calle, número y sucursal; se guarda `quoteId`/`agencyId`. Todo se recalcula en el servidor (`createOrder`); la reserva de stock local es atómica (no sobrevende con dos compras simultáneas).
+- [x] `PaymentProvider` + Mercado Pago Checkout Pro (REST), preferencia neutra, webhook firmado, consulta del pago e idempotente, efectivo vía MP con reserva extendida, reembolso → cancelación.
+- [x] Transferencia: reserva 24 h, cuenta regresiva, datos copiables, comprobante a Blob privado o WhatsApp, vencimiento automático (cron `orders-maintenance`, cada hora desde GitHub Actions `cron.yml`) y `pnpm order:mark-paid`.
+- [x] Confirmación y seguimiento en `/pedido/[code]?t=token` (sin token, "no encontramos ese pedido"; noindex, título "Mi pedido").
+- [x] `markPaid` único: venta local + `StockMovement SALE`, encargos `PENDIENTE` y despacho a SM (si SM falla queda `PAID` y el cron reintenta). Adelanta parte de la Fase 6.
+- Verificado con unit (232 tests, 100 % de cobertura en dominio, tienda y estados de pago), integración contra Postgres y e2e con SM y MP **falsos** (transferencia en MdP, MP con webhook firmado, GBA con sucursal).
+- [x] **Pago en el sandbox de MP** (30/11, preview de Vercel + Supabase): pedido `TS-JM4A9X` → order de MP `processed/accredited` → webhook con firma válida → `PAID`, un solo `PaymentEvent`. El simulador de webhooks valida la firma (con su id inventado MP responde 404 y la tienda contesta 500 para que reintente: es lo esperado).
+- Notas del sandbox: el comprador tiene que ser una cuenta de prueba **Comprador** creada en la app, distinta de la cuenta de prueba de "Credenciales" (esa es la vendedora: con ella el botón Pagar queda deshabilitado).
+- ⏳ Falta: **despacho a SM**. SM no tiene sandbox: se propone probarlo con la primera compra real de Brai en producción (checklist de lanzamiento).
 - **Aceptación:** pago de prueba en sandbox → `PAID`; webhook duplicado no duplica; transferencia vence y libera stock; pedido dropship de prueba despachado a SM. 🛑
+
+## Fase 5.5 · Admin: catálogo (adelantado de la Fase 7, pedido por Brai el 30/11)
+- [ ] Auth del panel: "Entrar con Google" (Auth.js) con allowlist de emails y roles `OWNER`/`OPERATOR`. Es la base que después usa toda la Fase 7.
+- [ ] `/panel/catalogo` (solo `OWNER`), mobile first:
+  - buscar entre todos los productos de SM y filtrar por publicado, categoría y estado de stock;
+  - por producto: foto, costo, precio, ganancia real, margen propio o precio fijo, categoría, publicar/despublicar; el precio se recalcula en vivo con la misma lógica que `pnpm catalog:curate` (`src/lib/catalog/curate.ts`), y nunca por debajo de costo + comisión de MP;
+  - acciones en lote: publicar varios a la vez y cambiar márgenes de una categoría;
+  - aviso de productos publicados con **costo nuevo de SM** (el sync no cambia precios solo).
+- [ ] `AuditLog` de cada cambio de precio o publicación.
+- **Aceptación:** Brai cambia el precio de un producto y publica otro desde el celular, y la tienda lo muestra en minutos. 🛑
 
 ## Fase 6 · Fulfillment y stock
 - [ ] `markPaid` → LOCAL/ENCARGO/DROPSHIP según `availability`.
@@ -86,7 +105,8 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - **Aceptación:** los tres caminos de venta funcionan de punta a punta con datos de prueba. 🛑
 
 ## Fase 7 · Panel de Eric
-- [ ] Auth con allowlist y roles; vistas de `08-panel-eric.md`; `AuditLog`.
+- [ ] Vistas de `08-panel-eric.md` sobre la auth de la Fase 5.5; `AuditLog`.
+- [ ] Vista **Ventas** (solo `OWNER`): facturación, ganancia y pedidos del mes.
 - [ ] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio).
 - **Aceptación:** Eric completa un día de operación de ejemplo solo con el panel en su teléfono. 🛑
 

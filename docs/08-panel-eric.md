@@ -17,6 +17,8 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 | **Pedido semanal** | Borrador del `RestockOrder`: encargos pendientes + productos con stock < 2; total estimado para el pedido a SM; Eric revisa, Brai lo realiza; al llegar, "Recibido" carga stock y marca encargos RECIBIDO. |
 | **Pedidos** | Filtros por estado, canal, zona, método de pago. Detalle con timeline y acciones permitidas según estado. |
 | **Transferencias a verificar** | Comprobante, monto exacto esperado, vencimiento; botón "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Rechazar". |
+| **Catálogo** (solo `OWNER`, Fase 5.5) | Buscar todos los productos de SM; publicar, categoría, margen propio o precio fijo, con precio y ganancia en vivo; acciones en lote; aviso de costos nuevos de SM. |
+| **Ventas** (solo `OWNER`) | Facturación, ganancia y pedidos del mes. |
 | **Liquidación** | Ganancia del mes y el % de Eric (configurable, hoy 40 %), el resto para Brai; detalle por venta (ver fórmulas en `03`). |
 
 ## Alertas visibles (sin salir del panel)

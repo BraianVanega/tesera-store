@@ -1,4 +1,4 @@
-import { toPesos } from "../domain/pricing";
+import { listPriceFromCost, marginPctFor, toPesos } from "../domain/pricing";
 import type { SmProduct } from "../sm/schemas";
 import { UNCATEGORIZED } from "./categories";
 
@@ -29,10 +29,7 @@ export type OfferData = {
 export type ProductDraft = {
   slug: string;
   name: string;
-  /**
-   * TODO(brai): `price` = costo + margen + 5 % MP (docs/04), pero el margen no está definido.
-   * Mientras tanto el borrador toma el precio sugerido de SM como referencia y no se publica.
-   */
+  /** Costo de SM + margen general + 5 % de MP. Al publicar se recalcula con el de la categoría. */
   price: number;
   category: string;
   brand: string | null;
@@ -94,7 +91,7 @@ export function mapSmProduct(
     draft: {
       slug: uniqueSlug(p.nombre, sku, opts.slugTaken ?? (() => false)),
       name: p.nombre.trim(),
-      price: toPesos(p.precioSugeridoPublico),
+      price: listPriceFromCost(toPesos(p.costoCliente), marginPctFor(UNCATEGORIZED)),
       category: UNCATEGORIZED,
       brand: p.marca?.trim() || null,
       isConsumable: false,

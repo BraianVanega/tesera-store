@@ -23,7 +23,19 @@ export const smProductSchema = z.object({
   estado: smStockState,
   permiteFlex: z.boolean().nullish(),
   pesoGramos: z.number().nullish(),
-  dimensionesCm: z.object({ largo: z.number(), ancho: z.number(), alto: z.number() }).nullish(),
+  /** La API real manda `{largo:null,ancho:null,alto:null}` cuando no hay medidas: queda null. */
+  dimensionesCm: z
+    .object({
+      largo: z.number().nullish(),
+      ancho: z.number().nullish(),
+      alto: z.number().nullish(),
+    })
+    .nullish()
+    .transform((d) =>
+      d && d.largo != null && d.ancho != null && d.alto != null
+        ? { largo: d.largo, ancho: d.ancho, alto: d.alto }
+        : null,
+    ),
   imagenes: z.array(z.object({ orden: z.number().int(), url: z.string().url() })).default([]),
   ultimaActualizacion: z.string().nullish(),
 });

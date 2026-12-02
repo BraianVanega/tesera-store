@@ -101,7 +101,7 @@ Con ~2000 SKU, `/stock` completo son ≈10 páginas por corrida: a 30 min sería
 1. Credenciales en env: `SM_API_BASE_URL`, `SM_API_KEY`. Nunca en cliente.
 2. Upsert de ofertas por `[supplier, supplierSku, mode]` con `syncedAt = now`. Si el sync falla **no borrar**: alertar; una oferta con `syncedAt` mayor a `SM_STALE_HOURS` se trata como sin stock.
 3. Catálogo nuestro (curado ~50 productos, textos de marca) y datos de SM (costo, stock, fotos) están separados: `Product` ↔ `SupplierOffer` por `supplierSku`. Un script `scripts/import-sm-catalog.ts` crea borradores de `Product` para que Brai/Eric elijan cuáles publicar.
-4. `Product.price` lo define Tésera (costo + margen + 5 % MP); `precioSugeridoPublico` es solo referencia.
+4. `Product.price` lo define Tésera: `costo × (1 + margen) × 1,05`, con margen por categoría o por producto (`config.listPrice`, `pnpm catalog:curate`); `precioSugeridoPublico` es solo referencia.
 5. **Despacho** (`dispatch.ts`): al `PAID`, revalidar stock → armar el body con el `quoteId` del checkout → `POST /orders` con `externalOrderId = order.code` → guardar `supplierOrderId`, `warnings`, `dispatchedAt`. Si hay warning de stock o de recálculo de envío, marcar `Order.needsAttention = true` para que se vea en el panel.
 6. Fallas: 4xx → `IntegrationLog` + `needsAttention`; 5xx/timeouts/429 → reintentar con backoff; tras 3 fallos, alerta por email a Brai.
 7. Saldo de cuenta corriente: la API no lo expone; recordatorio manual en el panel de Eric (ver `08`).

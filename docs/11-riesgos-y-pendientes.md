@@ -25,26 +25,33 @@
 - [ ] Credenciales de producción de MP y API key de SM (solo en Vercel, nunca en el repo).
 - [ ] Proyecto de Vercel (región `gru1`), base Postgres de desarrollo (Neon o Supabase) y remoto de GitHub: cierran la Fase 0.
 - [ ] Auth del panel (proveedor y variables de entorno): se define en la Fase 7.
-- [ ] **Regla de precio de lista** (Fase 2): `Product.price` = costo + margen + 5 % MP (docs/04), pero falta el margen. Hoy los borradores importados toman `precioSugeridoPublico` como referencia.
+- [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
 - [ ] **Datos para los ≥ 50 productos reales** (Fase 2): un JSON de `/products` de SM (o la API key) o el CSV de Buttman/SM con su formato. Al curar: categoría, precio, si es consumible y publicar.
 - [ ] Plazo de **Interior** en el badge: hoy "Envío 3 a 6 días"; docs/04 pide tomarlo de la cotización.
 - [ ] Valor de `config.sm.staleHours` (oferta vieja = sin stock): hoy **6 h**. ¿Va?
-- [ ] **`SM_API_KEY` en `.env.local`** para probar contra la API real (sync, stock y cotizaciones; nunca se crean pedidos de prueba).
+- [x] ~~**`SM_API_KEY` en `.env.local`**~~ (29/11). La API real manda `dimensionesCm` con valores `null`: el schema ya lo acepta.
 - [ ] Forma real de `GET /stock`: la doc no la muestra; se asumió `sku`/`stock`/`estado`.
 - [ ] Secrets del repo de GitHub `CRON_BASE_URL` y `CRON_SECRET` (el mismo de Vercel) para los crons frecuentes de SM. Alternativa: Vercel Pro y todo en `vercel.json`.
-- [ ] **Precio del cadete en MdP** por debajo de $ 15.000 (Fase 5), y si hay un cadete por tanda o uno solo.
-- [ ] **Número de WhatsApp** para el comprobante de transferencia (Fase 5, `WHATSAPP_NUMBER`).
-- [ ] **Credenciales de prueba de MP** (Fase 5). El MCP ayuda a integrar, pero la tienda llama a la API de MP con `MP_ACCESS_TOKEN`.
-- [ ] Nombre de fantasía definitivo para `statement_descriptor` y confirmar longitud permitida por MP.
+- [x] ~~**Precio del cadete en MdP**~~: $ 2.500 por tanda (26/11), `config.mdpCourierFee`.
+- [ ] **Número de WhatsApp** para el comprobante de transferencia (Fase 5, `WHATSAPP_NUMBER`). Sin él no se muestra el botón.
+- [ ] **Datos de la cuenta para transferir** (`TRANSFER_HOLDER`, `TRANSFER_CBU`, `TRANSFER_ALIAS`, solo en Vercel). Sin ellos la página del pedido dice "te pasamos los datos por WhatsApp".
+- [x] ~~**Credenciales de prueba de MP** y **`MP_WEBHOOK_SECRET`**~~ (Fase 5, cargadas en Preview). El MCP ayuda a integrar, pero la tienda llama a la API de MP con `MP_ACCESS_TOKEN`. Configurar la URL del webhook (`/api/webhooks/mercadopago`, evento **"Order (Mercado Pago)"**) en "Configuración de Webhooks" de la app.
+- [x] ~~**Probar la firma del webhook con el simulador de MP**~~ (30/11: valida; compra de prueba pagada de punta a punta). La plantilla ya está confirmada con la doc oficial de Checkout Pro (Orders).
+- [ ] **Pago con tarjeta después de vencida la reserva de MP**: con la API de Orders, MP no corta el link a las 2 h (la order dura `P4D` para cubrir el ticket de efectivo). Hoy ese pago cae en `late` y Eric lo resuelve. Si pasa seguido: cancelar la order de MP al vencer la reserva (guardar el id de la order).
+- [ ] **`config.mpHoldHours`** (cuánto se reserva el stock mientras el cliente paga con MP): hoy **2 h**. ¿Va?
+- [ ] Nombre de fantasía definitivo para `statement_descriptor` (hoy `"TESERA"`; MP acepta hasta 13 caracteres).
+- [ ] Página del pedido sin token: con PPR el 404 es "blando" (HTTP 200 + noindex + "no encontramos ese pedido"). No expone datos; si se quiere un 404 real, hay que sacar la página del prerender parcial.
 - [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento).
 - [ ] Retención de datos (`PII_RETENTION_MONTHS`).
 - [ ] Confirmar: ¿email transaccional al cliente? (el panel de Eric es el único aviso interno; el cliente necesita al menos la confirmación y el link de seguimiento).
 - [ ] Qué ve Eric de costos y de la liquidación.
 - [ ] Proveedor del plan B de pagos (cripto u otro) cuando se decida.
 - [x] ~~**GBA sin cotización**~~: resuelto en la Fase 3; la zona sale de la cotización (`moova-flex`). Solo sin SM se vuelve a la detección por CP.
-- [ ] **Envío gratis por tanda en MdP** (Fase 4): con carrito mixto, la barra mide solo lo que llega hoy (como en el diseño). Confirmar que la tanda de 5 a 10 días paga su envío aparte (o va gratis).
+- [x] ~~**Envío gratis por tanda en MdP**~~: cada tanda paga su cadete salvo que llegue a $ 15.000 (26/11).
 - [ ] **"Salir ya"** lleva a `https://www.smn.gob.ar/` (`src/lib/shop/constants.ts`). Confirmar el sitio neutro. Borra carrito y zona; deja el modo discreto prendido.
 - [ ] **Lighthouse mobile ≥ 90** en home y ficha (aceptación de la Fase 4): no se pudo correr en esta sesión.
+- [ ] Márgenes del resto de las categorías (hoy 25 %, salvo lubricantes 50 %).
+- [ ] Al publicar los productos reales, despublicar los 12 de ejemplo del seed (`catalog:curate set --sku DEMO-… --unpublish`).
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
 
 ## Riesgos
@@ -66,7 +73,8 @@
 
 - [ ] Compra real por MP, transferencia y efectivo, y en MdP, AMBA e Interior.
 - [ ] Webhook de MP en producción con firma verificada; reembolso de prueba.
-- [ ] Pedido real a SM con `quoteId` y seguimiento hasta `DELIVERED`.
+- [ ] Pedido real a SM con `quoteId` y seguimiento hasta `DELIVERED` (primera compra real de Brai: prueba también el despacho de la Fase 5).
+- [ ] Regenerar el secret de Protection Bypass de Vercel (quedó en el chat) y actualizar la URL del webhook de prueba de MP.
 - [ ] Emails neutros revisados en Gmail/Outlook (asunto, remitente, vista previa).
 - [ ] Todas las páginas sensibles con `noindex` y sin trackers de terceros.
 - [ ] Textos legales publicados y botón de arrepentimiento probado.
