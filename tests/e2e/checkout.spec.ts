@@ -16,7 +16,7 @@ async function addToCart(page: Page, slug: string) {
 async function fillData(page: Page, opts: { province?: string } = {}) {
   await page.getByLabel("Nombre y apellido").fill("Prueba E2E");
   await page.getByLabel("Email").fill(`e2e-${Date.now()}@tesera.test`);
-  await page.getByLabel("Teléfono").fill("2235550000");
+  await page.getByLabel("Teléfono").fill(`223${String(Date.now()).slice(-7)}`);
   if (opts.province) {
     await page.getByLabel("Localidad").fill("Lanús");
     await page.getByLabel("Provincia").selectOption({ label: opts.province });
@@ -157,7 +157,7 @@ test("GBA: opciones reales de SM, la más barata gratis y retiro en sucursal", a
   await continuar.click();
   await page.getByRole("button", { name: "Confirmar y ver datos de transferencia" }).click();
   await expect(page).toHaveURL(/\/pedido\/TS-/);
-  await expect(page.getByText("Retiro en sucursal de Correo")).toBeVisible();
+  await expect(page.getByText("Retiro en sucursal de Correo").first()).toBeVisible();
 });
 
 test("el pedido sin el token del link no existe", async ({ page }) => {

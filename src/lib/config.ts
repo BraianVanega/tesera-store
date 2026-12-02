@@ -26,6 +26,12 @@ export const config = {
   transferHoldHours: 24,
 
   /**
+   * Pedidos sin pagar por cliente (mismo email o teléfono) en las últimas 24 h. Evita que alguien
+   * bloquee el stock propio con pedidos que no piensa pagar.
+   */
+  maxPendingOrdersPerContact: 3,
+
+  /**
    * Horas de reserva de un pedido con Mercado Pago mientras el cliente paga (si abandona, se libera).
    * TODO(brai): confirmar (propuesta 2 h).
    */
