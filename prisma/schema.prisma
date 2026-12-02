@@ -270,6 +270,7 @@ model Order {
   supplierWarnings Json?
   trackingCode    String?
   dispatchedAt    DateTime?
+  localDeliveredAt DateTime?                       // lo de stock propio ya entregado (pedido mixto: lo de SM llega después)
 
   needsAttention  Boolean       @default(false)
   attentionNote   String?

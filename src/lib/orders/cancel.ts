@@ -33,6 +33,9 @@ export async function cancelOrder(
         notes.push("hay productos ya pedidos al proveedor");
       }
       if (from === "SHIPPED" || from === "DELIVERED") notes.push("el pedido ya había salido");
+      if (order.localDeliveredAt && from !== "SHIPPED" && from !== "DELIVERED") {
+        notes.push("lo de stock propio ya se había entregado");
+      }
     }
 
     const moved = await tx.order.updateMany({
@@ -51,7 +54,7 @@ export async function cancelOrder(
         await tx.$executeRaw`
           UPDATE "LocalStock" SET "reserved" = GREATEST("reserved" - ${i.quantity}, 0)
           WHERE "productId" = ${i.productId}`;
-      } else if (from === "PAID" || from === "FULFILLING") {
+      } else if ((from === "PAID" || from === "FULFILLING") && !order.localDeliveredAt) {
         // Todavía no se entregó: vuelve al stock.
         await tx.$executeRaw`
           UPDATE "LocalStock" SET "quantity" = "quantity" + ${i.quantity}
