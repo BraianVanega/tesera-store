@@ -61,6 +61,9 @@
 - [ ] **Retiro en MdP:** cargar `PICKUP_AREA` (barrio), `PICKUP_HOURS` (ej. "de 10 a 19 h") y `PICKUP_ADDRESS` en Vercel. Sin barrio y horario la opción no aparece; sin dirección, la página del pedido dice que se la pasamos por WhatsApp.
 - [ ] Retiro y envío en el día piden igual la dirección en el paso 1 del checkout (queda guardada por si después prefiere envío). Si molesta, se reordena el checkout.
 - [ ] Feriados: el cadete "mañana" no los contempla (solo domingos).
+- [ ] **Emails:** crear la cuenta de Resend, verificar el dominio y cargar `RESEND_API_KEY` y `EMAIL_FROM` (ej. `Tésera <pedidos@tudominio.com.ar>`). Sin eso, no sale ningún email (el resto funciona igual).
+- [ ] **Liquidación:** confirmar si el abono de SM ($ 50.000) se descuenta antes del % de Eric (hoy sí, supuesto del kit) y si hay otros costos fijos (`config.fixedMonthlyCosts`).
+- [ ] **Catálogo para amigos:** `/amigos` (no se indexa ni está en el menú). Muestra lo que tiene stock propio disponible.
 - [ ] **Dar de alta a Eric en el panel** cuando empiece a operar: `pnpm panel:user add <email> --role OPERATOR` (ya es usuario de prueba en Google). Ve Hoy y Pedidos, no costos ni catálogo.
 - [ ] Ganancia del pedido en el panel: lo de stock propio usa el costo de la **última compra** cargada (los ítems LOCAL no guardan costo). Para la liquidación (Fase 7) conviene guardar el costo al vender.
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.

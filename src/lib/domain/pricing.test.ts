@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../config";
-import { allocateByValue, dropshipOrderMargin, unitCostWithShipping } from "./pricing";
+import { allocateByValue, dropshipOrderMargin, percentOf, unitCostWithShipping } from "./pricing";
 import { isCaba, isMdp } from "./zone";
 
 describe("prorrateo del envío semanal (por valor)", () => {
@@ -63,5 +63,13 @@ describe("textos al cliente", () => {
   it("ningún plazo dice 'encargo'", () => {
     for (const t of Object.values(config.delivery))
       expect(t.toLowerCase()).not.toContain("encargo");
+  });
+});
+
+describe("porcentaje redondeado", () => {
+  it("redondea a pesos", () => {
+    expect(percentOf(100_001, 40)).toBe(40_000);
+    expect(percentOf(3, 50)).toBe(2);
+    expect(percentOf(0, 40)).toBe(0);
   });
 });

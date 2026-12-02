@@ -152,3 +152,8 @@ export function unitCostWithShipping(
 export function toPesos(amount: number): number {
   return round(amount);
 }
+
+/** `pct` % de un monto, redondeado a pesos (liquidación, comisiones). */
+export function percentOf(amount: number, pct: number): number {
+  return round((amount * pct) / 100);
+}

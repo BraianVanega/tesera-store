@@ -27,7 +27,12 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 - Entregas por partes (`src/lib/orders/fulfill.ts`): lo de stock propio (`Order.localDeliveredAt`), lo encargado (encargos → ENTREGADO) y lo de SM ("Llegó lo de SM": SHIPPED → DELIVERED). El pedido pasa a DELIVERED cuando no queda nada por entregar, recorriendo las transiciones válidas.
 - Contacto: botón de WhatsApp al cliente con saludo neutro (sin nombres de productos) y "Llamar".
 - Cada acción deja `AuditLog` (`order.paid`, `order.cancel`, `order.delivered.local`, `order.delivered.encargos`, `order.delivered`, `order.attention.resolved`).
-- Pendiente: Stock local (+/− y cargar compra), Pedido semanal, Ventas y Liquidación.
+- **Stock** (`/panel/stock`, OWNER y OPERATOR): lista de lo que hay en Mar del Plata (en mano, reservado, disponible) y "Sumar otro producto" para cargar algo que todavía no tenía stock.
+  - "Entrada" (`IN`): unidades que llegaron. El costo por unidad solo lo carga y lo ve OWNER; a Eric se le ignora.
+  - "Contar" (`ADJUST` por la diferencia, con motivo obligatorio). No deja bajar de lo reservado por pedidos sin pagar.
+  - `AuditLog` `stock.in` / `stock.adjust` e invalida el catálogo de la tienda.
+- **Ventas** (`/panel/ventas`, solo OWNER): pedidos pagados del mes (por `paidAt`, sin los cancelados), facturación, ganancia (la misma del detalle) y la **liquidación**: ganancia − `config.fixedMonthlyCosts` = neta; Eric cobra `config.operatorProfitSharePct` de la neta si es positiva. Avisa los pedidos sin costo cargado. Es una vista calculada: todavía no se "cierra" el mes ni se guarda el % de cada mes.
+- Pendiente: Pedido semanal (encargos agrupados), recepción en dos pasos y cierre mensual de la liquidación.
 
 ## Alertas visibles (sin salir del panel)
 

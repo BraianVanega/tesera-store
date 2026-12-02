@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { monthKey, monthLabel, monthRange, parseMonth, settlement, shiftMonth } from "./sales-math";
+
+describe("ventas · meses", () => {
+  const now = new Date("2026-12-01T02:00:00Z"); // 30/11 23:00 en Argentina
+  it("lee el mes de la URL o usa el actual de Argentina", () => {
+    expect(parseMonth("2026-10", now)).toEqual({ year: 2026, month: 10 });
+    expect(parseMonth(undefined, now)).toEqual({ year: 2026, month: 11 });
+    expect(parseMonth("2026-13", now)).toEqual({ year: 2026, month: 11 });
+    expect(parseMonth("2026-00", now)).toEqual({ year: 2026, month: 11 });
+    expect(parseMonth(["2026-10"], now)).toEqual({ year: 2026, month: 11 });
+  });
+  it("navega, nombra y arma el rango en hora de Argentina", () => {
+    expect(shiftMonth({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
+    expect(shiftMonth({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
+    expect(monthKey({ year: 2026, month: 3 })).toBe("2026-03");
+    expect(monthLabel({ year: 2026, month: 12 })).toBe("diciembre 2026");
+    expect(monthRange({ year: 2026, month: 12 })).toEqual({
+      from: new Date("2026-12-01T03:00:00Z"),
+      to: new Date("2027-01-01T03:00:00Z"),
+    });
+  });
+});
+
+describe("ventas · liquidación", () => {
+  it("descuenta los fijos y reparte la neta", () => {
+    expect(settlement(150_001, [{ amount: 50_000 }], 40)).toEqual({
+      fixedCosts: 50_000,
+      net: 100_001,
+      operator: 40_000,
+      owner: 60_001,
+      missingForBreakEven: 0,
+    });
+  });
+  it("sin cubrir los fijos: el operador no cobra y se ve cuánto falta", () => {
+    expect(settlement(20_000, [{ amount: 50_000 }, { amount: 1_000 }], 40)).toEqual({
+      fixedCosts: 51_000,
+      net: -31_000,
+      operator: 0,
+      owner: -31_000,
+      missingForBreakEven: 31_000,
+    });
+  });
+});

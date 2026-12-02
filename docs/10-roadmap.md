@@ -104,14 +104,16 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - [x] Entregas desde el panel (02/12): stock propio, encargos y lo de SM por separado (`src/lib/orders/fulfill.ts`, `Order.localDeliveredAt`).
 - [ ] Movimientos de stock, encargos, restock semanal (borrador automático).
 - [ ] Poll de estado de SM → `SHIPPED` con `trackingCode` (`DELIVERED` lo marca Eric hasta conocer los valores de `fulfillmentStatus`).
-- [ ] **Carga de stock manual** con vista previa editable (producto, cantidad, costo neto unitario, costo de envío a prorratear) y recepción en dos pasos (ENVIADO → RECIBIDO). Sin PDF en v1.
+- [x] Carga de stock manual simple (02/12): "Entrada" con costo y "Contar" por producto en `/panel/stock`.
+- [ ] Carga de una compra entera con vista previa editable (producto, cantidad, costo neto unitario, costo de envío a prorratear) y recepción en dos pasos (ENVIADO → RECIBIDO). Sin PDF en v1.
 - **Aceptación:** los tres caminos de venta funcionan de punta a punta con datos de prueba. 🛑
 
 ## Fase 7 · Panel de Eric
 - [x] **Hoy** (transferencias a verificar, entregas en MdP, pedidos con atención) y **Pedidos** (lista con filtros y detalle con acciones), para OWNER y OPERATOR, con `AuditLog` (02/12).
-- [ ] Resto de las vistas de `08-panel-eric.md`: Stock local, Pedido semanal.
-- [ ] Vista **Ventas** (solo `OWNER`): facturación, ganancia y pedidos del mes.
-- [ ] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio).
+- [x] Stock local (02/12).
+- [ ] Pedido semanal.
+- [x] Vista **Ventas** (solo `OWNER`, 02/12): facturación, ganancia y pedidos del mes.
+- [x] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio), calculada en Ventas (02/12). Falta el cierre mensual que guarde el % vigente.
 - **Aceptación:** Eric completa un día de operación de ejemplo solo con el panel en su teléfono. 🛑
 
 ## Segunda parte (después del lanzamiento v1)
@@ -121,7 +123,7 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 
 ## Fase 8 · Legales, emails y discreción
 - [ ] Términos, privacidad, cambios y devoluciones, envíos, botón de arrepentimiento (textos los valida Brai con un abogado).
-- [ ] Emails transaccionales neutros al cliente (confirmación y seguimiento) con Resend — *supuesto: sí se envía email al cliente aunque no haya avisos a Eric; Brai confirma*.
+- [x] (02/12, se activan con `RESEND_API_KEY` + `EMAIL_FROM`: transferencia pendiente, pago recibido, en camino) Emails transaccionales neutros al cliente (confirmación y seguimiento) con Resend — *supuesto: sí se envía email al cliente aunque no haya avisos a Eric; Brai confirma*.
 - [ ] Anonimización/supresión de datos; revisión con el checklist de `07`.
 - **Aceptación:** checklist de discreción en verde para todas las pantallas y mails. 🛑
 
@@ -132,7 +134,8 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - **Aceptación:** validación de datos estructurados sin errores; sitemap correcto; artículo modelo con respuesta inicial + FAQ. 🛑
 
 ## Fase 10 · Endurecimiento y lanzamiento
-- [ ] Seguridad: headers (CSP, HSTS), rate limit en login/seguimiento/webhooks, revisión de secretos, dependabot.
+- [x] Headers (CSP sin nonce, HSTS, `Referrer-Policy: same-origin`, `X-Frame-Options`) y tope de 3 pedidos sin pagar por email o teléfono en 24 h (02/12).
+- [ ] Rate limit de Vercel Firewall en `/pedido/*` y `/api/webhooks/*` (regla en el dashboard), dependabot.
 - [ ] E2E completos (Playwright) en CI; pruebas de carga ligeras en cotización/checkout.
 - [ ] Monitoreo y alertas (sync SM, webhooks MP).
 - [ ] Checklist de lanzamiento (`11`), dominio, credenciales de producción de MP y SM, compra de prueba real.
