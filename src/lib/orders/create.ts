@@ -4,7 +4,8 @@ import { config } from "../config";
 import {
   buildCheckout,
   checkoutTotals,
-  COURIER_CODE,
+  MDP_CODES,
+  type MdpOptions,
   type CheckoutForm,
   type PaymentMethod,
   type QuotedOption,
@@ -37,6 +38,8 @@ export type CreateOrderInput = {
   /** Cotización de CHECKOUT (con calle y número). Obligatoria fuera de MdP. */
   quote?: { quoteId: string | null; options: QuotedOption[]; agencyId?: string };
   now?: Date;
+  /** Retiro y envío en el día de MdP (configuración del entorno). */
+  mdp?: Omit<MdpOptions, "now">;
 };
 
 export type CreatedOrder = {
@@ -62,14 +65,17 @@ export async function createOrder(
     db,
     input.cart.lines.map((l) => l.id),
   );
-  const checkout = buildCheckout(input.cart, products, input.zone, input.quote?.options ?? []);
+  const checkout = buildCheckout(input.cart, products, input.zone, input.quote?.options ?? [], {
+    ...input.mdp,
+    now,
+  });
   if (checkout.lines.length === 0) {
     throw new CheckoutError("Tu pedido quedó vacío: los productos ya no están disponibles.");
   }
   const totals = checkoutTotals(checkout, input.shippingCode, input.method);
   if (!totals) throw new CheckoutError("Elegí una opción de envío.");
 
-  const isCourier = input.shippingCode === COURIER_CODE;
+  const isCourier = MDP_CODES.has(input.shippingCode);
   if (!isCourier) {
     if (!input.quote?.quoteId) {
       throw new CheckoutError("No pudimos confirmar el envío. Probá de nuevo en un momento.");

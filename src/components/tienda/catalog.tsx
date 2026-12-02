@@ -102,7 +102,7 @@ async function CatalogBody({
       aria-current={filters.today ? "true" : undefined}
       scroll={false}
     >
-      <span>Entrega hoy en Mar del Plata</span>
+      <span>Llega mañana en Mar del Plata</span>
       <span aria-hidden="true">{filters.today ? "✓" : ""}</span>
     </Link>
   );

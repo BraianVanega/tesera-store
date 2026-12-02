@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CatalogProduct } from "../catalog/queries";
 import {
   buildCheckout,
@@ -6,6 +6,8 @@ import {
   checkoutTotals,
   COURIER_CODE,
   deliveryGroups,
+  PICKUP_CODE,
+  SAME_DAY_CODE,
   needsQuote,
   shippingLabel,
   type QuotedOption,
@@ -60,6 +62,110 @@ const quoted: QuotedOption[] = [
   },
 ];
 
+// Miércoles en Argentina: "mañana" (los sábados el cadete dice "el lunes").
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
+const SATURDAY = new Date("2026-12-05T15:00:00Z");
+const pickup = { area: "Plaza Mitre", hours: "de 10 a 19 h" };
+
+describe("checkout · MdP: retiro, envío en el día y sábados", () => {
+  it("todo de stock propio: cadete mañana, en el día a coordinar y retiro hoy", () => {
+    const c = buildCheckout(cart([["gel", 1]]), products, MDP, [], { pickup });
+    expect(c.choices.map((o) => [o.code, o.charged, o.chargedText])).toEqual([
+      [COURIER_CODE, 2_500, undefined],
+      [SAME_DAY_CODE, 0, "A coordinar"],
+      [PICKUP_CODE, 0, undefined],
+    ]);
+    expect(c.choices[0].detail).toBe("Llega mañana. Gratis desde $ 15.000.");
+    expect(c.choices[1].detail).toMatch(
+      /^Llega hoy\. El costo del envío lo coordinamos por WhatsApp/,
+    );
+    expect(c.choices[2]).toMatchObject({
+      label: "Retiro en Plaza Mitre",
+      detail: "Hoy, de 10 a 19 h. Te pasamos la dirección al confirmar el pago.",
+    });
+    expect(checkoutTotals(c, SAME_DAY_CODE, "MP")!.total).toBe(11_900);
+  });
+
+  it("sin retiro configurado no aparece; mixto: sin envío en el día", () => {
+    const only = buildCheckout(cart([["gel", 1]]), products, MDP);
+    expect(only.choices.map((o) => o.code)).toEqual([COURIER_CODE, SAME_DAY_CODE]);
+    const mixed = buildCheckout(
+      cart([
+        ["gel", 1],
+        ["vib", 1],
+      ]),
+      products,
+      MDP,
+      [],
+      { pickup },
+    );
+    expect(mixed.choices.map((o) => o.code)).toEqual([COURIER_CODE, PICKUP_CODE]);
+    expect(mixed.choices[1].detail).toMatch(
+      /^Lo que está en stock, hoy \(de 10 a 19 h\); el resto cuando llegue/,
+    );
+    const later = buildCheckout(cart([["vib", 1]]), products, MDP, [], { pickup });
+    expect(later.choices.map((o) => o.code)).toEqual([COURIER_CODE, PICKUP_CODE]);
+    expect(later.choices[1].detail).toBe(
+      "Cuando llegue (5 a 10 días), de 10 a 19 h. Te avisamos y te pasamos la dirección.",
+    );
+    expect(buildCheckout(cart([]), products, MDP, [], { pickup }).choices).toEqual([]);
+  });
+
+  it("comprado un sábado, el cadete llega el lunes", () => {
+    const one = buildCheckout(cart([["gel", 1]]), products, MDP, [], { now: SATURDAY });
+    expect(one.courierDay).toBe("el lunes");
+    expect(one.choices[0].detail).toBe("Llega el lunes. Gratis desde $ 15.000.");
+    expect(deliveryGroups(one)[0].title).toBe("Llega el lunes");
+    const two = buildCheckout(
+      cart([
+        ["gel", 1],
+        ["vib", 1],
+      ]),
+      products,
+      MDP,
+      [],
+      { now: SATURDAY },
+    );
+    expect(two.choices[0].detail).toMatch(/^Dos entregas: el lunes y cuando llegue/);
+    expect(deliveryGroups(two).map((g) => g.title)).toEqual([
+      "Tanda 1 · El lunes",
+      "Tanda 2 · Llega después",
+    ]);
+  });
+
+  it("nombres de las opciones nuevas", () => {
+    expect(shippingLabel(PICKUP_CODE)).toBe("Retiro en Mar del Plata");
+    expect(shippingLabel(SAME_DAY_CODE)).toBe("Envío en el día en Mar del Plata");
+  });
+
+  it("página del pedido: retiro y envío en el día cambian el título de lo de stock", () => {
+    expect(buildOrderView(order({ shippingCode: PICKUP_CODE })).groups.map((g) => g.title)).toEqual(
+      ["Tanda 1 · Retiro en el día", "Tanda 2 · Llega después"],
+    );
+    const same = buildOrderView(
+      order({
+        shippingCode: SAME_DAY_CODE,
+        items: [{ name: "Gel", quantity: 1, source: "LOCAL" }],
+      }),
+    );
+    expect(same.groups[0].title).toBe("Llega en el día");
+    const pick = buildOrderView(
+      order({ shippingCode: PICKUP_CODE, items: [{ name: "Gel", quantity: 1, source: "LOCAL" }] }),
+    );
+    expect(pick.groups[0].title).toBe("Retirás en el día");
+    expect(buildOrderView(order({ shippingCode: SAME_DAY_CODE })).groups[0].title).toBe(
+      "Tanda 1 · En el día",
+    );
+  });
+});
+
 describe("checkout · MdP", () => {
   it("dos tandas: un cadete por tanda; la que llega a $ 15.000 va gratis", () => {
     const c = buildCheckout(
@@ -83,7 +189,7 @@ describe("checkout · MdP", () => {
     expect(c.freeShipping).toBe(false);
     expect(needsQuote(c)).toBe(false);
     expect(deliveryGroups(c)).toEqual([
-      { title: "Tanda 1 · Hoy", lines: ["gel × 1"] },
+      { title: "Tanda 1 · Mañana", lines: ["gel × 1"] },
       { title: "Tanda 2 · Llega después", lines: ["vib × 1"] },
     ]);
   });
@@ -107,9 +213,12 @@ describe("checkout · MdP", () => {
 
   it("solo stock local: llega hoy", () => {
     const c = buildCheckout(cart([["gel", 2]]), products, MDP);
-    expect(c.choices[0]).toMatchObject({ charged: 0, detail: "Llega hoy. Gratis desde $ 15.000." });
+    expect(c.choices[0]).toMatchObject({
+      charged: 0,
+      detail: "Llega mañana. Gratis desde $ 15.000.",
+    });
     expect(c.freeShipping).toBe(true);
-    expect(deliveryGroups(c)[0].title).toBe("Llega hoy");
+    expect(deliveryGroups(c)[0].title).toBe("Llega mañana");
   });
 
   it("solo lo que llega después", () => {
@@ -242,7 +351,10 @@ describe("vista del pedido", () => {
       proofSent: false,
     });
     expect(v.badge).toEqual({ cls: "b-plazo", text: "Pendiente de pago" });
-    expect(v.groups.map((g) => g.title)).toEqual(["Tanda 1 · Hoy", "Tanda 2 · Llega después"]);
+    expect(v.groups.map((g) => g.title)).toEqual([
+      "Tanda 1 · Al día siguiente",
+      "Tanda 2 · Llega después",
+    ]);
     expect(v.steps[0]).toMatchObject({ state: "now", note: "Esperamos tu pago para seguir." });
     expect(v.laterSteps).toBeNull(); // todavía no hay encargos (se crean al pagar)
     expect(v.delivery).toBe("Cadete en Mar del Plata");
@@ -322,7 +434,7 @@ describe("vista del pedido", () => {
     const today = buildOrderView(
       order({ status: "FULFILLING", items: [{ name: "Gel", quantity: 1, source: "LOCAL" }] }),
     );
-    expect(today.groups[0].title).toBe("Llega hoy");
+    expect(today.groups[0].title).toBe("Llega al día siguiente");
   });
 
   it("cancelado", () => {

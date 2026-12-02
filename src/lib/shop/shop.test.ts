@@ -145,7 +145,7 @@ describe("badges (salen de availability)", () => {
   it("MdP: local resaltado, sin stock local → plazo normal", () => {
     expect(productBadge(product({ local: 1 }), MDP)).toMatchObject({
       kind: "hoy",
-      text: "Hoy en Mar del Plata",
+      text: "Mañana en Mar del Plata",
     });
     expect(productBadge(product({ sm: 3 }), MDP)).toMatchObject({
       kind: "plazo",
@@ -155,11 +155,11 @@ describe("badges (salen de availability)", () => {
   it("AMBA e Interior por dropship; consumibles no", () => {
     expect(productBadge(product({ sm: 3 }), CABA)).toMatchObject({
       kind: "envio",
-      text: "Llega en 48 h",
+      text: "Llega en 24 h",
     });
     expect(productBadge(product({ sm: 3 }), INT)).toMatchObject({
       kind: "envio",
-      text: "Envío 3 a 6 días",
+      text: "Envío a todo el país",
     });
     expect(productBadge(product({ sm: 3, local: 4, consumable: true }), CABA)).toEqual({
       kind: "no",
@@ -214,10 +214,10 @@ describe("textos de envío", () => {
       deliveryNote(productBadge(p, z), z).title;
     expect(note(product(), null)).toBe("Elegí tu zona para ver el envío");
     expect(note(product({ consumable: true, local: 3 }), INT)).toBe("No disponible en tu zona");
-    expect(note(product({ local: 1 }), MDP)).toBe("Lo recibís hoy con cadete");
+    expect(note(product({ local: 1 }), MDP)).toBe("Lo recibís mañana con cadete");
     expect(note(product({ sm: 2 }), MDP)).toBe("Llega en 5 a 10 días");
-    expect(note(product({ sm: 2 }), CABA)).toBe("Llega en 48 h");
-    expect(note(product({ sm: 2 }), INT)).toBe("Envío 3 a 6 días");
+    expect(note(product({ sm: 2 }), CABA)).toBe("Llega en 24 h");
+    expect(note(product({ sm: 2 }), INT)).toBe("Envío a todo el país");
   });
   it("nunca dice 'encargo' ni 'recargo' de cara al cliente", () => {
     const all = [null, MDP, CABA, GBA, INT].flatMap((z) => [

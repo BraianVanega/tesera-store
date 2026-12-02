@@ -121,9 +121,9 @@ describe("availability", () => {
   it("AMBA / Interior: DROPSHIP con plazos distintos", () => {
     expect(availability(base, "AMBA")).toMatchObject({
       source: "DROPSHIP",
-      delivery: "Llega en 48 h",
+      delivery: "Llega en 24 h",
     });
-    expect(availability(base, "INTERIOR")).toMatchObject({ delivery: "Envío 3 a 6 días" });
+    expect(availability(base, "INTERIOR")).toMatchObject({ delivery: "Envío a todo el país" });
   });
   it("consumibles nunca por dropship", () => {
     expect(availability({ ...base, isConsumable: true }, "AMBA")).toEqual({ available: false });

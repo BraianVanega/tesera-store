@@ -14,7 +14,12 @@ import {
   type CheckoutPlan,
   paymentMethodSchema,
 } from "@/lib/shop/checkout";
-import { getAgencies, loadCheckout, quoteForCheckout } from "@/lib/shop/checkout-server";
+import {
+  getAgencies,
+  loadCheckout,
+  mdpOptions,
+  quoteForCheckout,
+} from "@/lib/shop/checkout-server";
 import { COOKIES } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
 
@@ -79,7 +84,7 @@ function views(c: CheckoutPlan): ChoiceView[] {
       label: ch.label,
       detail: ch.detail,
       toAgency: ch.toAgency,
-      charged: ch.charged === 0 ? "Gratis" : formatMoney(ch.charged),
+      charged: ch.chargedText ?? (ch.charged === 0 ? "Gratis" : formatMoney(ch.charged)),
       free: ch.charged === 0,
       totalMp: formatMoney(mp.total),
       totalTransfer: formatMoney(tr.total),
@@ -105,7 +110,8 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
       provinceId: f.data.provinceId,
       agencyId: agencyField.parse(form.get("agencyId") || undefined),
     });
-    if (q) checkout = buildCheckout(loaded.cart, loaded.products, loaded.zone, q.options);
+    if (q)
+      checkout = buildCheckout(loaded.cart, loaded.products, loaded.zone, q.options, mdpOptions());
   } catch {
     return {
       ok: false,
@@ -167,6 +173,7 @@ export async function placeOrderAction(_prev: PlaceState, form: FormData): Promi
       method: method.data,
       shippingCode: shippingCode.data,
       quote: quote ?? undefined,
+      mdp: mdpOptions(),
     });
     // El pedido ya existe: el carrito se vacía aunque MP falle (desde el pedido se reintenta).
     (await cookies()).delete(COOKIES.cart);

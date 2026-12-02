@@ -97,9 +97,9 @@ export const config = {
 
   /** Texto de plazos por fuente/zona (los usa availability()). */
   delivery: {
-    LOCAL: "Hoy en Mar del Plata",
+    LOCAL: "Mañana en Mar del Plata", // entrega con cadete al día siguiente. Decisión de Brai 02/12
     ENCARGO: "Llega en 5 a 10 días", // ENCARGO es término interno; al cliente nunca se le dice "por encargo"
-    DROPSHIP_AMBA: "Llega en 48 h", // envío dropship de SM (Moova Flex). Confirmado por Brai 25/11
-    DROPSHIP_INTERIOR: "Envío 3 a 6 días",
+    DROPSHIP_AMBA: "Llega en 24 h", // envío dropship de SM (Moova Flex). Brai 02/12: ~24 h
+    DROPSHIP_INTERIOR: "Envío a todo el país", // el plazo es el del transporte: se muestra al cotizar
   },
 } as const;

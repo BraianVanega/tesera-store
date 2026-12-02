@@ -52,7 +52,7 @@ async function Cart() {
           <h2 id="h-cp" className="m-h3">
             ¿Dónde lo recibís?
           </h2>
-          <p className="m-p">Con tu CP armamos las entregas y te mostramos qué llega hoy.</p>
+          <p className="m-p">Con tu CP armamos las entregas y te mostramos qué llega mañana.</p>
           <ZoneForm />
         </div>
       </section>

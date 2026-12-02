@@ -6,6 +6,7 @@ import { CopyButton, Countdown, ProofForm } from "@/components/tienda/order";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE, safeTokenEqual } from "@/lib/orders/code";
+import { PICKUP_CODE, SAME_DAY_CODE } from "@/lib/shop/checkout";
 import { DISCRETE } from "@/lib/shop/constants";
 import { buildOrderView, formatDue, type Step } from "@/lib/shop/order-view";
 import { retryMpAction } from "./actions";
@@ -64,6 +65,16 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
     ["CBU / CVU", e.TRANSFER_CBU],
     ["Alias", e.TRANSFER_ALIAS],
   ].filter((r): r is [string, string] => Boolean(r[1]));
+  // Retiro / envío en el día (MdP): la dirección del retiro recién con el pedido pago (docs/07).
+  const paid = ["PAID", "FULFILLING", "SHIPPED"].includes(order.status);
+  const pickupInfo =
+    order.shippingCode === PICKUP_CODE && paid
+      ? e.PICKUP_ADDRESS
+        ? `Retirás en ${e.PICKUP_ADDRESS}${e.PICKUP_HOURS ? `, ${e.PICKUP_HOURS}` : ""}. Traé el código del pedido.`
+        : "Te escribimos por WhatsApp con la dirección para retirar."
+      : order.shippingCode === SAME_DAY_CODE && paid
+        ? "Te escribimos por WhatsApp para coordinar el envío en el día y su costo."
+        : null;
   const whatsapp = e.WHATSAPP_NUMBER
     ? `https://wa.me/${e.WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, te mando el comprobante del pedido ${order.code}.`)}`
     : null;
@@ -209,6 +220,7 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
             <span>{v.delivery}</span>
           </div>
         )}
+        {pickupInfo && <p className="m-p !text-sm">{pickupInfo}</p>}
         <hr className="m-div" />
         {v.totals.map((t) => (
           <div key={t.k} className="m-row">

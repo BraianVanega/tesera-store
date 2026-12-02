@@ -1,4 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
+import { markPaid } from "../../src/lib/orders/mark-paid";
+import { createPrisma } from "../../src/lib/prisma";
 
 /**
  * Checkout y pagos (Fase 5) contra SM y Mercado Pago FALSOS (tests/e2e/fakes.ts).
@@ -71,6 +73,44 @@ test("MdP con transferencia: cadete, 10 % OFF y datos para transferir", async ({
   // El carrito quedó vacío.
   await page.goto("/carrito");
   await expect(page.getByText("Todavía no agregaste nada.")).toBeVisible();
+});
+
+test("MdP: envío en el día a coordinar y retiro con la dirección recién al pagar", async ({
+  page,
+  context,
+}) => {
+  const base = test.info().project.use.baseURL!;
+  await context.addCookies([{ name: "tsr_zona", value: "MDP:7600", url: base }]);
+  await addToCart(page, "bala-vibradora-mini"); // stock propio que no usa otro test
+  await goToCheckout(page);
+  await fillData(page);
+  await page.getByRole("button", { name: "Continuar al envío" }).click();
+  await expect(page.getByRole("radio", { name: /Envío en el día/ })).toContainText("A coordinar");
+  const pickup = page.getByRole("radio", { name: /Retiro en Plaza Mitre/ });
+  await expect(pickup).toContainText("Gratis");
+  await expect(pickup).toContainText("Te pasamos la dirección al confirmar el pago");
+  await expect(page.getByText("Calle de Prueba 123")).toHaveCount(0);
+  await pickup.click();
+  await page.getByRole("button", { name: "Continuar al pago" }).click();
+  await expect(page.getByRole("radio", { name: /Transferencia/ })).toContainText("$ 17.910"); // 19.900 − 10 %, sin envío
+  await page.getByRole("button", { name: "Confirmar y ver datos de transferencia" }).click();
+
+  await expect(page).toHaveURL(/\/pedido\/TS-[A-Z0-9]{6}\?t=/);
+  await expect(page.getByText("Retirás en el día")).toBeVisible();
+  await expect(page.getByText("Calle de Prueba 123")).toHaveCount(0); // todavía no pagó
+
+  const code = page.url().match(/TS-[A-Z0-9]{6}/)![0];
+  const db = createPrisma(process.env.DATABASE_URL!);
+  try {
+    const order = await db.order.findUniqueOrThrow({ where: { code } });
+    await markPaid(db, order.id, {
+      event: { provider: "TRANSFER", externalId: `e2e-${code}`, status: "verified" },
+    });
+  } finally {
+    await db.$disconnect();
+  }
+  await page.reload();
+  await expect(page.getByText(/Retirás en Calle de Prueba 123, de 10 a 19 h/)).toBeVisible();
 });
 
 test("Mercado Pago: redirect, webhook firmado y pedido pagado", async ({ page, context }) => {

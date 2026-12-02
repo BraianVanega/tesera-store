@@ -218,7 +218,7 @@ export function CheckoutFlow(p: CheckoutProps) {
           <div className="m-box flex flex-col gap-1">
             <span className="text-[15px] font-semibold">Tu pedido sale en dos tandas</span>
             <span className="m-p !text-sm">
-              Una llega hoy y la otra en 5 a 10 días. Podés cambiarlo a «todo junto» desde el
+              Una llega mañana y la otra en 5 a 10 días. Podés cambiarlo a «todo junto» desde el
               carrito.
             </span>
           </div>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CatalogProduct } from "../catalog/queries";
 import { buildCartView } from "./cart-view";
 import { MAX_LINE_QTY } from "./session";
@@ -40,6 +40,15 @@ const cart = (lines: [string, number][], together = false) => ({
 });
 const nbsp = (s: string) => s.replace(/\$ /g, "$ ");
 
+// Miércoles en Argentina: "mañana" (los sábados el cadete dice "el lunes").
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-02T15:00:00Z"));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 describe("vista del carrito", () => {
   it("MdP mixto: dos tandas, barra sobre lo de hoy, sin decir 'encargo'", () => {
     const v = buildCartView(
@@ -50,12 +59,12 @@ describe("vista del carrito", () => {
       products,
       MDP,
     );
-    expect(v.batches.map((b) => b.title)).toEqual(["Tanda 1 · Hoy", "Tanda 2 · Llega después"]);
-    expect(v.batches[0]!.badge).toEqual({ kind: "hoy", text: "Entrega hoy con cadete" });
+    expect(v.batches.map((b) => b.title)).toEqual(["Tanda 1 · Mañana", "Tanda 2 · Llega después"]);
+    expect(v.batches[0]!.badge).toEqual({ kind: "hoy", text: "Mañana con cadete" });
     expect(v.canDeliverTogether).toBe(true);
     expect(v.freeShipping).toMatchObject({ kind: "bar", base: 11_900, threshold: 15_000, pct: 79 });
     expect(v.freeShipping.text).toBe(
-      nbsp("Te faltan $ 3.100 para el envío gratis para la entrega de hoy"),
+      nbsp("Te faltan $ 3.100 para el envío gratis para la primera entrega"),
     );
     expect(v.subtotal).toBe(nbsp("$ 54.400"));
     expect(v.discount).toBe(nbsp("$ 5.440"));
@@ -90,8 +99,8 @@ describe("vista del carrito", () => {
     ).toEqual([[[1, true, 3]], [[2, false, 3]]]);
   });
 
-  it("MdP: solo local → 'Llega hoy'; solo SM → 'Tu entrega'", () => {
-    expect(buildCartView(cart([["gel", 1]]), products, MDP).batches[0]!.title).toBe("Llega hoy");
+  it("MdP: solo local → 'Llega mañana'; solo SM → 'Tu entrega'", () => {
+    expect(buildCartView(cart([["gel", 1]]), products, MDP).batches[0]!.title).toBe("Llega mañana");
     const later = buildCartView(cart([["vib", 1]]), products, MDP).batches[0]!;
     expect(later.title).toBe("Tu entrega");
     expect(later.note).not.toMatch(/una sola entrega/);
@@ -109,7 +118,7 @@ describe("vista del carrito", () => {
     expect(v.batches).toHaveLength(1);
     expect(v.batches[0]).toMatchObject({
       title: "Tu envío",
-      badge: { kind: "envio", text: "Llega en 48 h" },
+      badge: { kind: "envio", text: "Llega en 24 h" },
     });
     expect(v.unavailable).toEqual([{ product: gel, quantity: 2, partial: false }]);
     expect(v.freeShipping).toMatchObject({ kind: "bar", threshold: 30_000, pct: 100 });
@@ -135,5 +144,22 @@ describe("vista del carrito", () => {
     expect(v.units).toBe(0);
     expect(v.batches).toEqual([]);
     expect(v.canCheckout).toBe(false);
+  });
+
+  it("comprado un sábado: el cadete dice el lunes", () => {
+    const sat = new Date("2026-12-05T15:00:00Z");
+    const one = buildCartView(cart([["gel", 1]]), products, MDP, sat);
+    expect(one.batches[0]!.title).toBe("Llega el lunes");
+    expect(one.batches[0]!.badge.text).toBe("El lunes con cadete");
+    const two = buildCartView(
+      cart([
+        ["gel", 1],
+        ["vib", 1],
+      ]),
+      products,
+      MDP,
+      sat,
+    );
+    expect(two.batches[0]!.title).toBe("Tanda 1 · El lunes");
   });
 });

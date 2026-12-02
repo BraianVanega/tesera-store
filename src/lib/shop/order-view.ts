@@ -4,7 +4,7 @@ import {
   type EncargoStatus,
   type OrderStatus,
 } from "../orders/transitions";
-import { shippingLabel } from "./checkout";
+import { PICKUP_CODE, SAME_DAY_CODE, shippingLabel } from "./checkout";
 import { formatMoney, pluralize } from "./format";
 
 /**
@@ -120,15 +120,30 @@ export function buildOrderView(o: OrderForView): OrderView {
   );
 
   const line = (i: OrderForView["items"][number]) => `${i.name} × ${i.quantity}`;
+  // Lo de stock propio: cadete al día siguiente, retiro o envío en el día (Brai, 02/12).
+  const todayTitle =
+    o.shippingCode === PICKUP_CODE
+      ? "Retirás en el día"
+      : o.shippingCode === SAME_DAY_CODE
+        ? "Llega en el día"
+        : "Llega al día siguiente";
   const groups =
     o.zone !== "MDP"
       ? [{ title: "Tu envío", lines: o.items.map(line) }]
       : later.length && today.length && !o.deliverTogether
         ? [
-            { title: "Tanda 1 · Hoy", lines: today.map(line) },
+            {
+              title: `Tanda 1 · ${o.shippingCode === PICKUP_CODE ? "Retiro en el día" : o.shippingCode === SAME_DAY_CODE ? "En el día" : "Al día siguiente"}`,
+              lines: today.map(line),
+            },
             { title: "Tanda 2 · Llega después", lines: later.map(line) },
           ]
-        : [{ title: later.length ? "Tu entrega" : "Llega hoy", lines: o.items.map(line) }];
+        : [
+            {
+              title: later.length ? "Tu entrega" : todayTitle,
+              lines: o.items.map(line),
+            },
+          ];
 
   const title = cancelled
     ? "Pedido cancelado"

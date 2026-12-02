@@ -139,7 +139,7 @@ async function ZoneBar() {
             ¿Estás en Mar del Plata?
           </h2>
           <p className="m-p">
-            Ingresá tu CP y recibí hoy. Te mostramos entrega y envío según tu zona.
+            Ingresá tu CP: te mostramos cuándo llega y cuánto sale el envío a tu zona.
           </p>
           <ZoneForm />
         </div>

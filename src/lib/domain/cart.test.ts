@@ -18,7 +18,7 @@ describe("carrito en MdP", () => {
     expect(plan.batches).toEqual([
       {
         key: "TODAY",
-        delivery: "Hoy en Mar del Plata",
+        delivery: "Mañana en Mar del Plata",
         items: [{ productId: "a", quantity: 1, source: "LOCAL" }],
       },
     ]);
@@ -98,12 +98,12 @@ describe("carrito en MdP", () => {
 });
 
 describe("carrito fuera de MdP", () => {
-  it("AMBA: dropship en una tanda de 48 h", () => {
+  it("AMBA: dropship en una tanda de 24 h", () => {
     const plan = planCart([{ productId: "a", quantity: 2, product: prod() }], "AMBA");
     expect(plan.batches).toEqual([
       {
         key: "LATER",
-        delivery: "Llega en 48 h",
+        delivery: "Llega en 24 h",
         items: [{ productId: "a", quantity: 2, source: "DROPSHIP" }],
       },
     ]);
@@ -111,7 +111,7 @@ describe("carrito fuera de MdP", () => {
 
   it("Interior: dropship con su plazo", () => {
     const plan = planCart([{ productId: "a", quantity: 1, product: prod() }], "INTERIOR");
-    expect(plan.batches[0].delivery).toBe("Envío 3 a 6 días");
+    expect(plan.batches[0].delivery).toBe("Envío a todo el país");
   });
 
   it("AMBA sin stock del proveedor → no disponible", () => {
@@ -187,7 +187,7 @@ describe("base del envío gratis", () => {
     { productId: "b", quantity: 1, product: prod() },
   ];
 
-  it("MdP en dos tandas → mide solo lo que llega hoy", () => {
+  it("MdP en dos tandas → mide solo lo que llega mañana", () => {
     expect(freeShippingBase(planCart(lines, "MDP"), price)).toBe(23_800);
   });
 

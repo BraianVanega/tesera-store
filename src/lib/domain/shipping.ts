@@ -48,3 +48,12 @@ export function quotedShippingChoices<T extends { code: string; price: number }>
     cost: o.price,
   }));
 }
+
+/**
+ * Cuándo llega el cadete de MdP (Brai, 02/12): al día siguiente, salvo los domingos. Comprado un
+ * sábado → "el lunes". Hora de Argentina (UTC−3 fijo). Feriados: no contemplados.
+ */
+export function courierDay(now: Date): "mañana" | "el lunes" {
+  const ar = new Date(now.getTime() - 3 * 60 * 60_000);
+  return ar.getUTCDay() === 6 ? "el lunes" : "mañana";
+}

@@ -10,7 +10,7 @@ test("elegir CP de Mar del Plata muestra disponibilidad local", async ({ page })
   await expect(page.getByRole("heading", { name: "¿Estás en Mar del Plata?" })).toBeVisible();
   await page.getByRole("main").getByLabel("Código postal").fill("7600");
   await page.getByRole("main").getByRole("button", { name: "ver" }).click();
-  await expect(page.getByRole("main").getByText("Hoy en Mar del Plata").first()).toBeVisible();
+  await expect(page.getByRole("main").getByText("Mañana en Mar del Plata").first()).toBeVisible();
   const cookies = await page.context().cookies();
   expect(decodeURIComponent(cookies.find((c) => c.name === "tsr_zona")?.value ?? "")).toBe(
     "MDP:7600",
@@ -40,14 +40,14 @@ test("agregar al carrito desde la ficha y cambiar cantidad", async ({ page, cont
     { name: "tsr_zona", value: "MDP:7600", url: test.info().project.use.baseURL! },
   ]);
   await page.goto("/producto/succionador-brasa");
-  await expect(page.getByText("Lo recibís hoy con cadete")).toBeVisible();
+  await expect(page.getByText("Lo recibís mañana con cadete")).toBeVisible();
   await page.getByRole("button", { name: "agregar al carrito" }).click();
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Carrito, 1 producto" })).toBeVisible();
 
   await page.goto("/carrito");
   await expect(page).toHaveTitle("Mi pedido");
-  await expect(page.getByRole("heading", { name: "Llega hoy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Llega (mañana|el lunes)$/ })).toBeVisible();
   await page.getByRole("button", { name: "Agregar una unidad" }).click();
   await expect(
     page.getByRole("group", { name: "Cantidad de Succionador Brasa" }).locator("output"),
@@ -65,7 +65,7 @@ test("carrito mixto en MdP: dos tandas y 'todo junto'", async ({ page, context }
     await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
   }
   await page.goto("/carrito");
-  await expect(page.getByRole("heading", { name: "Tanda 1 · Hoy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Tanda 1 · (Mañana|El lunes)$/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Tanda 2 · Llega después" })).toBeVisible();
   await page.getByRole("switch", { name: "Prefiero recibir todo junto" }).click();
   await expect(page.getByRole("heading", { name: "Todo junto" })).toBeVisible();
