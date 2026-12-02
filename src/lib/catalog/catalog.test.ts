@@ -3,6 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import { smProductsPageSchema } from "../sm/schemas";
 import { CATEGORIES, categoryBySlug, isCategory, silhouetteFor } from "./categories";
 import { imagesToDownload, storagePath, syncImages } from "./images";
+import {
+  effectiveMarginPct,
+  isConsumableCategory,
+  minFixedPrice,
+  parseFixedPrice,
+  parseMargin,
+  parseSelection,
+  priceFor,
+  referenceCost,
+} from "./curate";
 import { mapSmProduct, slugify, uniqueSlug } from "./import";
 import { toCatalogProduct } from "./queries";
 
@@ -13,6 +23,14 @@ describe("schema de producto de SM", () => {
   it("valida el ejemplo de la doc oficial", () => {
     const page = smProductsPageSchema.parse(fixture);
     expect(page.data.items).toHaveLength(2);
+  });
+  it("medidas incompletas (como manda la API real) quedan en null", () => {
+    const p = structuredClone(fixture);
+    p.data.items[0].dimensionesCm = { largo: null, ancho: null, alto: null };
+    p.data.items[1].dimensionesCm = { largo: 15, ancho: null, alto: 5 };
+    const [a, b] = smProductsPageSchema.parse(p).data.items;
+    expect(a.dimensionesCm).toBeNull();
+    expect(b.dimensionesCm).toBeNull();
   });
   it("rechaza estados desconocidos y stock negativo", () => {
     const bad = structuredClone(fixture);
@@ -32,7 +50,7 @@ describe("importación desde SM", () => {
     expect(m.draft).toEqual({
       slug: "producto-de-ejemplo",
       name: "Producto de ejemplo",
-      price: 24_990,
+      price: 24_600, // 18.743 × 1,25 × 1,05
       category: "sin-categoria",
       brand: "Marca X",
       isConsumable: false,
@@ -165,6 +183,9 @@ describe("producto de catálogo", () => {
     name: "Gel base agua",
     description: null,
     price: 11_900,
+    marginPct: null,
+    fixedPrice: null,
+    pricedCost: null,
     category: "lubricantes",
     brand: null,
     isConsumable: true,
@@ -194,7 +215,7 @@ describe("producto de catálogo", () => {
   };
 
   it("arma la entrada de availability con stock local disponible", () => {
-    const p = toCatalogProduct(row);
+    const p = toCatalogProduct(row, now);
     expect(p.availabilityInput).toEqual({
       isConsumable: true,
       localQuantity: 2,
@@ -205,6 +226,83 @@ describe("producto de catálogo", () => {
   });
 
   it("sin LocalStock → 0 local", () => {
-    expect(toCatalogProduct({ ...row, localStock: null }).availabilityInput.localQuantity).toBe(0);
+    expect(
+      toCatalogProduct({ ...row, localStock: null }, now).availabilityInput.localQuantity,
+    ).toBe(0);
+  });
+
+  it("oferta de SM vieja (sync caído) → sin stock y sin 'últimas unidades'", () => {
+    const later = new Date(now.getTime() + 7 * 3_600_000);
+    const p = toCatalogProduct(row, later);
+    expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 0 }]);
+    expect(p.lowStock).toBe(false);
+  });
+});
+
+describe("curado del catálogo", () => {
+  it("lee la selección copiada (tab, ; o ,) con margen opcional", () => {
+    const { lines, errors } = parseSelection(
+      "# comentario\nA1\tvibradores\nB2;lubricantes;40%\n\nC3,anal,default\nD4    kits    \n",
+    );
+    expect(errors).toEqual([]);
+    expect(lines).toEqual([
+      { sku: "A1", category: "vibradores", marginPct: null },
+      { sku: "B2", category: "lubricantes", marginPct: 40 },
+      { sku: "C3", category: "anal", marginPct: null },
+      { sku: "D4", category: "kits", marginPct: null },
+    ]);
+  });
+  it("informa líneas inválidas sin cortar", () => {
+    const { lines, errors } = parseSelection(
+      "\tanal\nA1\tjuguetes\nA2\tanal\tmucho\nA3\tanal\nA3\tkits",
+    );
+    expect(lines.map((l) => l.sku)).toEqual(["A3"]);
+    expect(errors).toEqual([
+      "línea 1: falta el SKU",
+      'línea 2: categoría desconocida "juguetes"',
+      'línea 3: margen inválido "mucho"',
+      "línea 5: SKU repetido A3",
+    ]);
+  });
+  it("margen: vacío o default = el de la categoría", () => {
+    expect(parseMargin("")).toBeNull();
+    expect(parseMargin("default")).toBeNull();
+    expect(parseMargin(" 35 % ")).toBe(35);
+    expect(parseMargin("-5")).toBeUndefined();
+  });
+  it("precio según categoría y margen propio, con el menor costo de SM", () => {
+    const offers = [{ cost: 10_000 }, { cost: 12_000 }];
+    expect(priceFor({ offers, category: "vibradores", marginPct: null })).toBe(13_125);
+    expect(priceFor({ offers, category: "lubricantes", marginPct: null })).toBe(15_750);
+    expect(priceFor({ offers, category: "lubricantes", marginPct: 30 })).toBe(13_650);
+    expect(priceFor({ offers: [], category: "anal", marginPct: null })).toBeNull();
+    expect(referenceCost([])).toBeNull();
+  });
+  it("precio fijo: gana sobre el margen", () => {
+    const offers = [{ cost: 5_829 }];
+    expect(priceFor({ offers, category: "lubricantes", marginPct: 30, fixedPrice: 8_990 })).toBe(
+      8_990,
+    );
+    expect(priceFor({ offers, category: "lubricantes", marginPct: null, fixedPrice: null })).toBe(
+      9_181,
+    );
+  });
+  it("lee el precio fijo", () => {
+    expect(parseFixedPrice("8990")).toBe(8_990);
+    expect(parseFixedPrice("$ 8.990")).toBe(8_990);
+    expect(parseFixedPrice("auto")).toBeNull();
+    expect(parseFixedPrice("0")).toBeUndefined();
+    expect(parseFixedPrice("8,99")).toBeUndefined();
+  });
+  it("mínimo = costo + comisión de MP; margen real ya descontado MP", () => {
+    expect(minFixedPrice([{ cost: 9_500 }])).toBe(10_000);
+    expect(minFixedPrice([])).toBeNull();
+    expect(effectiveMarginPct(10_000, [{ cost: 9_500 }])).toBe(0);
+    expect(effectiveMarginPct(8_990, [{ cost: 5_829 }])).toBe(46.5);
+    expect(effectiveMarginPct(8_990, [])).toBeNull();
+  });
+  it("solo lubricantes es consumible", () => {
+    expect(isConsumableCategory("lubricantes")).toBe(true);
+    expect(isConsumableCategory("kits")).toBe(false);
   });
 });

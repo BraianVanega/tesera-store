@@ -4,7 +4,7 @@ import type { ProductLike, Source } from "./availability";
 /**
  * Armado del carrito por zona: decide de dónde sale cada unidad y en qué tanda llega.
  *
- * - MdP: primero stock local ("Llega hoy"); lo que falta, si SM tiene, se pide en el
+ * - MdP: primero stock local ("Llega mañana", con cadete al día siguiente); lo que falta, si SM tiene, se pide en el
  *   pedido semanal ("Llega en 5 a 10 días"). Una misma línea se puede partir en dos tandas.
  * - AMBA / Interior: todo por dropship si la oferta cubre la cantidad; consumibles nunca.
  * - "Prefiero recibir todo junto" (solo MdP): todo se entrega con la tanda que tarda más.
@@ -104,7 +104,7 @@ export function isMixedCart(plan: CartPlan): boolean {
 /**
  * Subtotal A LISTA sobre el que se mide el envío gratis (docs/02, Tienda-Carrito).
  * Cada tanda es una entrega aparte: si el carrito de MdP va en dos tandas, la barra mide la de
- * hoy (cadete en el día). Con una sola tanda (o "todo junto"), mide todo lo que se puede vender.
+ * mañana (cadete al día siguiente). Con una sola tanda (o "todo junto"), mide todo lo que se puede vender.
  * Las unidades no disponibles en la zona no cuentan.
  */
 export function freeShippingBase(plan: CartPlan, listPrice: (productId: string) => number): number {

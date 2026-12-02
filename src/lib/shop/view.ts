@@ -87,7 +87,7 @@ export function shippingCopy(zone: ShopZone | null): ShippingCopy {
     return {
       eyebrow: "mar del plata",
       title: `gratis desde ${money(f.MDP)}`,
-      text: "Con productos en stock local, lo recibís hoy con cadete.",
+      text: "Con productos en stock local, lo recibís mañana con cadete.",
     };
   }
   if (zone.zone === "AMBA") {
@@ -100,7 +100,7 @@ export function shippingCopy(zone: ShopZone | null): ShippingCopy {
   return {
     eyebrow: "todo el país",
     title: "envíos a todo el país",
-    text: `Pagás el costo cotizado al comprar. ${config.delivery.DROPSHIP_INTERIOR}, en caja neutra.`,
+    text: "En caja neutra. El plazo y el costo son los del transporte: los ves antes de pagar.",
   };
 }
 
@@ -118,8 +118,8 @@ export function deliveryNote(
     };
   if (badge.kind === "hoy") {
     return {
-      title: "Lo recibís hoy con cadete",
-      text: `Entrega en el día en Mar del Plata. Envío gratis desde ${money(f.MDP)}.`,
+      title: "Lo recibís mañana con cadete",
+      text: `Entrega al día siguiente en Mar del Plata. Envío gratis desde ${money(f.MDP)}.`,
     };
   }
   if (badge.kind === "plazo") {

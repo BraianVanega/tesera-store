@@ -36,6 +36,15 @@ export const envSchema = z.object({
   // Mercado Pago (Fase 5, docs/05)
   MP_ACCESS_TOKEN: optional(z.string().min(1)),
   MP_WEBHOOK_SECRET: optional(z.string().min(1)),
+  /** Solo para pruebas (MP falso local). En producción no se define. */
+  MP_API_BASE_URL: optional(z.string().url()),
+
+  // WhatsApp para recibir comprobantes (Fase 5). Solo dígitos, con código de país: 549223…
+  // Retiro en MdP: barrio y horario se muestran en el checkout; la dirección, recién con el pago.
+  PICKUP_AREA: optional(z.string().trim().min(2).max(60)),
+  PICKUP_HOURS: optional(z.string().trim().min(2).max(80)),
+  PICKUP_ADDRESS: optional(z.string().trim().min(4).max(160)),
+  WHATSAPP_NUMBER: optional(z.string().regex(/^\d{10,15}$/, "Solo dígitos con código de país")),
 
   // Transferencia (Fase 5, docs/05). TODO(brai): datos reales de la cuenta, solo en Vercel.
   TRANSFER_ALIAS: optional(z.string().min(1)),
@@ -45,6 +54,11 @@ export const envSchema = z.object({
   // Emails (Fase 8) y comprobantes (Fase 5)
   RESEND_API_KEY: optional(z.string().min(1)),
   BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),
+
+  // Panel (Fase 5.5): login con Google vía Auth.js. Sin las tres, el panel dice "falta configurar".
+  AUTH_SECRET: optional(z.string().min(32, "Generalo con: openssl rand -base64 33")),
+  AUTH_GOOGLE_ID: optional(z.string().min(1)),
+  AUTH_GOOGLE_SECRET: optional(z.string().min(1)),
 
   // Vercel Cron: Vercel manda `Authorization: Bearer $CRON_SECRET`.
   CRON_SECRET: optional(z.string().min(16)),

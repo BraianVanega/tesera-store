@@ -157,7 +157,7 @@ async function Purchase({ product }: { product: CatalogProduct }) {
   );
 }
 
-/** "Agregalo a tu pedido": consumibles con stock local, solo en MdP (llegan juntos hoy). */
+/** "Agregalo a tu pedido": consumibles con stock local, solo en MdP (llegan juntos al día siguiente). */
 async function AddOns({ product }: { product: CatalogProduct }) {
   const zone = await readZone();
   if (zone?.zone !== "MDP") return null;
@@ -178,7 +178,7 @@ async function AddOns({ product }: { product: CatalogProduct }) {
         agregalo a tu pedido
       </h2>
       <p className="m-p">
-        Se entregan juntos, hoy en Mar del Plata. Los consumibles solo se venden acá.
+        Se entregan juntos, mañana en Mar del Plata. Los consumibles solo se venden acá.
       </p>
       <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
         {addons.map((a) => (

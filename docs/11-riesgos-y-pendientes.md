@@ -10,7 +10,7 @@
 - **La lista de precios para stock por mayor es la misma `costoCliente` de la API** (no hay otra lista).
 - Envío al interior por **Mercado Envíos**.
 
-## Preguntas abiertas para SM (bloquean la Fase 3)
+## Preguntas abiertas para SM (ya no bloquean: se resuelven en producción)
 
 - [ ] **Tope diario** de requests: SM tampoco lo sabe (25/11). Se asume conservador y el cliente lee los headers `X-RateLimit-Daily-*` para autorregularse (ver `04`). Reconfirmar cuando haya una key activa.
 - [ ] Lista completa de valores de `fulfillmentStatus`: SM no la sabe. Se descubren en producción (el poll loguea cada valor nuevo) y mientras tanto `DELIVERED` lo marca Eric a mano.
@@ -24,21 +24,45 @@
 - [ ] Datos de la cuenta bancaria para transferencias (alias/CBU/titular) → env.
 - [ ] Credenciales de producción de MP y API key de SM (solo en Vercel, nunca en el repo).
 - [ ] Proyecto de Vercel (región `gru1`), base Postgres de desarrollo (Neon o Supabase) y remoto de GitHub: cierran la Fase 0.
-- [ ] Auth del panel (proveedor y variables de entorno): se define en la Fase 7.
-- [ ] **Regla de precio de lista** (Fase 2): `Product.price` = costo + margen + 5 % MP (docs/04), pero falta el margen. Hoy los borradores importados toman `precioSugeridoPublico` como referencia.
+- [x] **Login del panel con Google** (Fase 5.5, hecho el 02/12). En Google Cloud Console:
+  1. Proyecto nuevo → "Pantalla de consentimiento de OAuth": tipo **Externo**, estado **Prueba**, con tu email y el de Eric como usuarios de prueba (gratis, sin verificación de Google).
+  2. Credenciales → **ID de cliente de OAuth** → Aplicación web. URIs de redireccionamiento: `http://localhost:3000/api/auth/callback/google` y `https://tesera-store-git-feat-fase-5-5-ad-4ec47a-braianvanegas-projects.vercel.app/api/auth/callback/google` (y la de producción cuando exista).
+  3. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` y `AUTH_SECRET` (`openssl rand -base64 33`) en `.env.local` y en Vercel → Preview. Nunca en el chat.
+  4. `pnpm panel:user add <tu email> --role OWNER`.
+- [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
 - [ ] **Datos para los ≥ 50 productos reales** (Fase 2): un JSON de `/products` de SM (o la API key) o el CSV de Buttman/SM con su formato. Al curar: categoría, precio, si es consumible y publicar.
-- [ ] Plazo de **Interior** en el badge: hoy "Envío 3 a 6 días"; docs/04 pide tomarlo de la cotización.
-- [ ] Valor de `SM_STALE_HOURS` (oferta vieja = sin stock): se define en la Fase 3.
-- [ ] Nombre de fantasía definitivo para `statement_descriptor` y confirmar longitud permitida por MP.
+- [x] Plazo de **Interior**: el badge dice "Envío a todo el país" y el plazo del transporte sale de la cotización en el checkout (02/12).
+- [ ] Valor de `config.sm.staleHours` (oferta vieja = sin stock): hoy **6 h**. ¿Va?
+- [x] ~~**`SM_API_KEY` en `.env.local`**~~ (29/11). La API real manda `dimensionesCm` con valores `null`: el schema ya lo acepta.
+- [ ] Forma real de `GET /stock`: la doc no la muestra; se asumió `sku`/`stock`/`estado`.
+- [ ] Secrets del repo de GitHub `CRON_BASE_URL` y `CRON_SECRET` (el mismo de Vercel) para los crons frecuentes de SM. Alternativa: Vercel Pro y todo en `vercel.json`.
+- [x] ~~**Precio del cadete en MdP**~~: $ 2.500 por tanda (26/11), `config.mdpCourierFee`.
+- [ ] **Número de WhatsApp** para el comprobante de transferencia (Fase 5, `WHATSAPP_NUMBER`). Sin él no se muestra el botón.
+- [ ] **Datos de la cuenta para transferir** (`TRANSFER_HOLDER`, `TRANSFER_CBU`, `TRANSFER_ALIAS`, solo en Vercel). Sin ellos la página del pedido dice "te pasamos los datos por WhatsApp".
+- [x] ~~**Credenciales de prueba de MP** y **`MP_WEBHOOK_SECRET`**~~ (Fase 5, cargadas en Preview). El MCP ayuda a integrar, pero la tienda llama a la API de MP con `MP_ACCESS_TOKEN`. Configurar la URL del webhook (`/api/webhooks/mercadopago`, evento **"Order (Mercado Pago)"**) en "Configuración de Webhooks" de la app.
+- [x] ~~**Probar la firma del webhook con el simulador de MP**~~ (30/11: valida; compra de prueba pagada de punta a punta). La plantilla ya está confirmada con la doc oficial de Checkout Pro (Orders).
+- [ ] **Pago con tarjeta después de vencida la reserva de MP**: con la API de Orders, MP no corta el link a las 2 h (la order dura `P4D` para cubrir el ticket de efectivo). Hoy ese pago cae en `late` y Eric lo resuelve. Si pasa seguido: cancelar la order de MP al vencer la reserva (guardar el id de la order).
+- [ ] **`config.mpHoldHours`** (cuánto se reserva el stock mientras el cliente paga con MP): hoy **2 h**. ¿Va?
+- [ ] Nombre de fantasía definitivo para `statement_descriptor` (hoy `"TESERA"`; MP acepta hasta 13 caracteres).
+- [ ] Página del pedido sin token: con PPR el 404 es "blando" (HTTP 200 + noindex + "no encontramos ese pedido"). No expone datos; si se quiere un 404 real, hay que sacar la página del prerender parcial.
 - [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento).
 - [ ] Retención de datos (`PII_RETENTION_MONTHS`).
 - [ ] Confirmar: ¿email transaccional al cliente? (el panel de Eric es el único aviso interno; el cliente necesita al menos la confirmación y el link de seguimiento).
 - [ ] Qué ve Eric de costos y de la liquidación.
 - [ ] Proveedor del plan B de pagos (cripto u otro) cuando se decida.
-- [ ] **GBA sin cotización** (Fase 4): sin la cotización de SM (Fase 3) solo CABA se reconoce por CP; un CP de GBA cae en "Interior" (badge "Envío 3 a 6 días" y sin umbral de envío gratis). Se corrige cuando la zona salga de la cotización (`moova-flex`). ¿Alcanza mientras tanto o cargamos una lista de CP del conurbano?
-- [ ] **Envío gratis por tanda en MdP** (Fase 4): con carrito mixto, la barra mide solo lo que llega hoy (como en el diseño). Confirmar que la tanda de 5 a 10 días paga su envío aparte (o va gratis).
+- [x] ~~**GBA sin cotización**~~: resuelto en la Fase 3; la zona sale de la cotización (`moova-flex`). Solo sin SM se vuelve a la detección por CP.
+- [x] ~~**Envío gratis por tanda en MdP**~~: cada tanda paga su cadete salvo que llegue a $ 15.000 (26/11).
 - [ ] **"Salir ya"** lleva a `https://www.smn.gob.ar/` (`src/lib/shop/constants.ts`). Confirmar el sitio neutro. Borra carrito y zona; deja el modo discreto prendido.
 - [ ] **Lighthouse mobile ≥ 90** en home y ficha (aceptación de la Fase 4): no se pudo correr en esta sesión.
+- [ ] Márgenes del resto de las categorías (hoy 25 %, salvo lubricantes 50 %).
+- [ ] Al publicar los productos reales, despublicar los 12 de ejemplo del seed (`catalog:curate set --sku DEMO-… --unpublish`).
+- [ ] **El e2e no tiene que correr contra Supabase**: `.env.local` apunta a la base del preview y el e2e crea pedidos y espera los productos de ejemplo. Correrlo con una base local: `DATABASE_URL=postgresql://tesera@127.0.0.1:54329/tesera DIRECT_URL=<igual> pnpm test:e2e`.
+- [ ] e2e intermitente (ya existía): "GBA: opciones reales de SM…" a veces falla en móvil porque Next 16 deja la página anterior montada y oculta (dos textos iguales). Pasa al reintentar.
+- [ ] **Retiro en MdP:** cargar `PICKUP_AREA` (barrio), `PICKUP_HOURS` (ej. "de 10 a 19 h") y `PICKUP_ADDRESS` en Vercel. Sin barrio y horario la opción no aparece; sin dirección, la página del pedido dice que se la pasamos por WhatsApp.
+- [ ] Retiro y envío en el día piden igual la dirección en el paso 1 del checkout (queda guardada por si después prefiere envío). Si molesta, se reordena el checkout.
+- [ ] Feriados: el cadete "mañana" no los contempla (solo domingos).
+- [ ] **Dar de alta a Eric en el panel** cuando empiece a operar: `pnpm panel:user add <email> --role OPERATOR` (ya es usuario de prueba en Google). Ve Hoy y Pedidos, no costos ni catálogo.
+- [ ] Ganancia del pedido en el panel: lo de stock propio usa el costo de la **última compra** cargada (los ítems LOCAL no guardan costo). Para la liquidación (Fase 7) conviene guardar el costo al vender.
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
 
 ## Riesgos
@@ -60,7 +84,8 @@
 
 - [ ] Compra real por MP, transferencia y efectivo, y en MdP, AMBA e Interior.
 - [ ] Webhook de MP en producción con firma verificada; reembolso de prueba.
-- [ ] Pedido real a SM con `quoteId` y seguimiento hasta `DELIVERED`.
+- [ ] Pedido real a SM con `quoteId` y seguimiento hasta `DELIVERED` (primera compra real de Brai: prueba también el despacho de la Fase 5).
+- [ ] Regenerar el secret de Protection Bypass de Vercel (quedó en el chat) y actualizar la URL del webhook de prueba de MP.
 - [ ] Emails neutros revisados en Gmail/Outlook (asunto, remitente, vista previa).
 - [ ] Todas las páginas sensibles con `noindex` y sin trackers de terceros.
 - [ ] Textos legales publicados y botón de arrepentimiento probado.

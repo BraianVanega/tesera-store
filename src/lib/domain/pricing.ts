@@ -4,6 +4,27 @@ import { freeShippingKey } from "./zone";
 /** Único lugar donde se redondea dinero. Siempre pesos enteros. */
 const round = (n: number) => Math.round(n);
 
+/** Margen (%) de un producto: el propio, si no el de su categoría, si no el general. */
+export function marginPctFor(
+  category: string,
+  own: number | null = null,
+  rules: {
+    defaultMarginPct: number;
+    marginPctByCategory: Record<string, number>;
+  } = config.listPrice,
+): number {
+  return own ?? rules.marginPctByCategory[category] ?? rules.defaultMarginPct;
+}
+
+/** Precio de lista a partir del costo del proveedor: costo × (1 + margen) × (1 + comisión MP). */
+export function listPriceFromCost(
+  cost: number,
+  marginPct: number,
+  mpFeePct: number = config.listPrice.mpFeePct,
+): number {
+  return round(cost * (1 + marginPct / 100) * (1 + mpFeePct / 100));
+}
+
 /** Precio con transferencia = lista − 10 %. Se comunica como "10% OFF", nunca como recargo por tarjeta. */
 export function transferPrice(listPrice: number, pct = config.transferDiscountPct): number {
   return round(listPrice * (1 - pct / 100));
@@ -69,22 +90,22 @@ export type OrderTotals = {
 };
 
 /**
- * Totales del pedido.
- * `quotedShipping`: costo del envío cotizado (SM o cadete). Si el pedido califica para envío gratis,
- * el cliente paga 0 y la tienda absorbe ese costo (va a Order.shippingCost, fuera de esta función).
+ * Totales del pedido. `shippingCharged` ya viene calculado (`domain/shipping.ts`): lo que paga el
+ * cliente por el envío. El 10 % OFF de transferencia se aplica solo a los productos, nunca al envío.
  */
 export function orderTotals(args: {
   lines: CartLine[];
-  zone: Zone;
-  cp: string;
   paymentMethod: "MP" | "TRANSFER";
-  quotedShipping: number;
+  shippingCharged: number;
 }): OrderTotals {
   const subtotal = listSubtotal(args.lines);
   const discount = args.paymentMethod === "TRANSFER" ? transferDiscount(subtotal) : 0;
-  const free = freeShippingStatus(subtotal, args.zone, args.cp).isFree;
-  const shippingCharged = free ? 0 : args.quotedShipping;
-  return { subtotal, discount, shippingCharged, total: subtotal - discount + shippingCharged };
+  return {
+    subtotal,
+    discount,
+    shippingCharged: args.shippingCharged,
+    total: subtotal - discount + args.shippingCharged,
+  };
 }
 
 /**

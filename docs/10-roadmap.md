@@ -29,11 +29,28 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - _Notas 25/11:_ migración inicial generada offline; migración, seed (2 veces) e importador (2 veces) probados contra un Postgres en memoria (PGlite): idempotentes. El importador lee el JSON de `/products` de SM (no hay CSV todavía) y crea **borradores** (sin publicar, sin categoría). Consultas de catálogo en `src/lib/catalog/queries.ts`; las pantallas son Fase 4. ⏳ **Faltan los ≥ 50 productos reales**: necesitan base, datos de SM (JSON o CSV) y la regla de precio de Brai.
 
 ## Fase 3 · Integración SM
-- [ ] Confirmar con SM los ⏳ de `04` (cuenta con "despacho sin etiqueta", tope diario). **Sin esto, no seguir.**
-- [ ] `lib/sm/*`: client con rate limit, schemas Zod, sync (full diario / incremental / stock), quote (con cache), dispatch, poll de estado.
-- [ ] Crons en Vercel y `pnpm sm:sync`. `IntegrationLog`.
-- [ ] Tests con fixtures de `tests/fixtures/sm/`.
+- [x] ~~Confirmar con SM los ⏳ de `04`~~: "despacho sin etiqueta" confirmado el 25/11; el tope diario nadie lo sabe y se resuelve autorregulándose con los headers (ver `04`). Ya no bloquea.
+- [x] `lib/sm/*`: client con rate limit, schemas Zod, sync (full diario / incremental / stock), quote (con cache), dispatch, poll de estado.
+- [x] Crons (`/api/cron/sm-*`) y `pnpm sm:sync`. `IntegrationLog`.
+- [x] Tests con fixtures de `tests/fixtures/sm/`.
 - **Aceptación:** sync llena `SupplierOffer`; cotización por CP devuelve opciones y detecta AMBA; pedido de prueba creado en SM dos veces → una sola orden. 🛑
+- _Notas 26/11:_
+  - Módulos en `src/lib/sm/`:
+    - `client.ts`: Bearer, timeout de 10 s, Zod en todo. Lee `X-RateLimit-*`, respeta `Retry-After` (si pide esperar más de 60 s, corta y sigue el próximo cron) y reintenta con backoff, incluido `POST /orders`, que es idempotente. Con menos del 20 % del cupo diario frena el sync; cotizar y crear pedidos siguen. Logs sin PII.
+    - `sync.ts`: completo, incremental y stock. Nunca borra. El incremental guarda su cursor en la tabla nueva `SyncState` (migración `sync_state`) y solo lo avanza si la corrida terminó entera. El upsert por producto se movió a `catalog/upsert.ts` y lo comparte con `pnpm catalog:import`.
+    - `quote.ts`: diferencia la cotización de carrito (solo CP: su `quoteId` se descarta) de la de checkout (la que se guarda). Precio en pesos enteros, plazo + 1 día de preparación, cache de 10 min.
+    - `dispatch.ts`: `externalOrderId = order.code`, sin email ni bloque `comprador`. Los warnings de SM → `needsAttention`. Si faltan datos, no inventa nada: marca el pedido para Eric. Si SM falla, el pedido sigue `PAID` para reintentar.
+    - `status.ts`: guarda `fulfillmentStatus` crudo y loguea cada valor nuevo. Pasa a `SHIPPED` con tracking o con "despachado".
+  - **Oferta vieja = sin stock**: si una oferta no se sincronizó en `config.sm.staleHours` (6 h, ⏳ Brai), la tienda la muestra sin stock (`domain/supplier.ts`).
+  - **La zona ahora sale de la cotización**: el chip de CP cotiza con SM y `moova-flex` = AMBA. Cierra "GBA cae en Interior" de la Fase 4. Sin key o con SM caído, vuelve a la detección por CP.
+  - **Crons**: Vercel Hobby solo permite crons diarios. `vercel.json` corre el sync completo a las 03:00 (hora de Argentina); `.github/workflows/sm-cron.yml` dispara stock cada hora e incremental + seguimiento cada 2 h. Necesita los secrets `CRON_BASE_URL` y `CRON_SECRET`; sin ellos no hace nada. En Vercel Pro se puede pasar todo a `vercel.json`.
+  - Tests:
+    - 50 unitarios de SM.
+    - 12 de integración contra Postgres real (`tests/integration/sm.test.ts`, con `TEST_DATABASE_URL`; CI levanta un Postgres). Cubren sync idempotente que no pisa lo curado, fallo a mitad sin borrar, oferta vieja, despacho doble con una sola orden, falta de datos y seguimiento.
+    - Prueba manual con un SM falso local: crons por HTTP (401 sin secreto) y zona por cotización (1824 → AMBA).
+  - El e2e refresca `syncedAt` antes de correr (`tests/e2e/global-setup.ts`). Si no, el catálogo del seed "se vence" a las 6 h.
+  - ⏳ **Falta la prueba contra la API real** (necesita `SM_API_KEY`): `pnpm sm:sync products --full`, `pnpm sm:sync`, `pnpm sm:sync quote --cp 1824` / `1425` / `5000`. **No se crean pedidos reales**: el criterio "pedido de prueba dos veces → una orden" está probado con la respuesta documentada (`yaExistia`), no contra SM.
+  - ⏳ La forma de `/stock` no figura en la doc: se asume `sku`/`stock`/`estado`. Confirmar con la primera respuesta real.
 
 ## Fase 4 · Tienda (frontend)
 - [x] Tokens, layout, header con chip de zona, modo discreto (cookie), footer.
@@ -54,21 +71,46 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
   - Fuera de esta fase: el botón "Continuar con tus datos" queda deshabilitado hasta la Fase 5; los links de ayuda/legales del footer y el newsletter del diseño, Fase 8; "más elegidos" por ventas reales, Fase 6 (hoy son los últimos publicados).
 
 ## Fase 5 · Checkout y pagos
-- [ ] Checkout 3 pasos; segunda cotización con calle y número; guardado de `quoteId`.
-- [ ] `PaymentProvider` + Mercado Pago Checkout Pro, preferencia, webhook verificado e idempotente, efectivo vía MP.
-- [ ] Transferencia: reserva, timer 24 h, comprobante a Blob, `expire-transfers`.
-- [ ] Confirmación (MP / Transferencia) y seguimiento.
+- _Definido por Brai (26/11):_
+  - Cadete en MdP: **$ 2.500 por tanda**, gratis cada tanda desde $ 15.000.
+  - Envío gratis en AMBA: **solo la opción más barata** queda en $ 0; las demás pagan la diferencia.
+  - Comprobante de transferencia: **subido a Blob y por WhatsApp**.
+  - MP se integra con ayuda del MCP oficial (`.mcp.json`).
+- [x] Checkout 3 pasos (`/checkout`); cotización de checkout con calle, número y sucursal; se guarda `quoteId`/`agencyId`. Todo se recalcula en el servidor (`createOrder`); la reserva de stock local es atómica (no sobrevende con dos compras simultáneas).
+- [x] `PaymentProvider` + Mercado Pago Checkout Pro (REST), preferencia neutra, webhook firmado, consulta del pago e idempotente, efectivo vía MP con reserva extendida, reembolso → cancelación.
+- [x] Transferencia: reserva 24 h, cuenta regresiva, datos copiables, comprobante a Blob privado o WhatsApp, vencimiento automático (cron `orders-maintenance`, cada hora desde GitHub Actions `cron.yml`) y `pnpm order:mark-paid`.
+- [x] Confirmación y seguimiento en `/pedido/[code]?t=token` (sin token, "no encontramos ese pedido"; noindex, título "Mi pedido").
+- [x] `markPaid` único: venta local + `StockMovement SALE`, encargos `PENDIENTE` y despacho a SM (si SM falla queda `PAID` y el cron reintenta). Adelanta parte de la Fase 6.
+- Verificado con unit (232 tests, 100 % de cobertura en dominio, tienda y estados de pago), integración contra Postgres y e2e con SM y MP **falsos** (transferencia en MdP, MP con webhook firmado, GBA con sucursal).
+- [x] **Pago en el sandbox de MP** (30/11, preview de Vercel + Supabase): pedido `TS-JM4A9X` → order de MP `processed/accredited` → webhook con firma válida → `PAID`, un solo `PaymentEvent`. El simulador de webhooks valida la firma (con su id inventado MP responde 404 y la tienda contesta 500 para que reintente: es lo esperado).
+- Notas del sandbox: el comprador tiene que ser una cuenta de prueba **Comprador** creada en la app, distinta de la cuenta de prueba de "Credenciales" (esa es la vendedora: con ella el botón Pagar queda deshabilitado).
+- ⏳ Falta: **despacho a SM**. SM no tiene sandbox: se propone probarlo con la primera compra real de Brai en producción (checklist de lanzamiento).
 - **Aceptación:** pago de prueba en sandbox → `PAID`; webhook duplicado no duplica; transferencia vence y libera stock; pedido dropship de prueba despachado a SM. 🛑
 
+## Fase 5.5 · Admin: catálogo (adelantado de la Fase 7, pedido por Brai el 30/11)
+- [x] Auth del panel: "Entrar con Google" (Auth.js v5, sesión JWT) con allowlist en `User` y roles `OWNER`/`OPERATOR` (`src/lib/auth.ts`, `src/lib/panel/`). El rol se relee de la base en cada página y acción; `src/proxy.ts` solo redirige sin sesión. Allowlist: `pnpm panel:user add <email> --role OWNER`.
+- [x] `/panel/catalogo` (solo `OWNER`), mobile first:
+  - búsqueda por nombre o SKU; filtros publicado/borrador, categoría, con stock y **costo nuevo de SM** (`Product.pricedCost` ≠ costo actual);
+  - ficha: nombre, descripción, categoría (con sugerida), margen propio **o** precio fijo, consumible y publicado; precio, transferencia y ganancia (tarjeta, transferencia y dropship) en vivo; nunca por debajo de costo + comisión de MP;
+  - acciones en lote: publicar, despublicar, cambiar categoría o usar la sugerida;
+  - `/panel/catalogo/margenes`: márgenes por categoría en la tabla `PricingRule`, con vista previa y "Aplicar" (no toca precios fijos).
+- [x] `AuditLog` de cada cambio (antes/después, sin PII). `updateTag("catalog")`: la tienda lo muestra en el próximo request.
+- [x] Tests: unit (acceso, formularios, reglas), integración (`tests/integration/panel.test.ts`) y e2e (`tests/e2e/panel.spec.ts`, cookie de sesión firmada sin Google).
+- [x] Login con Google configurado (app en modo Prueba) y `AUTH_*` en Vercel Preview.
+- **Aceptación:** ✅ (02/12) Brai entró con Google desde el celular, cambió precios y la tienda los muestra. Se encontró y corrigió que un segundo "Guardar" volvía al precio anterior.
+
 ## Fase 6 · Fulfillment y stock
-- [ ] `markPaid` → LOCAL/ENCARGO/DROPSHIP según `availability`.
+- [x] `markPaid` → LOCAL/ENCARGO/DROPSHIP según `availability` (hecho en la Fase 5).
+- [x] Entregas desde el panel (02/12): stock propio, encargos y lo de SM por separado (`src/lib/orders/fulfill.ts`, `Order.localDeliveredAt`).
 - [ ] Movimientos de stock, encargos, restock semanal (borrador automático).
 - [ ] Poll de estado de SM → `SHIPPED` con `trackingCode` (`DELIVERED` lo marca Eric hasta conocer los valores de `fulfillmentStatus`).
 - [ ] **Carga de stock manual** con vista previa editable (producto, cantidad, costo neto unitario, costo de envío a prorratear) y recepción en dos pasos (ENVIADO → RECIBIDO). Sin PDF en v1.
 - **Aceptación:** los tres caminos de venta funcionan de punta a punta con datos de prueba. 🛑
 
 ## Fase 7 · Panel de Eric
-- [ ] Auth con allowlist y roles; vistas de `08-panel-eric.md`; `AuditLog`.
+- [x] **Hoy** (transferencias a verificar, entregas en MdP, pedidos con atención) y **Pedidos** (lista con filtros y detalle con acciones), para OWNER y OPERATOR, con `AuditLog` (02/12).
+- [ ] Resto de las vistas de `08-panel-eric.md`: Stock local, Pedido semanal.
+- [ ] Vista **Ventas** (solo `OWNER`): facturación, ganancia y pedidos del mes.
 - [ ] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio).
 - **Aceptación:** Eric completa un día de operación de ejemplo solo con el panel en su teléfono. 🛑
 

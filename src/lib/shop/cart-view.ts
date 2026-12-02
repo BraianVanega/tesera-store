@@ -1,5 +1,6 @@
 import type { CatalogProduct } from "../catalog/queries";
 import { freeShippingBase, isMixedCart, planCart } from "../domain/cart";
+import { courierDay } from "../domain/shipping";
 import { freeShippingStatus, listSubtotal, transferDiscount } from "../domain/pricing";
 import { formatMoney } from "./format";
 import { type CartCookie, MAX_LINE_QTY, type ShopZone, zoneLabel } from "./session";
@@ -53,7 +54,9 @@ export function buildCartView(
   cart: CartCookie,
   products: CatalogProduct[],
   zone: ShopZone,
+  now: Date = new Date(),
 ): CartView {
+  const day = courierDay(now);
   const byId = new Map(products.map((p) => [p.id, p]));
   // Lo que ya no está publicado se descarta en silencio.
   const lines = cart.lines.filter((l) => byId.has(l.id));
@@ -92,8 +95,13 @@ export function buildCartView(
     if (b.key === "TODAY") {
       return {
         key: b.key,
-        title: split ? `Tanda ${i + 1} · Hoy` : "Llega hoy",
-        badge: { kind: "hoy", text: "Entrega hoy con cadete" },
+        title: split
+          ? `Tanda ${i + 1} · ${day === "mañana" ? "Mañana" : "El lunes"}`
+          : `Llega ${day}`,
+        badge: {
+          kind: "hoy",
+          text: day === "mañana" ? "Mañana con cadete" : "El lunes con cadete",
+        },
         items,
       };
     }
@@ -143,11 +151,11 @@ function freeShippingView(base: number, zone: ShopZone, split: boolean): CartVie
     };
   }
   const where = zone.zone === "MDP" ? "en Mar del Plata" : `en ${zoneLabel(zone)}`;
-  const scope = split ? " para la entrega de hoy" : "";
+  const scope = split ? " para la primera entrega" : "";
   return {
     kind: "bar",
     text: s.isFree
-      ? `¡Listo! Tu ${split ? "entrega de hoy" : "pedido"} tiene envío gratis`
+      ? `¡Listo! Tu ${split ? "primera entrega" : "pedido"} tiene envío gratis`
       : `Te faltan ${formatMoney(s.remaining!)} para el envío gratis${scope}`,
     note: `Envío gratis desde ${formatMoney(s.threshold)} ${where}${split ? " con stock local" : ""}. Se calcula sobre el precio de lista.`,
     base: Math.min(base, s.threshold),

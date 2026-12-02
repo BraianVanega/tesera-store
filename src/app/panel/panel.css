@@ -1,0 +1,246 @@
+/* Panel interno (docs/08). Clases de design/reference/Panel.dc.html + tienda.css, mobile first. */
+
+.p-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.p-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+}
+.p-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 16px 24px;
+}
+.p-h1 {
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-transform: lowercase;
+  margin: 0;
+}
+.p-eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.p-card {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.p-btn,
+.p-btn-sec,
+.p-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.p-btn {
+  min-height: 48px;
+  padding: 0 18px;
+  font: 600 15px var(--font-body);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  border: 1px solid transparent;
+}
+.p-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.p-btn-sec {
+  min-height: 48px;
+  padding: 0 18px;
+  font: 600 15px var(--font-body);
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--text);
+}
+.p-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  font: 500 14px var(--font-body);
+}
+.p-chip[aria-pressed="true"],
+.p-chip[aria-current="page"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.p-input,
+.p-select,
+.p-textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--text);
+  font: 400 16px var(--font-body); /* 16px: iOS no hace zoom al enfocar */
+}
+.p-textarea {
+  min-height: 96px;
+  padding: 12px 14px;
+  resize: vertical;
+}
+.p-card .p-input,
+.p-card .p-select,
+.p-card .p-textarea {
+  background: var(--bg);
+}
+.p-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.p-hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.p-error {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+/* .m-row y .m-row-k vienen de src/styles/tienda.css (globales). */
+.p-row {
+  display: grid;
+  grid-template-columns: auto 56px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.p-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: var(--bg);
+}
+.p-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--text-2);
+}
+.p-badge.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.p-badge.warn {
+  background: var(--accent);
+  color: var(--primary-fg);
+}
+.p-bulk {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.p-check {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--text);
+}
+
+/* Pestañas de abajo (Panel.dc.html) */
+.p-tabbar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  z-index: 5;
+}
+.p-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 6px 2px;
+  color: var(--text-2);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  border-top: 3px solid transparent;
+}
+.p-tab[aria-current="page"] {
+  color: var(--text);
+  border-top-color: var(--accent);
+}
+.p-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--primary-fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.p-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 -4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.p-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.p-urgent {
+  color: var(--accent);
+  font-weight: 600;
+}

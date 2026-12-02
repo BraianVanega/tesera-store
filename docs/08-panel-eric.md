@@ -4,20 +4,30 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 
 ## Acceso
 
-- Auth con allowlist de emails (Auth.js, magic link o credenciales); roles `OWNER` (Brai) y `OPERATOR` (Eric). Sesión larga en el dispositivo de Eric.
-- Rutas bajo `/panel` protegidas por middleware; Server Actions verifican el rol siempre.
+- **Implementado en la Fase 5.5:** "Entrar con Google" (Auth.js v5, sesión JWT de 30 días) con allowlist en la tabla `User`; roles `OWNER` (Brai) y `OPERATOR` (Eric). Alta y baja: `pnpm panel:user add <email> --role OWNER|OPERATOR` / `remove <email>`.
+- `src/proxy.ts` redirige `/panel/*` a `/panel/entrar` sin sesión; cada página y cada server action vuelve a verificar el rol contra la base (`requirePanelPage` / `requirePanelAction`). Sin permiso: 404 (el panel no se anuncia).
 - `OPERATOR` no ve costos de proveedor ni ganancia total; ve lo necesario para operar. `OWNER` ve todo. (Confirmar con Brai qué ve Eric de la liquidación: su % sí.)
 
 ## Vistas
 
 | Vista | Qué hace |
 |---|---|
-| **Hoy** | Pedidos LOCAL para entregar hoy en MdP (dirección, teléfono, ítems), botón "Entregado". Contadores: transferencias a verificar, pedidos con `needsAttention`, stock bajo. |
+| **Hoy** ✅ | Pedidos LOCAL para entregar hoy en MdP (dirección, teléfono, ítems), botón "Entregado". Contadores: transferencias a verificar, pedidos con `needsAttention`, stock bajo. |
 | **Stock local** | Lista con cantidad; botones +/−; **"Cargar compra" a mano** (en v1: productos, cantidades, costo neto unitario y envío a prorratear → confirmar → "Recibir" al llegar la mercadería). La carga desde factura/remito de SM es segunda parte (ver `12-carga-stock-desde-pdf.md`), y "Ajustar conteo" (ADJUST con nota). |
 | **Pedido semanal** | Borrador del `RestockOrder`: encargos pendientes + productos con stock < 2; total estimado para el pedido a SM; Eric revisa, Brai lo realiza; al llegar, "Recibido" carga stock y marca encargos RECIBIDO. |
-| **Pedidos** | Filtros por estado, canal, zona, método de pago. Detalle con timeline y acciones permitidas según estado. |
-| **Transferencias a verificar** | Comprobante, monto exacto esperado, vencimiento; botón "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Rechazar". |
+| **Pedidos** ✅ | Filtros por estado, zona, medio de pago y código. Detalle con línea de tiempo y solo las acciones válidas para el estado (`orderActions`). OWNER ve además la ganancia estimada. |
+| **Transferencias a verificar** ✅ (dentro de Hoy) | Comprobante (Blob privado, servido por `/panel/pedidos/[code]/comprobante` con sesión), monto exacto, vencimiento; "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Cancelar pedido" (`cancelOrder`). |
+| **Catálogo** (solo `OWNER`, Fase 5.5) | Buscar todos los productos de SM; publicar, categoría, margen propio o precio fijo, con precio y ganancia en vivo; acciones en lote; aviso de costos nuevos de SM. |
+| **Ventas** (solo `OWNER`) | Facturación, ganancia y pedidos del mes. |
 | **Liquidación** | Ganancia del mes y el % de Eric (configurable, hoy 40 %), el resto para Brai; detalle por venta (ver fórmulas en `03`). |
+
+## Implementado (panel de pedidos, 02/12)
+
+- Pestañas: **Hoy** y **Pedidos** para OWNER y OPERATOR; **Catálogo** solo OWNER. `/panel` → `/panel/hoy` (en `src/proxy.ts`).
+- Entregas por partes (`src/lib/orders/fulfill.ts`): lo de stock propio (`Order.localDeliveredAt`), lo encargado (encargos → ENTREGADO) y lo de SM ("Llegó lo de SM": SHIPPED → DELIVERED). El pedido pasa a DELIVERED cuando no queda nada por entregar, recorriendo las transiciones válidas.
+- Contacto: botón de WhatsApp al cliente con saludo neutro (sin nombres de productos) y "Llamar".
+- Cada acción deja `AuditLog` (`order.paid`, `order.cancel`, `order.delivered.local`, `order.delivered.encargos`, `order.delivered`, `order.attention.resolved`).
+- Pendiente: Stock local (+/− y cargar compra), Pedido semanal, Ventas y Liquidación.
 
 ## Alertas visibles (sin salir del panel)
 
