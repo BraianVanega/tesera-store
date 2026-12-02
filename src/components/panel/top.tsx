@@ -38,6 +38,7 @@ export function PanelTop({ current }: { current?: "productos" | "margenes" }) {
 const TABS = [
   { key: "hoy", href: "/panel/hoy", label: "Hoy", icon: "◎", ownerOnly: false },
   { key: "pedidos", href: "/panel/pedidos", label: "Pedidos", icon: "≡", ownerOnly: false },
+  { key: "stock", href: "/panel/stock", label: "Stock", icon: "▤", ownerOnly: false },
   { key: "catalogo", href: "/panel/catalogo", label: "Catálogo", icon: "▦", ownerOnly: true },
 ] as const;
 

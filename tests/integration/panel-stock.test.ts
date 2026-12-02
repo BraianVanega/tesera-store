@@ -1,0 +1,116 @@
+/**
+ * Stock local del panel contra Postgres real (base de pruebas). Corre solo con TEST_DATABASE_URL.
+ */
+import type { PrismaClient } from "@prisma/client";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { listStock, recordStockMove } from "../../src/lib/panel/stock";
+import { createPrisma } from "../../src/lib/prisma";
+
+const url = process.env.TEST_DATABASE_URL;
+
+describe.skipIf(!url)("stock del panel (integración)", () => {
+  let db: PrismaClient;
+  beforeAll(() => {
+    db = createPrisma(url!);
+  });
+  afterAll(async () => {
+    await db.$disconnect();
+  });
+  beforeEach(async () => {
+    await db.$executeRawUnsafe('TRUNCATE "AuditLog", "Product", "LocalStock", "User" CASCADE');
+  });
+
+  async function seed() {
+    const user = await db.user.create({ data: { email: "eric@example.com", role: "OPERATOR" } });
+    const gel = await db.product.create({
+      data: {
+        slug: "gel",
+        name: "Gel",
+        price: 11_900,
+        category: "lubricantes",
+        published: true,
+        localStock: { create: { quantity: 3, reserved: 2 } },
+      },
+    });
+    const vib = await db.product.create({
+      data: { slug: "vib", name: "Vibrador", price: 42_500, category: "vibradores" },
+    });
+    return { user, gel, vib };
+  }
+
+  it("entrada en un producto sin stock: crea el stock, el movimiento y la auditoría", async () => {
+    const { user, vib } = await seed();
+    expect((await listStock(db, { q: "", ver: "con" })).map((r) => r.name)).toEqual(["Gel"]);
+    const r = await recordStockMove(
+      db,
+      { kind: "in", productId: vib.id, quantity: 4, unitCost: 18_000 },
+      user.id,
+    );
+    expect(r).toEqual({ ok: true, quantity: 4 });
+    const rows = await listStock(db, { q: "vib", ver: "con" });
+    expect(rows).toEqual([
+      {
+        id: vib.id,
+        name: "Vibrador",
+        published: false,
+        quantity: 4,
+        reserved: 0,
+        available: 4,
+        lastCost: 18_000,
+      },
+    ]);
+    const log = await db.auditLog.findFirstOrThrow({ where: { entityId: vib.id } });
+    expect(log).toMatchObject({
+      action: "stock.in",
+      userId: user.id,
+      meta: { from: 0, to: 4, unitCost: 18_000 },
+    });
+    const m = await db.stockMovement.findFirstOrThrow({ where: { productId: vib.id } });
+    expect(m).toMatchObject({ type: "IN", quantity: 4, unitCost: 18_000, createdBy: user.id });
+  });
+
+  it("conteo: ajusta por la diferencia, no baja de lo reservado y sin cambios no registra", async () => {
+    const { user, gel } = await seed();
+    const low = await recordStockMove(
+      db,
+      { kind: "count", productId: gel.id, count: 1, note: "conteo" },
+      user.id,
+    );
+    expect(low).toEqual({
+      ok: false,
+      error: "Hay 2 reservadas por pedidos sin pagar: no puede quedar menos.",
+    });
+    expect(
+      await recordStockMove(
+        db,
+        { kind: "count", productId: gel.id, count: 3, note: "conteo" },
+        user.id,
+      ),
+    ).toEqual({ ok: true, quantity: 3 });
+    expect(await db.stockMovement.count()).toBe(0);
+
+    const r = await recordStockMove(
+      db,
+      { kind: "count", productId: gel.id, count: 2, note: "se rompió" },
+      user.id,
+    );
+    expect(r).toEqual({ ok: true, quantity: 2 });
+    const m = await db.stockMovement.findFirstOrThrow({ where: { productId: gel.id } });
+    expect(m).toMatchObject({ type: "ADJUST", quantity: -1, note: "se rompió", unitCost: null });
+    const [row] = await listStock(db, { q: "", ver: "con" });
+    expect(row).toMatchObject({ quantity: 2, reserved: 2, available: 0, lastCost: null });
+    expect(await db.auditLog.count({ where: { action: "stock.adjust" } })).toBe(1);
+  });
+
+  it("todos los productos, ordenados con stock primero; producto inexistente", async () => {
+    const { user } = await seed();
+    const all = await listStock(db, { q: "", ver: "todos" });
+    expect(all.map((r) => [r.name, r.quantity])).toEqual([
+      ["Gel", 3],
+      ["Vibrador", 0],
+    ]);
+    expect(
+      await recordStockMove(db, { kind: "in", productId: "nope", quantity: 1 }, user.id),
+    ).toEqual({ ok: false, error: "No existe ese producto." });
+  });
+});
