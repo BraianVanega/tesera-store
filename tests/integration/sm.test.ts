@@ -288,8 +288,10 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
       if (code === "TS-2") return null;
       throw new Error("timeout");
     });
-    const r = await pollOrderStatuses(db, { orderStatus }, log);
+    const onShipped = vi.fn(async () => {});
+    const r = await pollOrderStatuses(db, { orderStatus }, log, { onShipped });
     expect(r).toEqual({ checked: 3, updated: 1, shipped: 1, failed: 2 });
+    expect(onShipped).toHaveBeenCalledExactlyOnceWith(o.id); // email "Novedades de tu compra"
     expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
       status: "SHIPPED",
       supplierStatus: "despachado",

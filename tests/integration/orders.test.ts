@@ -309,8 +309,14 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
       currency: "ARS",
     };
 
-    expect(await processMpOrder(db, fakeMp(approved), "ORD77")).toEqual({ result: "paid" });
-    expect(await processMpOrder(db, fakeMp(approved), "ORD77")).toEqual({ result: "duplicate" });
+    const onPaid = vi.fn(async () => {});
+    expect(await processMpOrder(db, fakeMp(approved), "ORD77", { onPaid })).toEqual({
+      result: "paid",
+    });
+    expect(await processMpOrder(db, fakeMp(approved), "ORD77", { onPaid })).toEqual({
+      result: "duplicate",
+    });
+    expect(onPaid).toHaveBeenCalledExactlyOnceWith(o.id); // un solo email de pago
     expect(await level(gel.id)).toEqual({ quantity: 1, reserved: 0 });
 
     const refunded = { ...approved, status: "refunded", status_detail: "refunded" };

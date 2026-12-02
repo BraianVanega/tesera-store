@@ -5,6 +5,7 @@ import { env } from "../env";
 import { downloadImage, uploadPublicImage } from "../storage/blob";
 import { integrationLogger } from "./log";
 import { requireSmClient } from "./server";
+import { sendOrderEmail } from "../email/send";
 import { pollOrderStatuses } from "./status";
 import { syncProducts, syncStock } from "./sync";
 
@@ -40,5 +41,7 @@ export async function runStockSync() {
 }
 
 export async function runOrderPoll() {
-  return pollOrderStatuses(db(), requireSmClient(), integrationLogger(db()));
+  return pollOrderStatuses(db(), requireSmClient(), integrationLogger(db()), {
+    onShipped: (id) => sendOrderEmail(db(), id, "shipped"),
+  });
 }

@@ -28,6 +28,7 @@ export default defineConfig({
         "src/lib/panel/catalog-forms.ts",
         "src/lib/panel/order-forms.ts",
         "src/lib/panel/stock-forms.ts",
+        "src/lib/email/order-emails.ts",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
       exclude: [

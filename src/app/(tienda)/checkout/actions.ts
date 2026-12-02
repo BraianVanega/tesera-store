@@ -2,8 +2,10 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { sendOrderEmail } from "@/lib/email/send";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { mercadoPago, transfer } from "@/lib/payments/server";
 import {
@@ -175,6 +177,7 @@ export async function placeOrderAction(_prev: PlaceState, form: FormData): Promi
       quote: quote ?? undefined,
       mdp: mdpOptions(),
     });
+    if (method.data === "TRANSFER") after(() => sendOrderEmail(db(), order.id, "transfer"));
     // El pedido ya existe: el carrito se vacía aunque MP falle (desde el pedido se reintenta).
     (await cookies()).delete(COOKIES.cart);
     const provider = method.data === "MP" ? mercadoPago : transfer;

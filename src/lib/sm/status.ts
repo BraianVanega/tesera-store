@@ -44,7 +44,7 @@ export async function pollOrderStatuses(
   db: PrismaClient,
   client: Pick<SmClient, "orderStatus">,
   log: (e: SmLogEntry) => Promise<void> | void,
-  opts: { limit?: number } = {},
+  opts: { limit?: number; onShipped?: (orderId: string) => Promise<void> } = {},
 ): Promise<{ checked: number; updated: number; shipped: number; failed: number }> {
   const orders = await db.order.findMany({
     where: { supplierOrderId: { not: null }, status: "FULFILLING" },
@@ -87,7 +87,10 @@ export async function pollOrderStatuses(
     if (Object.keys(data).length) {
       await db.order.update({ where: { id: o.id }, data });
       stats.updated++;
-      if (u.status === "SHIPPED") stats.shipped++;
+      if (u.status === "SHIPPED") {
+        stats.shipped++;
+        await opts.onShipped?.(o.id);
+      }
     }
   }
   return stats;
