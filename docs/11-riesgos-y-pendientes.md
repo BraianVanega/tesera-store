@@ -26,7 +26,7 @@
 - [ ] Proyecto de Vercel (región `gru1`), base Postgres de desarrollo (Neon o Supabase) y remoto de GitHub: cierran la Fase 0.
 - [ ] **Login del panel con Google** (Fase 5.5). En Google Cloud Console:
   1. Proyecto nuevo → "Pantalla de consentimiento de OAuth": tipo **Externo**, estado **Prueba**, con tu email y el de Eric como usuarios de prueba (gratis, sin verificación de Google).
-  2. Credenciales → **ID de cliente de OAuth** → Aplicación web. URIs de redireccionamiento: `http://localhost:3000/api/auth/callback/google` y `https://tesera-store-git-feat-fase-5-5-admin-catalogo-braianvanegas-projects.vercel.app/api/auth/callback/google` (y la de producción cuando exista).
+  2. Credenciales → **ID de cliente de OAuth** → Aplicación web. URIs de redireccionamiento: `http://localhost:3000/api/auth/callback/google` y `https://tesera-store-git-feat-fase-5-5-ad-4ec47a-braianvanegas-projects.vercel.app/api/auth/callback/google` (y la de producción cuando exista).
   3. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` y `AUTH_SECRET` (`openssl rand -base64 33`) en `.env.local` y en Vercel → Preview. Nunca en el chat.
   4. `pnpm panel:user add <tu email> --role OWNER`.
 - [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
