@@ -24,14 +24,14 @@
 - [ ] Datos de la cuenta bancaria para transferencias (alias/CBU/titular) → env.
 - [ ] Credenciales de producción de MP y API key de SM (solo en Vercel, nunca en el repo).
 - [ ] Proyecto de Vercel (región `gru1`), base Postgres de desarrollo (Neon o Supabase) y remoto de GitHub: cierran la Fase 0.
-- [ ] **Login del panel con Google** (Fase 5.5). En Google Cloud Console:
+- [x] **Login del panel con Google** (Fase 5.5, hecho el 02/12). En Google Cloud Console:
   1. Proyecto nuevo → "Pantalla de consentimiento de OAuth": tipo **Externo**, estado **Prueba**, con tu email y el de Eric como usuarios de prueba (gratis, sin verificación de Google).
   2. Credenciales → **ID de cliente de OAuth** → Aplicación web. URIs de redireccionamiento: `http://localhost:3000/api/auth/callback/google` y `https://tesera-store-git-feat-fase-5-5-ad-4ec47a-braianvanegas-projects.vercel.app/api/auth/callback/google` (y la de producción cuando exista).
   3. `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` y `AUTH_SECRET` (`openssl rand -base64 33`) en `.env.local` y en Vercel → Preview. Nunca en el chat.
   4. `pnpm panel:user add <tu email> --role OWNER`.
 - [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
 - [ ] **Datos para los ≥ 50 productos reales** (Fase 2): un JSON de `/products` de SM (o la API key) o el CSV de Buttman/SM con su formato. Al curar: categoría, precio, si es consumible y publicar.
-- [ ] Plazo de **Interior** en el badge: hoy "Envío 3 a 6 días"; docs/04 pide tomarlo de la cotización.
+- [x] Plazo de **Interior**: el badge dice "Envío a todo el país" y el plazo del transporte sale de la cotización en el checkout (02/12).
 - [ ] Valor de `config.sm.staleHours` (oferta vieja = sin stock): hoy **6 h**. ¿Va?
 - [x] ~~**`SM_API_KEY` en `.env.local`**~~ (29/11). La API real manda `dimensionesCm` con valores `null`: el schema ya lo acepta.
 - [ ] Forma real de `GET /stock`: la doc no la muestra; se asumió `sku`/`stock`/`estado`.
@@ -58,6 +58,11 @@
 - [ ] Al publicar los productos reales, despublicar los 12 de ejemplo del seed (`catalog:curate set --sku DEMO-… --unpublish`).
 - [ ] **El e2e no tiene que correr contra Supabase**: `.env.local` apunta a la base del preview y el e2e crea pedidos y espera los productos de ejemplo. Correrlo con una base local: `DATABASE_URL=postgresql://tesera@127.0.0.1:54329/tesera DIRECT_URL=<igual> pnpm test:e2e`.
 - [ ] e2e intermitente (ya existía): "GBA: opciones reales de SM…" a veces falla en móvil porque Next 16 deja la página anterior montada y oculta (dos textos iguales). Pasa al reintentar.
+- [ ] **Retiro en MdP:** cargar `PICKUP_AREA` (barrio), `PICKUP_HOURS` (ej. "de 10 a 19 h") y `PICKUP_ADDRESS` en Vercel. Sin barrio y horario la opción no aparece; sin dirección, la página del pedido dice que se la pasamos por WhatsApp.
+- [ ] Retiro y envío en el día piden igual la dirección en el paso 1 del checkout (queda guardada por si después prefiere envío). Si molesta, se reordena el checkout.
+- [ ] Feriados: el cadete "mañana" no los contempla (solo domingos).
+- [ ] **Dar de alta a Eric en el panel** cuando empiece a operar: `pnpm panel:user add <email> --role OPERATOR` (ya es usuario de prueba en Google). Ve Hoy y Pedidos, no costos ni catálogo.
+- [ ] Ganancia del pedido en el panel: lo de stock propio usa el costo de la **última compra** cargada (los ítems LOCAL no guardan costo). Para la liquidación (Fase 7) conviene guardar el costo al vender.
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
 
 ## Riesgos

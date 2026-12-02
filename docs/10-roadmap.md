@@ -96,18 +96,20 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
   - `/panel/catalogo/margenes`: márgenes por categoría en la tabla `PricingRule`, con vista previa y "Aplicar" (no toca precios fijos).
 - [x] `AuditLog` de cada cambio (antes/después, sin PII). `updateTag("catalog")`: la tienda lo muestra en el próximo request.
 - [x] Tests: unit (acceso, formularios, reglas), integración (`tests/integration/panel.test.ts`) y e2e (`tests/e2e/panel.spec.ts`, cookie de sesión firmada sin Google).
-- ⏳ Falta para la aceptación: credenciales de Google (Brai, ver `11`) y la prueba desde el celular en el preview.
-- **Aceptación:** Brai cambia el precio de un producto y publica otro desde el celular, y la tienda lo muestra en minutos. 🛑
+- [x] Login con Google configurado (app en modo Prueba) y `AUTH_*` en Vercel Preview.
+- **Aceptación:** ✅ (02/12) Brai entró con Google desde el celular, cambió precios y la tienda los muestra. Se encontró y corrigió que un segundo "Guardar" volvía al precio anterior.
 
 ## Fase 6 · Fulfillment y stock
-- [ ] `markPaid` → LOCAL/ENCARGO/DROPSHIP según `availability`.
+- [x] `markPaid` → LOCAL/ENCARGO/DROPSHIP según `availability` (hecho en la Fase 5).
+- [x] Entregas desde el panel (02/12): stock propio, encargos y lo de SM por separado (`src/lib/orders/fulfill.ts`, `Order.localDeliveredAt`).
 - [ ] Movimientos de stock, encargos, restock semanal (borrador automático).
 - [ ] Poll de estado de SM → `SHIPPED` con `trackingCode` (`DELIVERED` lo marca Eric hasta conocer los valores de `fulfillmentStatus`).
 - [ ] **Carga de stock manual** con vista previa editable (producto, cantidad, costo neto unitario, costo de envío a prorratear) y recepción en dos pasos (ENVIADO → RECIBIDO). Sin PDF en v1.
 - **Aceptación:** los tres caminos de venta funcionan de punta a punta con datos de prueba. 🛑
 
 ## Fase 7 · Panel de Eric
-- [ ] Vistas de `08-panel-eric.md` sobre la auth de la Fase 5.5; `AuditLog`.
+- [x] **Hoy** (transferencias a verificar, entregas en MdP, pedidos con atención) y **Pedidos** (lista con filtros y detalle con acciones), para OWNER y OPERATOR, con `AuditLog` (02/12).
+- [ ] Resto de las vistas de `08-panel-eric.md`: Stock local, Pedido semanal.
 - [ ] Vista **Ventas** (solo `OWNER`): facturación, ganancia y pedidos del mes.
 - [ ] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio).
 - **Aceptación:** Eric completa un día de operación de ejemplo solo con el panel en su teléfono. 🛑

@@ -31,7 +31,7 @@ Paleta de marca: nocturno `#14100E`, borra `#251917`, vino `#5C1A2C`, oro rosa `
 | Home | `Tienda-Home`, `Desktop` | Hero, ticker, carrusel, categorías, banda de envíos, bloque de privacidad, footer. Variantes: sin CP, MdP, AMBA, Interior, Discreto |
 | Catálogo | `Tienda-Catalogo` | Filtros: "Hoy en MdP", categoría, precio |
 | Ficha | `Tienda-Ficha` | Badge de disponibilidad por zona, doble precio, add-ons solo MdP |
-| Carrito | `Tienda-Carrito` | Barra de envío gratis, tandas "Llega hoy" / "Llega en 5 a 10 días" (nunca "encargo" de cara al cliente), "Prefiero recibir todo junto" |
+| Carrito | `Tienda-Carrito` | Barra de envío gratis, tandas "Llega mañana" / "Llega en 5 a 10 días" (nunca "encargo" de cara al cliente), "Prefiero recibir todo junto" |
 | Checkout (3 pasos) | `Tienda-Checkout` | Datos → Envío → Pago (MP / Transferencia) |
 | Confirmación | `Tienda-Confirmacion` | MP o Transferencia (monto exacto, timer 24 h, copiar alias/CBU, subir comprobante) |
 | Seguimiento | `Tienda-Seguimiento` | Estados abajo |
@@ -43,10 +43,10 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 
 - Chip de zona en el header: pide CP; guarda la zona en cookie `tsr_zona` (no es PII fuerte: solo CP y zona).
 - Badges (texto exacto):
-  - `Hoy en Mar del Plata` (LOCAL)
-  - `Llega en 5 a 10 días` (ENCARGO; se muestra como texto de plazo normal, **sin badge destacado**: es lo habitual en un e-commerce. Solo "Hoy en Mar del Plata" lleva badge resaltado)
-  - `Llega en 48 h` (AMBA: CABA y GBA, DROPSHIP con el envío de SM; confirmado por Brai 25/11)
-  - `Envío 3 a 6 días` (Interior, DROPSHIP)
+  - `Mañana en Mar del Plata` (LOCAL: cadete al día siguiente, salvo domingos; Brai 02/12). En el checkout de MdP hay además **Retiro en {barrio}** (gratis, en el día; `PICKUP_*`) y **Envío en el día** ("A coordinar" por WhatsApp, solo si todo sale de stock propio)
+  - `Llega en 5 a 10 días` (ENCARGO; se muestra como texto de plazo normal, **sin badge destacado**: es lo habitual en un e-commerce. Solo "Mañana en Mar del Plata" lleva badge resaltado)
+  - `Llega en 24 h` (AMBA: CABA y GBA, DROPSHIP con el envío de SM; Brai 02/12)
+  - `Envío a todo el país` (Interior, DROPSHIP): el plazo es el del transporte y se muestra en el checkout con la cotización
   - `No disponible en tu zona`
 - Sin CP cargado: mostrar precio y badge genérico "Elegí tu zona para ver el envío".
 - Consumibles fuera de MdP → "No disponible en tu zona".
