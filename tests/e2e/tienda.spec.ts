@@ -104,3 +104,15 @@ test("apagar el modo discreto restaura el título real", async ({ page }) => {
   await expect(page).toHaveTitle(real);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
 });
+
+test("catálogo para amigos: solo stock propio, noindex", async ({ page }) => {
+  await page.goto("/amigos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("lo que tenemos en mano");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.getByRole("link", { name: /Body de tul/ })).toBeVisible(); // stock propio
+  await expect(page.getByRole("link", { name: /Vibrador nocturno/ })).toHaveCount(0); // solo SM
+  await expect(page.getByRole("link", { name: "consultanos por WhatsApp" })).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/5492230000000/,
+  );
+});
