@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { saveProductAction, type SaveState } from "@/app/panel/catalogo/actions";
 import { priceFor, profitBreakdown, type PricingRules } from "@/lib/catalog/curate";
 import { transferPrice } from "@/lib/domain/pricing";
@@ -61,8 +61,16 @@ export function ProductEditor({
   const err = state.errors ?? {};
   const categoryMargin = marginPctFor(category, null, rules);
 
+  // Sin `<form action>`: React 19 resetea el formulario después de la acción y los campos
+  // volvían a los valores con los que se abrió la ficha (el segundo "Guardar" pisaba el cambio).
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startTransition(() => action(data));
+  }
+
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={p.id} />
 
       <section className="p-card">

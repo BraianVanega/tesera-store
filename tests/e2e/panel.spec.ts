@@ -102,6 +102,17 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await editor.getByRole("button", { name: "Guardar" }).click();
   await expect(editor.getByText(/Guardado\. Precio: \$\s12\.990/)).toBeVisible();
 
+  // Guardar otra vez sin tocar nada no vuelve a los valores con los que se abrió la ficha.
+  await expect(editor.getByLabel("Precio de lista")).toHaveValue("12990");
+  await expect(editor.getByLabel("Publicado en la tienda")).toBeChecked();
+  await editor.getByRole("button", { name: "Guardar" }).click();
+  await expect(editor.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  await expect(editor.getByText(/Guardado\. Precio: \$\s12\.990/)).toBeVisible();
+  await expect
+    .poll(async () => (await db.product.findUniqueOrThrow({ where: { slug } })).price)
+    .toBe(12_990);
+  expect((await db.product.findUniqueOrThrow({ where: { slug } })).published).toBe(true);
+
   await page.goto(`/producto/${slug}`);
   await expect(page.getByText("$ 12.990").first()).toBeVisible();
   // Solo el producto de ESTE test: los workers corren en paralelo.
