@@ -16,7 +16,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/panel/pedidos/[code
     throw e;
   }
   const { code } = await ctx.params;
-  const token = env().BLOB_READ_WRITE_TOKEN;
+  const token = env().PROOFS_BLOB_READ_WRITE_TOKEN;
   if (!ORDER_CODE_RE.test(code) || !token) return new Response("No encontrado", { status: 404 });
   const order = await db().order.findUnique({ where: { code }, select: { paymentProofUrl: true } });
   if (!order?.paymentProofUrl) return new Response("No encontrado", { status: 404 });

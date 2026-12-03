@@ -16,7 +16,7 @@ Cliente ──► Next.js (RSC + Server Actions)
               ├── Prisma ──► Postgres
               ├── SM client ──► API SexShopMayorista (stock, cotización, órdenes)
               ├── MP client ──► Checkout Pro  ◄── webhook /api/webhooks/mercadopago
-              ├── Resend (emails neutros) · Blob (comprobantes)
+              ├── Resend (emails neutros) · Blob (fotos: store público · comprobantes: store privado)
               └── Cron: sync-sm · expire-transfers · weekly-restock-draft
 
 Eric ───► /panel (mobile, auth por allowlist) ──► mismas Server Actions

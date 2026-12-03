@@ -55,7 +55,10 @@ export const envSchema = z.object({
   RESEND_API_KEY: optional(z.string().min(1)),
   // Remitente neutro en un dominio verificado en Resend, ej. "Tésera <pedidos@tudominio.com.ar>".
   EMAIL_FROM: optional(z.string().min(3)),
+  // Dos stores de Vercel Blob (cada store es entero público o privado):
+  // fotos de producto en uno PÚBLICO; comprobantes de transferencia en uno PRIVADO (docs/07).
   BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),
+  PROOFS_BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),
 
   // Panel (Fase 5.5): login con Google vía Auth.js. Sin las tres, el panel dice "falta configurar".
   AUTH_SECRET: optional(z.string().min(32, "Generalo con: openssl rand -base64 33")),

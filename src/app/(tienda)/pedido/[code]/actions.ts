@@ -33,7 +33,7 @@ export async function uploadProofAction(_prev: ProofState, form: FormData): Prom
     return { error: "Elegí la foto o el PDF del comprobante." };
   if (!PROOF_TYPES[file.type]) return { error: "Subí una foto (JPG, PNG) o un PDF." };
   if (file.size > PROOF_MAX_BYTES) return { error: "El archivo pesa más de 10 MB." };
-  const token = env().BLOB_READ_WRITE_TOKEN;
+  const token = env().PROOFS_BLOB_READ_WRITE_TOKEN;
   if (!token)
     return { error: "No pudimos recibir el archivo. Mandanos el comprobante por WhatsApp." };
   try {
