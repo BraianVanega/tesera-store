@@ -157,3 +157,19 @@ export function toPesos(amount: number): number {
 export function percentOf(amount: number, pct: number): number {
   return round((amount * pct) / 100);
 }
+
+/**
+ * Costo por unidad de cada línea de una compra con el flete repartido por valor (docs/12).
+ * `netUnitCost` es lo que se pagó por unidad (con decimales de SM); el flete se suma a cada
+ * línea según lo que pesa en la compra. Siempre parte del costo neto: recalcular no acumula.
+ */
+export function restockUnitCosts(
+  lines: { netUnitCost: number; quantity: number }[],
+  shipping: number,
+): number[] {
+  const shares = allocateByValue(
+    lines.map((l) => ({ value: l.netUnitCost * l.quantity, quantity: l.quantity })),
+    shipping,
+  );
+  return lines.map((l, i) => unitCostWithShipping(l.netUnitCost, shares[i], l.quantity));
+}

@@ -77,3 +77,23 @@ export function settlement(
     missingForBreakEven: Math.max(0, -net),
   };
 }
+
+export type ExpenseForMonth = {
+  amount: number;
+  date: Date;
+  recurring: boolean;
+  endedAt: Date | null;
+};
+
+/**
+ * Gastos que cuentan en un mes: los sueltos con fecha en el mes y los fijos que empezaron antes
+ * de que termine y no se dieron de baja antes de que empiece.
+ */
+export function expensesForMonth<T extends ExpenseForMonth>(expenses: T[], m: Month): T[] {
+  const { from, to } = monthRange(m);
+  return expenses.filter((e) =>
+    e.recurring
+      ? e.date < to && (e.endedAt === null || e.endedAt >= from)
+      : e.date >= from && e.date < to,
+  );
+}

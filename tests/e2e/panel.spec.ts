@@ -132,3 +132,31 @@ test("OWNER ve Ventas y Stock; la liquidación usa el % de configuración", asyn
   await expect(page.getByRole("heading", { name: "stock" })).toBeVisible();
   await expect(page.getByText(/último costo/).first()).toBeVisible(); // OWNER ve costos
 });
+
+test("OWNER carga un gasto del mes y la liquidación lo descuenta", async ({
+  page,
+  context,
+}, info) => {
+  test.slow();
+  const note = `e2e ${info.project.name} ${Date.now()}`;
+  await login(context, OWNER);
+  await page.goto("/panel/costos");
+  await expect(page.getByRole("heading", { name: "costos" })).toBeVisible();
+  const add = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Agregar gasto" }) });
+  await add.getByLabel("Tipo").selectOption("PACKAGING");
+  await add.getByLabel("Monto").fill("1.234");
+  await add.getByPlaceholder("Detalle (opcional)").fill(note);
+  await add.getByRole("button", { name: "Agregar" }).click();
+  await expect(page.getByRole("status")).toHaveText("Gasto agregado.");
+
+  await page.getByRole("link", { name: "Ver ventas" }).click();
+  await expect(page.getByText(`Packaging · ${note}`)).toBeVisible();
+
+  await page.goto("/panel/costos");
+  const row = page.locator("div.flex-col").filter({ hasText: note });
+  await row.getByRole("button", { name: "Borrar" }).click();
+  await expect(page.getByRole("status")).toHaveText("Gasto borrado.");
+  await expect(page.getByText(note)).toHaveCount(0);
+});

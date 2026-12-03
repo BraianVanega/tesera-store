@@ -352,3 +352,25 @@ model AuditLog {
 
   @@index([entity, entityId])
 }
+
+enum ExpenseCategory {
+  FEE_SM
+  FLETE
+  PUBLICIDAD
+  PACKAGING
+  OTRO
+}
+
+model Expense {                                   // gastos que bajan la ganancia del mes (panel → Costos)
+  id        String          @id @default(cuid())
+  category  ExpenseCategory
+  amount    Int                                   // pesos
+  note      String?
+  date      DateTime                              // mes en que cuenta (si es fijo: desde cuándo)
+  recurring Boolean         @default(false)       // se repite todos los meses hasta endedAt
+  endedAt   DateTime?
+  createdBy String?
+  createdAt DateTime        @default(now())
+
+  @@index([date])
+}
