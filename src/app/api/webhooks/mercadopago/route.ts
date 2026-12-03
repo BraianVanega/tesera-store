@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
+import { sendOrderEmail } from "@/lib/email/send";
 import { processMpOrder } from "@/lib/payments/process";
 import { dispatchToSm, mpClient } from "@/lib/payments/server";
 import { verifyMpSignature } from "@/lib/payments/webhook";
@@ -47,7 +48,10 @@ export async function POST(request: Request) {
   if (type !== "order" || !dataId) return Response.json({ ok: true, ignored: true });
 
   try {
-    const r = await processMpOrder(db(), mpClient(), dataId, { dispatch: dispatchToSm });
+    const r = await processMpOrder(db(), mpClient(), dataId, {
+      dispatch: dispatchToSm,
+      onPaid: (id) => sendOrderEmail(db(), id, "paid"),
+    });
     return Response.json({ ok: true, ...r });
   } catch (e) {
     await db()

@@ -103,4 +103,7 @@ test("Eric marca pagada una transferencia y la entrega en Mar del Plata", async 
   // Sin permiso de OWNER, el catálogo no existe.
   await page.goto("/panel/catalogo");
   await expect(page.getByPlaceholder("Buscar por nombre o SKU")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ventas" })).toHaveCount(0);
+  await page.goto("/panel/ventas");
+  await expect(page.getByText("Liquidación")).toHaveCount(0);
 });

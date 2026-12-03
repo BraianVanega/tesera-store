@@ -101,6 +101,19 @@ export async function createOrder(
   const due = paymentDueAt(input.method, now);
   const f = input.form;
 
+  const pending = await db.order.count({
+    where: {
+      status: "PENDING_PAYMENT",
+      createdAt: { gte: new Date(now.getTime() - 24 * 3_600_000) },
+      OR: [{ customerEmail: f.email }, { customerPhone: f.phone }],
+    },
+  });
+  if (pending >= config.maxPendingOrdersPerContact) {
+    throw new CheckoutError(
+      "Ya tenés pedidos esperando el pago. Pagá alguno o esperá a que venzan para hacer otro.",
+    );
+  }
+
   for (let attempt = 0; ; attempt++) {
     const code = orderCode();
     const token = trackingToken();

@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { firstError, parseStockFilters, readStockMove } from "./stock-forms";
+
+const fd = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  return f;
+};
+
+describe("stock · formularios", () => {
+  it("filtros con valores por defecto y basura", () => {
+    expect(parseStockFilters({})).toEqual({ q: "", ver: "con" });
+    expect(parseStockFilters({ q: [" gel ", "x"], ver: "todos" })).toEqual({
+      q: "gel",
+      ver: "todos",
+    });
+    expect(parseStockFilters({ ver: "cualquiera" })).toEqual({ q: "", ver: "con" });
+  });
+
+  it("entrada: cantidad, costo opcional con puntos de miles", () => {
+    const r = readStockMove(fd({ kind: "in", productId: "p1", quantity: "3", unitCost: "4.500" }));
+    expect(r.success && r.data).toEqual({
+      kind: "in",
+      productId: "p1",
+      quantity: 3,
+      unitCost: 4_500,
+    });
+    const noCost = readStockMove(fd({ kind: "in", productId: "p1", quantity: "1", unitCost: " " }));
+    expect(noCost.success && noCost.data).toEqual({ kind: "in", productId: "p1", quantity: 1 });
+    const zero = readStockMove(fd({ kind: "in", productId: "p1", quantity: "0" }));
+    expect(!zero.success && firstError(zero.error)).toBe("Poné cuántas unidades entraron.");
+  });
+
+  it("conteo: exige motivo y no acepta negativos ni decimales", () => {
+    const ok = readStockMove(fd({ kind: "count", productId: "p1", count: "0", note: "conteo" }));
+    expect(ok.success && ok.data).toEqual({
+      kind: "count",
+      productId: "p1",
+      count: 0,
+      note: "conteo",
+    });
+    const noNote = readStockMove(fd({ kind: "count", productId: "p1", count: "2" }));
+    expect(noNote.success).toBe(false);
+    const short = readStockMove(fd({ kind: "count", productId: "p1", count: "2", note: "x" }));
+    expect(!short.success && firstError(short.error)).toMatch(/^Contá por qué cambia/);
+    const neg = readStockMove(fd({ kind: "count", productId: "p1", count: "-1", note: "conteo" }));
+    expect(!neg.success && firstError(neg.error)).toBe("La cantidad no puede ser negativa.");
+    const dec = readStockMove(fd({ kind: "count", productId: "p1", count: "1.5", note: "conteo" }));
+    expect(!dec.success && firstError(dec.error)).toBe("Usá números enteros.");
+  });
+
+  it("sin tipo o error genérico: «Revisá los datos.»", () => {
+    const r = readStockMove(fd({ productId: "p1" }));
+    expect(!r.success && firstError(r.error)).toBe("Revisá los datos.");
+    expect(firstError(new z.ZodError([]))).toBe("Revisá los datos.");
+  });
+});

@@ -118,3 +118,17 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   // Solo el producto de ESTE test: los workers corren en paralelo.
   await db.product.delete({ where: { slug } });
 });
+
+test("OWNER ve Ventas y Stock; la liquidación usa el % de configuración", async ({
+  page,
+  context,
+}) => {
+  test.slow();
+  await login(context, OWNER);
+  await page.goto("/panel/ventas");
+  await expect(page.getByRole("heading", { name: "ventas" })).toBeVisible();
+  await expect(page.getByText(/^Eric \(\d+ %\)$/)).toBeVisible();
+  await page.getByRole("link", { name: "Stock" }).click();
+  await expect(page.getByRole("heading", { name: "stock" })).toBeVisible();
+  await expect(page.getByText(/último costo/).first()).toBeVisible(); // OWNER ve costos
+});

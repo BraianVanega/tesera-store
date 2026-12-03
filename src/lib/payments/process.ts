@@ -27,7 +27,7 @@ export async function processMpOrder(
   db: PrismaClient,
   mp: Pick<MpClient, "getOrder">,
   mpOrderId: string,
-  opts: { now?: Date; dispatch?: Dispatcher } = {},
+  opts: { now?: Date; dispatch?: Dispatcher; onPaid?: (orderId: string) => Promise<void> } = {},
 ): Promise<ProcessResult> {
   const now = opts.now ?? new Date();
   const mpOrder = await mp.getOrder(mpOrderId);
@@ -56,6 +56,7 @@ export async function processMpOrder(
         now,
         dispatch: opts.dispatch,
       });
+      if (r.status === "paid") await opts.onPaid?.(order.id);
       return { result: r.status === "duplicate-event" ? "duplicate" : r.status };
     }
     case "wait": {

@@ -53,6 +53,8 @@ export const envSchema = z.object({
 
   // Emails (Fase 8) y comprobantes (Fase 5)
   RESEND_API_KEY: optional(z.string().min(1)),
+  // Remitente neutro en un dominio verificado en Resend, ej. "Tésera <pedidos@tudominio.com.ar>".
+  EMAIL_FROM: optional(z.string().min(3)),
   BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),
 
   // Panel (Fase 5.5): login con Google vía Auth.js. Sin las tres, el panel dice "falta configurar".

@@ -103,19 +103,21 @@ export async function listOrders(db: PrismaClient, f: OrderFilters) {
   return { total, pages: Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)), rows };
 }
 
-export async function getOrderDetail(db: PrismaClient, code: string) {
-  const o = await db.order.findUnique({
-    where: { code },
-    include: {
-      items: { include: { product: { select: { name: true, slug: true } } } },
-      encargos: { select: { status: true, quantity: true, productId: true } },
-    },
-  });
-  if (!o) return null;
-  // Lo de stock propio no guarda costo en el pedido: se usa el de la última compra cargada.
-  const localIds = o.items
-    .filter((i) => i.source === "LOCAL" && i.unitCost == null)
-    .map((i) => i.productId);
+type CostableItem = { productId: string; source: string; unitCost: number | null };
+
+/**
+ * Lo de stock propio no guarda costo en el pedido: se usa el de la última entrada cargada.
+ * Una sola consulta para todos los ítems (sirve para un pedido o para el mes entero).
+ */
+export async function costItems<T extends CostableItem>(
+  db: PrismaClient,
+  items: T[],
+): Promise<T[]> {
+  const localIds = [
+    ...new Set(
+      items.filter((i) => i.source === "LOCAL" && i.unitCost == null).map((i) => i.productId),
+    ),
+  ];
   const lastIn = localIds.length
     ? await db.stockMovement.findMany({
         where: { productId: { in: localIds }, type: "IN", unitCost: { not: null } },
@@ -125,10 +127,19 @@ export async function getOrderDetail(db: PrismaClient, code: string) {
       })
     : [];
   const costOf = new Map(lastIn.map((m) => [m.productId, m.unitCost]));
-  const costed = o.items.map((i) => ({
-    ...i,
-    unitCost: i.unitCost ?? costOf.get(i.productId) ?? null,
-  }));
+  return items.map((i) => ({ ...i, unitCost: i.unitCost ?? costOf.get(i.productId) ?? null }));
+}
+
+export async function getOrderDetail(db: PrismaClient, code: string) {
+  const o = await db.order.findUnique({
+    where: { code },
+    include: {
+      items: { include: { product: { select: { name: true, slug: true } } } },
+      encargos: { select: { status: true, quantity: true, productId: true } },
+    },
+  });
+  if (!o) return null;
+  const costed = await costItems(db, o.items);
   const verifier = o.verifiedBy
     ? await db.user.findUnique({ where: { id: o.verifiedBy }, select: { email: true } })
     : null;

@@ -11,7 +11,10 @@ import {
   deliverSupplier,
   resolveAttention,
 } from "../../src/lib/orders/fulfill";
-import { parseOrderFilters } from "../../src/lib/panel/order-forms";
+import { orderProfit, parseOrderFilters } from "../../src/lib/panel/order-forms";
+import { monthSales } from "../../src/lib/panel/sales";
+import { parseMonth, shiftMonth } from "../../src/lib/panel/sales-math";
+import { config } from "../../src/lib/config";
 import {
   cancelFromPanel,
   getOrderDetail,
@@ -280,5 +283,42 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
       (await listOrders(db, parseOrderFilters({ q: b.code.slice(3) }))).rows.map((r) => r.code),
     ).toEqual([b.code]);
     expect(await getOrderDetail(db, "TS-ZZZZZZ")).toBeNull();
+  });
+
+  it("ventas del mes: solo pagados, con la ganancia del detalle y la liquidación", async () => {
+    const { gel, vib } = await seed();
+    const paid = await createOrder(db, mdp([[gel.id, 1]]));
+    await markTransferPaid(db, paid.code, userId);
+    const noCost = await createOrder(db, mdp([[vib.id, 1]]));
+    await markTransferPaid(db, noCost.code, userId);
+    await db.orderItem.updateMany({ where: { orderId: noCost.id }, data: { unitCost: null } });
+    await db.supplierOffer.deleteMany({ where: { productId: vib.id } });
+    const pending = await createOrder(db, mdp([[gel.id, 1]]));
+    const cancelled = await createOrder(db, mdp([[gel.id, 1]]));
+    await markTransferPaid(db, cancelled.code, userId);
+    await cancelFromPanel(db, cancelled.code, userId);
+
+    const month = parseMonth(undefined, new Date());
+    const s = await monthSales(db, month);
+    expect(s.rows.map((r) => r.code).sort()).toEqual([paid.code, noCost.code].sort());
+    expect(s.rows.map((r) => r.code)).not.toContain(pending.code);
+    const detail = (await getOrderDetail(db, paid.code))!;
+    const expected = orderProfit(
+      { ...detail.order, items: detail.costedItems },
+      { mpFeePct: config.listPrice.mpFeePct, smDropshipFee: config.smDropshipFeePerOrder },
+    )!;
+    expect(s.rows.find((r) => r.code === paid.code)!.profit).toBe(expected);
+    expect(s.rows.find((r) => r.code === noCost.code)!.profit).toBeNull();
+    expect(s).toMatchObject({
+      profit: expected,
+      unknown: 1,
+      sharePct: config.operatorProfitSharePct,
+    });
+    expect(s.revenue).toBe(
+      detail.order.total + (await db.order.findUniqueOrThrow({ where: { id: noCost.id } })).total,
+    );
+    expect(s.settlement.net).toBe(expected - 50_000);
+
+    expect((await monthSales(db, shiftMonth(month, -1))).rows).toEqual([]);
   });
 });

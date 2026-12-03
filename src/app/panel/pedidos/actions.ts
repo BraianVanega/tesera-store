@@ -2,6 +2,8 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { sendOrderEmail } from "@/lib/email/send";
 import { db } from "@/lib/db";
 import {
   deliverEncargos,
@@ -30,7 +32,14 @@ export async function orderAction(form: FormData): Promise<void> {
 
   let message: string;
   if (intent === "markPaid") {
-    message = (await markTransferPaid(database, code, user.id, dispatch)).message;
+    const r = await markTransferPaid(database, code, user.id, dispatch);
+    message = r.message;
+    if (r.ok) {
+      after(async () => {
+        const id = await orderIdByCode(database, code);
+        if (id) await sendOrderEmail(database, id, "paid");
+      });
+    }
     updateTag("catalog"); // vendió stock propio: cambia la disponibilidad
   } else if (intent === "cancel") {
     message = (await cancelFromPanel(database, code, user.id)).message;

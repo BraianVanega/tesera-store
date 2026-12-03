@@ -139,6 +139,17 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(await level(gel.id)).toEqual({ quantity: 2, reserved: 2 });
   });
 
+  it("tope de pedidos sin pagar por cliente", async () => {
+    const { vib } = await seed(); // en MdP sin stock propio: encargo, no reserva
+    for (let i = 0; i < 3; i++) await createOrder(db, mdp([[vib.id, 1]]));
+    await expect(createOrder(db, mdp([[vib.id, 1]]))).rejects.toThrow(
+      "Ya tenés pedidos esperando el pago",
+    );
+    // Otro cliente sí puede.
+    const other = { ...form, email: "otra@example.com", phone: "2236660000" };
+    await expect(createOrder(db, { ...mdp([[vib.id, 1]]), form: other })).resolves.toBeTruthy();
+  });
+
   it("fuera de MdP exige la cotización de checkout y la sucursal", async () => {
     const { vib } = await seed();
     const base = mdp([[vib.id, 1]], {
@@ -298,8 +309,14 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
       currency: "ARS",
     };
 
-    expect(await processMpOrder(db, fakeMp(approved), "ORD77")).toEqual({ result: "paid" });
-    expect(await processMpOrder(db, fakeMp(approved), "ORD77")).toEqual({ result: "duplicate" });
+    const onPaid = vi.fn(async () => {});
+    expect(await processMpOrder(db, fakeMp(approved), "ORD77", { onPaid })).toEqual({
+      result: "paid",
+    });
+    expect(await processMpOrder(db, fakeMp(approved), "ORD77", { onPaid })).toEqual({
+      result: "duplicate",
+    });
+    expect(onPaid).toHaveBeenCalledExactlyOnceWith(o.id); // un solo email de pago
     expect(await level(gel.id)).toEqual({ quantity: 1, reserved: 0 });
 
     const refunded = { ...approved, status: "refunded", status_detail: "refunded" };
