@@ -19,12 +19,27 @@ const marcellus = Marcellus({
   display: "swap",
 });
 
+const PREVIEW = {
+  title: "Tésera · bienestar íntimo con envío discreto",
+  description: "Caja 100% neutra, envíos a todo el país y 10% OFF pagando por transferencia.",
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(env().SITE_URL),
   title: { default: "Sex Shop online con envío discreto · Tésera", template: "%s · Tésera" },
   description:
     "Sex shop online en Argentina: succionadores, vibradores, lubricantes y más. Caja 100% neutra, envío discreto y 10% OFF pagando por transferencia.",
   applicationName: "Tésera",
+  // Vista previa de links (WhatsApp, redes): neutra, porque se ve en el chat (docs/07). El <title>
+  // literal queda para buscadores. La imagen sale de opengraph-image.png.
+  openGraph: {
+    type: "website",
+    locale: "es_AR",
+    siteName: "Tésera",
+    title: PREVIEW.title,
+    description: PREVIEW.description,
+  },
+  twitter: { card: "summary_large_image", title: PREVIEW.title, description: PREVIEW.description },
   formatDetection: { telephone: false, address: false, email: false },
 };
 
