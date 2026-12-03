@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { db } from "@/lib/db";
 import { PAYMENT_LABEL, ZONE_LABEL, shortDate } from "@/lib/panel/order-forms";
+import { expenseLabel } from "@/lib/panel/costs-forms";
 import { monthSales } from "@/lib/panel/sales";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "@/lib/panel/sales-math";
 import { requirePanelPage } from "@/lib/panel/session";
@@ -66,9 +67,10 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           <h2 id="h-liq" className="p-section">
             Liquidación
           </h2>
-          {s.fixedCosts.map((c) => (
-            <Row key={c.name} k={c.name} v={formatMoney(-c.amount)} />
+          {s.expenses.map((e) => (
+            <Row key={e.id} k={expenseLabel(e)} v={formatMoney(-e.amount)} />
           ))}
+          {!s.expenses.length ? <p className="p-hint">Sin gastos cargados este mes.</p> : null}
           <Row k="Ganancia neta" v={formatMoney(st.net)} strong />
           <Row k={`Eric (${s.sharePct} %)`} v={formatMoney(st.operator)} />
           <Row k="Brai" v={formatMoney(st.owner)} strong />
@@ -78,8 +80,8 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
             </p>
           ) : null}
           <p className="p-hint">
-            Estimado con los costos de cada pedido. El % y los costos fijos están en la
-            configuración.
+            Estimado con los costos de cada pedido.{" "}
+            <Link href={`/panel/costos?mes=${monthKey(month)}`}>Cargar gastos y fletes</Link>
           </p>
         </section>
 

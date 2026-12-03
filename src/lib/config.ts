@@ -78,9 +78,6 @@ export const config = {
   /** Margen mínimo (% sobre el subtotal de lista) por pedido dropship. TODO(brai): definir. */
   minDropshipMarginPct: 25,
 
-  /** Costos fijos mensuales que se descuentan en la liquidación (pesos). */
-  fixedMonthlyCosts: [{ name: "Abono SexShopMayorista", amount: 50_000 }],
-
   /** Integración con SexShopMayorista (docs/04). */
   sm: {
     baseUrl: "https://www.sexshopmayorista.com",

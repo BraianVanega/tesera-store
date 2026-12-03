@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { monthKey, monthLabel, monthRange, parseMonth, settlement, shiftMonth } from "./sales-math";
+import {
+  expensesForMonth,
+  monthKey,
+  monthLabel,
+  monthRange,
+  parseMonth,
+  settlement,
+  shiftMonth,
+} from "./sales-math";
 
 describe("ventas · meses", () => {
   const now = new Date("2026-12-01T02:00:00Z"); // 30/11 23:00 en Argentina
@@ -40,5 +48,26 @@ describe("ventas · liquidación", () => {
       owner: -31_000,
       missingForBreakEven: 31_000,
     });
+  });
+});
+
+describe("ventas · gastos del mes", () => {
+  const e = (date: string, recurring = false, endedAt: string | null = null) => ({
+    amount: 1,
+    date: new Date(date),
+    recurring,
+    endedAt: endedAt ? new Date(endedAt) : null,
+  });
+  it("sueltos en su mes; fijos desde que empiezan hasta la baja", () => {
+    const dec = { year: 2026, month: 12 };
+    const list = [
+      e("2026-12-01T03:00:00Z"), // 1/12 00:00 en Argentina: cuenta
+      e("2026-12-01T02:59:00Z"), // 30/11 en Argentina: no
+      e("2026-11-10T15:00:00Z", true), // fijo desde noviembre: cuenta
+      e("2027-01-02T15:00:00Z", true), // fijo desde enero: no
+      e("2026-10-10T15:00:00Z", true, "2026-11-20T15:00:00Z"), // dado de baja en noviembre: no
+      e("2026-10-10T15:00:00Z", true, "2026-12-15T15:00:00Z"), // baja en diciembre: cuenta
+    ];
+    expect(expensesForMonth(list, dec)).toEqual([list[0], list[2], list[5]]);
   });
 });

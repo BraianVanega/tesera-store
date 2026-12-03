@@ -40,7 +40,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "AuditLog", "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "User" CASCADE',
+      'TRUNCATE "AuditLog", "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "User", "Expense" CASCADE',
     );
     userId = (await db.user.create({ data: { email: "eric@example.com", role: "OPERATOR" } })).id;
   });
@@ -317,7 +317,13 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
     expect(s.revenue).toBe(
       detail.order.total + (await db.order.findUniqueOrThrow({ where: { id: noCost.id } })).total,
     );
-    expect(s.settlement.net).toBe(expected - 50_000);
+    expect(s.settlement.net).toBe(expected); // sin gastos cargados
+    await db.expense.create({
+      data: { category: "FEE_SM", amount: 50_000, date: new Date(2020, 0, 1), recurring: true },
+    });
+    const withFee = await monthSales(db, month);
+    expect(withFee.expenses.map((e) => e.amount)).toEqual([50_000]);
+    expect(withFee.settlement.net).toBe(expected - 50_000);
 
     expect((await monthSales(db, shiftMonth(month, -1))).rows).toEqual([]);
   });

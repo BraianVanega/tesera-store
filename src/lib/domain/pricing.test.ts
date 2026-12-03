@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../config";
-import { allocateByValue, dropshipOrderMargin, percentOf, unitCostWithShipping } from "./pricing";
+import {
+  allocateByValue,
+  dropshipOrderMargin,
+  percentOf,
+  restockUnitCosts,
+  unitCostWithShipping,
+} from "./pricing";
 import { isCaba, isMdp } from "./zone";
 
 describe("prorrateo del envío semanal (por valor)", () => {
@@ -71,5 +77,19 @@ describe("porcentaje redondeado", () => {
     expect(percentOf(100_001, 40)).toBe(40_000);
     expect(percentOf(3, 50)).toBe(2);
     expect(percentOf(0, 40)).toBe(0);
+  });
+});
+
+describe("flete de una compra repartido en el costo por unidad", () => {
+  it("por valor, con el neto con decimales y sin acumular", () => {
+    const lines = [
+      { netUnitCost: 2_353.33, quantity: 3 }, // 7.060 de valor
+      { netUnitCost: 10_000, quantity: 1 }, // 10.000
+      { netUnitCost: 1_500, quantity: 2 }, // 3.000
+    ];
+    const costs = restockUnitCosts(lines, 20_000);
+    // 20.000 × 7.060/20.060 = 7.039 → +2.346 c/u; 9.970 → +9.970; 2.991 → +1.496 c/u
+    expect(costs).toEqual([4_700, 19_970, 2_996]);
+    expect(restockUnitCosts(lines, 0)).toEqual([2_353, 10_000, 1_500]);
   });
 });
