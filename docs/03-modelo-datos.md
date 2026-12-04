@@ -17,7 +17,7 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 `availability(producto, zona)` → `{ available:false } | { available:true, source, delivery }`. Regla completa en `src/lib/domain/availability.ts`:
 
 - MDP: LOCAL si hay stock local; si no, ENCARGO si SM tiene stock; si no, no disponible.
-- AMBA/INTERIOR: DROPSHIP si hay oferta con stock y el producto no es consumible; si no, no disponible.
+- AMBA/INTERIOR: DROPSHIP si hay oferta con stock (consumibles incluidos, Brai 04/12); si no, no disponible.
 
 ## Precios
 
@@ -63,7 +63,7 @@ Borrador automático cada semana (cierre = jueves, configurable): encargos pendi
 ## Ganancia por venta
 
 - Dropship: `precio − (Σ costoCliente×cant + 2.300 por pedido + envío cotizado absorbido) − comisión MP/ML` (0 en transferencia, pero se resta el descuento). **El cargo de acondicionamiento de SM es $2.300 por pedido** (corregido por SM el 25/11). Costo del pedido = `dropshipOrderCost(lines)` en `pricing.ts`.
-- **Regla de publicación:** el cargo fijo por pedido pesa más en pedidos de un solo producto barato. Definir un **pedido mínimo** o un margen mínimo por pedido (`config.minDropshipMarginPct`, lo define Brai) y no ofrecer dropship para productos baratos (consumibles ya quedan afuera). Cuantos más productos por pedido, mejor se diluye el cargo: sugiere subir el carrito mínimo en AMBA/Interior.
+- **Regla de publicación:** el cargo fijo por pedido pesa más en pedidos de un solo producto barato. Definir un **pedido mínimo** o un margen mínimo por pedido (`config.minDropshipMarginPct`, lo define Brai). Brai, 04/12: los consumibles van por dropship sin pedido mínimo (el cargo por pedido no le afecta el margen). Cuantos más productos por pedido, mejor se diluye el cargo: sugiere subir el carrito mínimo en AMBA/Interior.
 - Local/encargo: `precio − (costo mayorista + envío semanal prorrateado) − cadete − comisión`.
 - Costos fijos mensuales: **abono de SM $50.000** (`config.fixedMonthlyCosts`). ⏳ Brai define si se descuenta **antes** de calcular el % del operador (supuesto del kit) o lo absorbe él.
 - Liquidación mensual: `ganancia de ventas − costos fijos` = ganancia neta; **% del operador (Eric) = `config.operatorProfitSharePct`, hoy 40 %**, y el resto es de Brai. Es un acuerdo transitorio (hasta que el negocio se estabilice): el % debe poder cambiar sin tocar código y la liquidación guarda el % vigente de cada mes. Los costos reales vienen de `unitCost` y `shippingCost`. El panel muestra también el **punto de equilibrio** del mes (cuánto margen falta para cubrir el abono).

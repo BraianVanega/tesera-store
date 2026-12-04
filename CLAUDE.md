@@ -56,7 +56,7 @@ pnpm sm:sync [stock|products [--full] [--images]|quote --cp 1824|provinces]  # S
 ## Reglas de negocio que NO se negocian
 
 1. **Zonas por código postal.** MdP = CP 7600–7612. CABA/GBA = AMBA (se confirma con la cotización de SM: trae `moova-flex`). Resto = Interior. Ver `src/lib/domain/zone.ts`.
-2. **Disponibilidad** la decide `availability()` (`src/lib/domain/availability.ts`). Nunca la UI. Consumibles (geles, aceites, preservativos) **nunca** van por dropship: solo MdP, LOCAL o ENCARGO.
+2. **Disponibilidad** la decide `availability()` (`src/lib/domain/availability.ts`). Nunca la UI. Consumibles (geles, aceites, preservativos) se venden en todas las zonas, también por dropship (Brai, 04/12: el cargo de SM por pedido no afecta el margen).
 3. **Doble precio.** `Product.price` es precio de lista (incluye +5 % por comisión de MP). Transferencia = `round(lista × 0.9)`, se comunica como "10 % OFF pagando por transferencia", **jamás** como recargo por tarjeta (Ley de tarjetas).
 4. **Envío gratis** se calcula sobre el subtotal **a precio de lista**: MdP $15.000 · CABA $30.000 · GBA $40.000. Interior: sin envío gratis por ahora. Valores en `src/lib/config.ts`, no hardcodeados en componentes.
 5. **Transferencia:** pedido `PENDING_PAYMENT`, vence en 24 h, reserva stock. Dropship/encargo se disparan recién en `PAID`. Vencido → `CANCELLED` y libera stock. Eric verifica desde el panel.
@@ -101,6 +101,5 @@ Nunca commitear `.env*`. Ver `.env.example`. Tokens de MP y SM solo en variables
 
 
 ## Pendientes que bloquean fases (no inventar: preguntar a Brai)
-- **Consumibles por dropship** (geles, aceites, etc.): ¿pedido mínimo o solo Mar del Plata? Bloquea la Fase 1 (`availability()`). Hasta que Brai decida, `availability()` los deja solo en Mar del Plata, con el caso cubierto por un test fácil de cambiar.
 - **Tope diario de pedidos de SM** y valores de `fulfillmentStatus`: bloquean el cierre de la Fase 3.
 - **Carga de stock desde factura de SM**: segunda parte; en v1 es carga manual.
