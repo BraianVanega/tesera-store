@@ -9,6 +9,7 @@ export type OfferLike = {
 };
 
 export type ProductLike = {
+  /** Solo para sugerirlo como complemento; no limita la disponibilidad. */
   isConsumable: boolean;
   localQuantity: number; // LocalStock.quantity − reservas
   offers: OfferLike[];
@@ -20,8 +21,7 @@ export type Availability =
 /**
  * Única fuente de verdad de disponibilidad. La UI solo renderiza el resultado.
  * - MdP: LOCAL → ENCARGO (si SM tiene stock) → no disponible.
- * - AMBA / Interior: DROPSHIP si hay oferta con stock y no es consumible.
- * Consumibles nunca van por dropship.
+ * - AMBA / Interior: DROPSHIP si hay oferta con stock (consumibles incluidos, Brai 04/12).
  */
 export function availability(p: ProductLike, zone: Zone): Availability {
   if (zone === "MDP") {
@@ -34,7 +34,7 @@ export function availability(p: ProductLike, zone: Zone): Availability {
   }
 
   const drop = p.offers.find((o) => o.mode === "DROPSHIP" && o.stock > 0);
-  if (drop && !p.isConsumable) {
+  if (drop) {
     return {
       available: true,
       source: "DROPSHIP",

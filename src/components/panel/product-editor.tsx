@@ -235,7 +235,7 @@ export function ProductEditor({
             name="isConsumable"
             defaultChecked={p.isConsumable}
           />
-          Consumible (gel, aceite…): solo Mar del Plata, nunca dropship
+          Consumible (gel, aceite…): se sugiere como complemento
         </label>
       </section>
 

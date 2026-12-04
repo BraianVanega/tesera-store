@@ -30,7 +30,8 @@ const p = (
 const gel = p("gel", 11_900, 5, 20, true);
 const vib = p("vib", 42_500, 0, 8);
 const succ = p("succ", 54_900, 1, 12);
-const products = [gel, vib, succ];
+const sin = p("sin", 9_900, 2, 0); // solo stock local: fuera de MdP no hay
+const products = [gel, vib, succ, sin];
 const MDP = { zone: "MDP", cp: "7600" } as const;
 const CABA = { zone: "AMBA", cp: "1425" } as const;
 const INT = { zone: "INTERIOR", cp: "5000" } as const;
@@ -106,11 +107,12 @@ describe("vista del carrito", () => {
     expect(later.note).not.toMatch(/una sola entrega/);
   });
 
-  it("CABA: dropship, consumible no disponible, umbral CABA", () => {
+  it("CABA: dropship (consumibles incluidos), sin stock de SM no disponible, umbral CABA", () => {
     const v = buildCartView(
       cart([
         ["gel", 2],
         ["vib", 1],
+        ["sin", 1],
       ]),
       products,
       CABA,
@@ -120,9 +122,9 @@ describe("vista del carrito", () => {
       title: "Tu envío",
       badge: { kind: "envio", text: "Llega en 24 h" },
     });
-    expect(v.unavailable).toEqual([{ product: gel, quantity: 2, partial: false }]);
+    expect(v.unavailable).toEqual([{ product: sin, quantity: 1, partial: false }]);
     expect(v.freeShipping).toMatchObject({ kind: "bar", threshold: 30_000, pct: 100 });
-    expect(v.subtotal).toBe(nbsp("$ 42.500"));
+    expect(v.subtotal).toBe(nbsp("$ 66.300"));
   });
 
   it("Interior: sin envío gratis", () => {

@@ -49,7 +49,7 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
   - `Envío a todo el país` (Interior, DROPSHIP): el plazo es el del transporte y se muestra en el checkout con la cotización
   - `No disponible en tu zona`
 - Sin CP cargado: mostrar precio y badge genérico "Elegí tu zona para ver el envío".
-- Consumibles fuera de MdP → "No disponible en tu zona".
+- Fuera de MdP, sin oferta de dropship con stock → "No disponible en tu zona" (consumibles incluidos: se venden en todas las zonas).
 - Todo se calcula con `availability()`; la UI solo renderiza.
 
 ## Precio
