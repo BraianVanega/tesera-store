@@ -26,13 +26,25 @@ test("CP inválido muestra un error claro", async ({ page }) => {
   );
 });
 
-test("consumible fuera de MdP: no disponible y sin botón de compra", async ({ page, context }) => {
+test("sin stock de SM fuera de MdP: no disponible y sin botón de compra", async ({
+  page,
+  context,
+}) => {
+  await context.addCookies([
+    { name: "tsr_zona", value: "AMBA:1425", url: test.info().project.use.baseURL! },
+  ]);
+  await page.goto("/producto/body-de-tul");
+  await expect(page.getByText("Este producto no se vende en tu zona.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "agregar al carrito" })).toHaveCount(0);
+});
+
+test("consumible fuera de MdP: se vende por dropship", async ({ page, context }) => {
   await context.addCookies([
     { name: "tsr_zona", value: "AMBA:1425", url: test.info().project.use.baseURL! },
   ]);
   await page.goto("/producto/gel-base-agua");
-  await expect(page.getByText("Este producto no se vende en tu zona.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "agregar al carrito" })).toHaveCount(0);
+  await expect(page.getByText("Llega en 24 h").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "agregar al carrito" })).toBeVisible();
 });
 
 test("agregar al carrito desde la ficha y cambiar cantidad", async ({ page, context }) => {

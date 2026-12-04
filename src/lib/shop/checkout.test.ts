@@ -41,7 +41,8 @@ const p = (
 const gel = p("gel", 11_900, 5, 20, true);
 const vib = p("vib", 42_500, 0, 8);
 const succ = p("succ", 54_900, 1, 12);
-const products = [gel, vib, succ];
+const sin = p("sin", 9_900, 2, 0); // solo stock local: fuera de MdP no hay
+const products = [gel, vib, succ, sin];
 const MDP = { zone: "MDP", cp: "7600" } as const;
 const GBA = { zone: "AMBA", cp: "1824" } as const;
 const INT = { zone: "INTERIOR", cp: "5000" } as const;
@@ -249,10 +250,10 @@ describe("checkout · AMBA e Interior", () => {
     expect(deliveryGroups(c)).toEqual([{ title: "Tu envío", lines: ["vib × 1"] }]);
   });
 
-  it("consumibles no entran fuera de MdP y se avisan", () => {
+  it("lo que no se vende fuera de MdP queda afuera y se avisa; consumibles sí entran", () => {
     const c = buildCheckout(
       cart([
-        ["gel", 1],
+        ["sin", 1],
         ["vib", 1],
       ]),
       products,
@@ -260,7 +261,8 @@ describe("checkout · AMBA e Interior", () => {
       quoted,
     );
     expect(c.lines.map((l) => l.productId)).toEqual(["vib"]);
-    expect(c.leftOut).toEqual(["gel"]);
+    expect(c.leftOut).toEqual(["sin"]);
+    expect(buildCheckout(cart([["gel", 1]]), products, INT, quoted).leftOut).toEqual([]);
     expect(c.freeShipping).toBe(false); // Interior: sin envío gratis
     expect(c.choices[0].charged).toBe(7_085);
   });

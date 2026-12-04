@@ -125,9 +125,13 @@ describe("availability", () => {
     });
     expect(availability(base, "INTERIOR")).toMatchObject({ delivery: "Envío a todo el país" });
   });
-  it("consumibles nunca por dropship", () => {
-    expect(availability({ ...base, isConsumable: true }, "AMBA")).toEqual({ available: false });
-    expect(availability({ ...base, isConsumable: true }, "INTERIOR")).toEqual({ available: false });
+  it("consumibles también por dropship", () => {
+    expect(availability({ ...base, isConsumable: true }, "AMBA")).toMatchObject({
+      source: "DROPSHIP",
+    });
+    expect(availability({ ...base, isConsumable: true }, "INTERIOR")).toMatchObject({
+      source: "DROPSHIP",
+    });
   });
   it("consumible en MdP sí (local o encargo)", () => {
     expect(availability({ ...base, isConsumable: true }, "MDP")).toMatchObject({

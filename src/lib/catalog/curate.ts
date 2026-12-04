@@ -75,7 +75,7 @@ export function parseFixedPrice(value: string): number | null | undefined {
   return Number(digits);
 }
 
-/** Los consumibles (geles, aceites) van en lubricantes: nunca por dropship (CLAUDE.md, regla 2). */
+/** Los consumibles (geles, aceites) van en lubricantes; se sugieren como complemento en la ficha. */
 export function isConsumableCategory(category: string): boolean {
   return category === "lubricantes";
 }

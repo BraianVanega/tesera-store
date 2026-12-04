@@ -6,7 +6,7 @@ import type { ProductLike, Source } from "./availability";
  *
  * - MdP: primero stock local ("Llega mañana", con cadete al día siguiente); lo que falta, si SM tiene, se pide en el
  *   pedido semanal ("Llega en 5 a 10 días"). Una misma línea se puede partir en dos tandas.
- * - AMBA / Interior: todo por dropship si la oferta cubre la cantidad; consumibles nunca.
+ * - AMBA / Interior: todo por dropship si la oferta cubre la cantidad (consumibles incluidos).
  * - "Prefiero recibir todo junto" (solo MdP): todo se entrega con la tanda que tarda más.
  *
  * El stock de SM no es el real (tope 20, docs/04): se usa como límite conservador.
@@ -49,7 +49,7 @@ function planLine(line: CartInputLine, zone: Zone) {
   if (zone === "MDP") {
     take("LOCAL", line.product.localQuantity);
     take("ENCARGO", smStock(line.product));
-  } else if (!line.product.isConsumable) {
+  } else {
     // Dropship no se parte: o la oferta cubre todo, o no hay.
     if (dropshipStock(line.product) >= line.quantity) take("DROPSHIP", line.quantity);
   }

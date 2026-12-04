@@ -144,12 +144,13 @@ describe("carrito fuera de MdP", () => {
     expect(plan.unavailable).toEqual([{ productId: "a", quantity: 11 }]);
   });
 
-  it("consumibles nunca por dropship", () => {
+  it("consumibles también por dropship", () => {
     const plan = planCart(
       [{ productId: "gel", quantity: 1, product: prod({ isConsumable: true }) }],
       "INTERIOR",
     );
-    expect(plan.unavailable).toEqual([{ productId: "gel", quantity: 1 }]);
+    expect(plan.items).toEqual([{ productId: "gel", quantity: 1, source: "DROPSHIP" }]);
+    expect(plan.unavailable).toEqual([]);
   });
 
   it("solo ofertas en modo DROPSHIP sirven fuera de MdP", () => {
@@ -198,7 +199,7 @@ describe("base del envío gratis", () => {
   it("AMBA → todo lo que sale por dropship; lo no disponible no cuenta", () => {
     const amba = [
       { productId: "b", quantity: 1, product: prod() },
-      { productId: "a", quantity: 1, product: prod({ isConsumable: true }) },
+      { productId: "a", quantity: 1, product: prod({ offers: [] }) },
     ];
     expect(freeShippingBase(planCart(amba, "AMBA"), price)).toBe(42_500);
   });
