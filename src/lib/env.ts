@@ -67,6 +67,9 @@ export const envSchema = z.object({
 
   // Vercel Cron: Vercel manda `Authorization: Bearer $CRON_SECRET`.
   CRON_SECRET: optional(z.string().min(16)),
+
+  // Pre-lanzamiento (src/lib/prelaunch.ts): con la llave, tienda cerrada y noindex. Para abrir, borrarla.
+  PRELAUNCH_KEY: optional(z.string().min(12, "Usá una llave larga: openssl rand -hex 12")),
 });
 
 export type Env = z.infer<typeof envSchema>;
