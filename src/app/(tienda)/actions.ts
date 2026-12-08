@@ -37,7 +37,7 @@ export type ZoneState = { error?: string; ok?: boolean };
 export async function setZoneAction(_prev: ZoneState, form: FormData): Promise<ZoneState> {
   const raw = z.string().max(12).safeParse(form.get("cp"));
   const cp = raw.success ? normalizeCp(raw.data) : null;
-  if (!cp) return { error: "Revisá el código postal: son 4 números, por ejemplo 7600." };
+  if (!cp) return { error: "Revisá el código postal: son 4 números, por ejemplo 1425." };
   // AMBA (CABA y GBA) se confirma con la cotización de SM (`moova-flex`).
   const zone = await zoneForCp(cp);
   (await cookies()).set(COOKIES.zone, serializeZone({ zone, cp }), cookieOptions);
@@ -71,9 +71,4 @@ export async function removeLineAction(form: FormData): Promise<void> {
   const parsed = productId.safeParse(form.get("productId"));
   if (!parsed.success) return;
   await saveCart(setQty(await readCart(), parsed.data, 0));
-}
-
-export async function setTogetherAction(form: FormData): Promise<void> {
-  const together = form.get("together") === "1";
-  await saveCart({ ...(await readCart()), together });
 }

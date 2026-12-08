@@ -101,6 +101,7 @@ model Product {
   localStock   LocalStock?
   encargos     Encargo[]
   orderItems   OrderItem[]
+  manualSales  ManualSale[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -170,6 +171,23 @@ model StockMovement {
   createdAt  DateTime    @default(now())
 
   @@index([productId, createdAt])
+}
+
+/// Venta de stock propio fuera de la tienda (Brai, 08/12): la carga OWNER desde el panel.
+/// Descuenta stock (StockMovement SALE) y se muestra aparte en Ventas: no entra en el % del operador.
+model ManualSale {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Int                                    // lo que se cobró por unidad
+  unitCost  Int?                                   // costo al momento (última entrada con costo)
+  note      String?                                // sin PII: nada de nombres ni teléfonos
+  soldAt    DateTime @default(now())
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([soldAt])
 }
 
 // ── Encargos y pedido semanal ─────────────────────────────────────────

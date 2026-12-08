@@ -97,3 +97,16 @@ export function expensesForMonth<T extends ExpenseForMonth>(expenses: T[], m: Mo
       : e.date >= from && e.date < to,
   );
 }
+
+export type ManualSaleForMonth = { quantity: number; unitPrice: number; unitCost: number | null };
+
+/**
+ * Ventas manuales de stock propio (Brai, 08/12): ingreso y ganancia aparte de la liquidación
+ * (no entran en el % del operador). Una venta sin costo conocido no suma ganancia.
+ */
+export function manualSalesSummary(sales: readonly ManualSaleForMonth[]) {
+  const revenue = sales.reduce((a, s) => a + s.unitPrice * s.quantity, 0);
+  const known = sales.filter((s) => s.unitCost !== null);
+  const profit = known.reduce((a, s) => a + (s.unitPrice - s.unitCost!) * s.quantity, 0);
+  return { revenue, profit, unknown: sales.length - known.length };
+}

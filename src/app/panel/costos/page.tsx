@@ -97,7 +97,7 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
             <strong>{formatMoney(c.total)}</strong>
           </div>
           <p className="p-hint">
-            Se descuentan de la ganancia antes del % de Eric.{" "}
+            Se descuentan de la ganancia de la tienda.{" "}
             <Link href={`/panel/ventas?mes=${mes}`}>Ver ventas</Link>
           </p>
         </section>

@@ -1,5 +1,7 @@
 # 08 · Panel interno de Eric
 
+> **08/12 (Brai):** Eric se suma más adelante; hasta entonces opera Brai y `operatorProfitSharePct` es 0 (la fila del operador no aparece en Ventas). Todo se vende por dropship: "Para entregar en Mar del Plata" y los encargos quedan sin uso. En **Stock** el dueño registra **ventas manuales** del stock propio; se ven aparte en **Ventas**, con "Anular".
+
 Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/Panel.dc.html`. Notificaciones v1 (decisión de Brai): **solo el panel**, sin avisos externos a Eric; el panel debe ser la bandeja de entrada (contadores y badges visibles).
 
 ## Acceso

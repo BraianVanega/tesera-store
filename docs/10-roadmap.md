@@ -4,6 +4,8 @@
 
 Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de edad, notificaciones externas (WhatsApp/push/email a Eric), redes sociales, canal Mercado Libre/Tiendanube, cripto (solo queda la interfaz).
 
+**08/12 · Cambio antes del lanzamiento (Brai):** todo por dropship en todo el país (Mar del Plata = Interior), banner "Envíos en 24 h en CABA", ventas manuales del stock propio en el panel y operador fuera de la liquidación por ahora. Las notas de fases anteriores sobre MdP (cadete, tandas, retiro, encargos, `/amigos`) quedan como historia. Falta el PR de limpieza del manejo de LOCAL/ENCARGO (ver `11`).
+
 ---
 
 ## Fase 0 · Base del proyecto

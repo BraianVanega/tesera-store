@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 /**
- * Formularios de Stock local (docs/08). Puros: los usa la server action antes de tocar la base.
+ * Formularios de Stock propio (docs/08). Puros: los usa la server action antes de tocar la base.
  * - "Entrada" (IN): llegó mercadería. Cantidad > 0 y costo neto por unidad (solo OWNER lo ve).
- * - "Contar" (ADJUST): Eric contó y hay otra cantidad. Siempre con nota (docs/03).
+ * - "Contar" (ADJUST): hay otra cantidad en mano. Siempre con nota (docs/03).
+ * - "Venta" (SALE + ManualSale, solo OWNER): venta a mano fuera de la tienda (Brai, 08/12).
  */
 
 export type StockFilters = { q: string; ver: "con" | "todos" };
@@ -34,6 +35,13 @@ export const stockMoveSchema = z.discriminatedUnion("kind", [
     count: intField.min(0, "La cantidad no puede ser negativa.").max(9_999),
     note: z.string().trim().min(3, "Contá por qué cambia (ej. «conteo», «se rompió»).").max(200),
   }),
+  z.object({
+    kind: z.literal("sale"),
+    productId: z.string().min(1).max(40),
+    quantity: intField.min(1, "Poné cuántas unidades vendiste.").max(999),
+    unitPrice: intField.min(1, "Poné cuánto cobraste por unidad.").max(10_000_000),
+    note: z.string().trim().max(200).optional(),
+  }),
 ]);
 
 export type StockMove = z.infer<typeof stockMoveSchema>;
@@ -49,6 +57,9 @@ export function readStockMove(form: FormData) {
     productId: get("productId"),
     quantity: get("quantity"),
     unitCost: get("unitCost")?.replace(/\./g, ""),
+    unitPrice: get("unitPrice")
+      ?.replace(/^\$\s*/, "")
+      .replace(/\./g, ""),
     count: get("count"),
     note: get("note"),
   });

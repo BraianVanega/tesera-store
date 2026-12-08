@@ -5,12 +5,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createOrder, type CreateOrderInput } from "../../src/lib/orders/create";
-import {
-  deliverEncargos,
-  deliverLocal,
-  deliverSupplier,
-  resolveAttention,
-} from "../../src/lib/orders/fulfill";
+import { deliverSupplier, resolveAttention } from "../../src/lib/orders/fulfill";
 import { orderProfit, parseOrderFilters } from "../../src/lib/panel/order-forms";
 import { monthSales } from "../../src/lib/panel/sales";
 import { parseMonth, shiftMonth } from "../../src/lib/panel/sales-math";
@@ -23,7 +18,6 @@ import {
   markTransferPaid,
 } from "../../src/lib/panel/orders";
 import { createPrisma } from "../../src/lib/prisma";
-import { COURIER_CODE } from "../../src/lib/shop/checkout";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -40,7 +34,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "AuditLog", "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "User", "Expense" CASCADE',
+      'TRUNCATE "AuditLog", "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "User", "Expense" CASCADE',
     );
     userId = (await db.user.create({ data: { email: "eric@example.com", role: "OPERATOR" } })).id;
   });
@@ -55,7 +49,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
     syncedAt: now,
   });
 
-  /** gel: 3 en stock propio (costo 2.353) · vib: solo SM (encargo en MdP, dropship afuera). */
+  /** gel y vib: ofertas DROPSHIP de SM. gel además tiene stock propio (solo para ventas manuales). */
   async function seed() {
     const gel = await db.product.create({
       data: {
@@ -66,7 +60,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
         isConsumable: true,
         published: true,
         localStock: { create: { quantity: 3 } },
-        offers: { create: [offer("G1", "STOCK", 2_588)] },
+        offers: { create: [offer("G1", "DROPSHIP", 2_588)] },
       },
     });
     await db.stockMovement.create({
@@ -79,18 +73,22 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
         price: 22_090,
         category: "vibradores",
         published: true,
-        offers: { create: [offer("V1", "DROPSHIP", 16_869), offer("V1", "STOCK", 16_869)] },
+        offers: { create: [offer("V1", "DROPSHIP", 16_869)] },
       },
     });
     return { gel, vib };
   }
 
-  const mdp = (
+  const quoted = [
+    { code: "ca-cp-dom", label: "Dom", toAgency: false, price: 11_200, minDays: 3, maxDays: 6 },
+  ];
+
+  const input = (
     lines: [string, number][],
     method: "TRANSFER" | "MP" = "TRANSFER",
   ): CreateOrderInput => ({
-    cart: { lines: lines.map(([id, qty]) => ({ id, qty })), together: false },
-    zone: { zone: "MDP", cp: "7600" },
+    cart: { lines: lines.map(([id, qty]) => ({ id, qty })) },
+    zone: { zone: "INTERIOR", cp: "7600" },
     form: {
       name: "Ana Pérez",
       email: "ana@example.com",
@@ -101,107 +99,60 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
       number: "1234",
     },
     method,
-    shippingCode: COURIER_CODE,
+    shippingCode: "ca-cp-dom",
+    quote: { quoteId: "q_1", options: quoted },
     now,
   });
 
-  const stock = (productId: string) =>
-    db.localStock.findUniqueOrThrow({
-      where: { productId },
-      select: { quantity: true, reserved: true },
-    });
+  const noDispatch = vi.fn(async () => {});
 
-  it("transferencia: Hoy la muestra, marcar pagado vende el stock una sola vez y deja rastro", async () => {
+  it("transferencia: Hoy la muestra, marcar pagado despacha una sola vez y deja rastro", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, mdp([[gel.id, 2]]));
+    const o = await createOrder(db, input([[gel.id, 2]]));
     let today = await loadToday(db);
     expect(today.transfers.map((t) => t.code)).toEqual([o.code]);
-    expect(today.toDeliver).toHaveLength(0);
 
-    const r = await markTransferPaid(db, o.code, userId);
-    expect(r).toEqual({ ok: true, message: "Pagado." });
-    expect(await stock(gel.id)).toEqual({ quantity: 1, reserved: 0 });
+    const dispatch = vi.fn(async () => {});
+    const r = await markTransferPaid(db, o.code, userId, dispatch);
+    expect(r).toEqual({ ok: true, message: "Pagado y despachado a SM." });
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(o.id);
     const paid = await db.order.findUniqueOrThrow({ where: { id: o.id } });
     expect(paid).toMatchObject({ status: "PAID", verifiedBy: userId });
     expect(await db.auditLog.findMany({ select: { action: true, userId: true } })).toEqual([
       { action: "order.paid", userId },
     ]);
 
-    // Doble click / otra pestaña: no vuelve a vender.
-    expect(await markTransferPaid(db, o.code, userId)).toMatchObject({ ok: false });
-    expect(await stock(gel.id)).toEqual({ quantity: 1, reserved: 0 });
+    // Doble click / otra pestaña: no vuelve a pagar ni a despachar.
+    expect(await markTransferPaid(db, o.code, userId, dispatch)).toMatchObject({ ok: false });
+    expect(dispatch).toHaveBeenCalledOnce();
 
     today = await loadToday(db);
     expect(today.transfers).toHaveLength(0);
-    expect(
-      today.toDeliver.map((t) => [t.code, t.items[0].quantity, t.items[0].product.name]),
-    ).toEqual([[o.code, 2, "Gel"]]);
+    expect(today.toDeliver).toHaveLength(0); // no hay entregas propias
 
-    // Detalle: ganancia con el costo de la última compra (transferencia, sin comisión de MP).
+    // Detalle: ganancia con el costo de SM al momento.
     const d = (await getOrderDetail(db, o.code))!;
-    expect(d.costedItems[0].unitCost).toBe(2_353);
-    expect(d.actions).toEqual(["deliverLocal", "cancel"]);
+    expect(d.costedItems[0].unitCost).toBe(2_588);
     expect(d.verifiedByEmail).toBe("eric@example.com");
-
-    // Entregar: solo stock propio → entregado.
-    expect(await deliverLocal(db, o.id, userId)).toEqual({ ok: true, delivered: true });
-    expect((await db.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("DELIVERED");
-    expect(await deliverLocal(db, o.id, userId)).toMatchObject({ ok: false });
-    expect((await loadToday(db)).toDeliver).toHaveLength(0);
+    // El stock propio no se toca.
+    expect(
+      await db.localStock.findUniqueOrThrow({
+        where: { productId: gel.id },
+        select: { quantity: true },
+      }),
+    ).toEqual({ quantity: 3 });
   });
 
-  it("cancelar una transferencia libera la reserva; no se cancela dos veces", async () => {
+  it("cancelar una transferencia; no se cancela dos veces", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, mdp([[gel.id, 1]]));
-    expect(await stock(gel.id)).toEqual({ quantity: 3, reserved: 1 });
+    const o = await createOrder(db, input([[gel.id, 1]]));
     expect(await cancelFromPanel(db, o.code, userId)).toEqual({
       ok: true,
       message: "Pedido cancelado.",
     });
-    expect(await stock(gel.id)).toEqual({ quantity: 3, reserved: 0 });
     expect(await cancelFromPanel(db, o.code, userId)).toMatchObject({ ok: false });
-    expect(await markTransferPaid(db, o.code, userId)).toMatchObject({ ok: false });
+    expect(await markTransferPaid(db, o.code, userId, noDispatch)).toMatchObject({ ok: false });
     expect(await db.auditLog.count({ where: { action: "order.cancel" } })).toBe(1);
-  });
-
-  it("cancelar después de entregar lo propio no devuelve stock y avisa", async () => {
-    const { gel, vib } = await seed();
-    const o = await createOrder(
-      db,
-      mdp([
-        [gel.id, 1],
-        [vib.id, 1],
-      ]),
-    );
-    await markTransferPaid(db, o.code, userId);
-    expect(await deliverLocal(db, o.id, userId)).toEqual({ ok: true, delivered: false });
-    await cancelFromPanel(db, o.code, userId);
-    expect(await stock(gel.id)).toEqual({ quantity: 2, reserved: 0 });
-    const c = await db.order.findUniqueOrThrow({ where: { id: o.id } });
-    expect(c).toMatchObject({ status: "CANCELLED", needsAttention: true });
-    expect(c.attentionNote).toMatch(/stock propio ya se había entregado/);
-  });
-
-  it("mixto en MdP: stock propio hoy + encargo después → entregado al final", async () => {
-    const { gel, vib } = await seed();
-    const o = await createOrder(
-      db,
-      mdp([
-        [gel.id, 1],
-        [vib.id, 1],
-      ]),
-    );
-    await markTransferPaid(db, o.code, userId);
-    expect(await deliverLocal(db, o.id, userId)).toEqual({ ok: true, delivered: false });
-    expect((await db.order.findUniqueOrThrow({ where: { id: o.id } })).status).toBe("PAID");
-    expect(await deliverEncargos(db, o.id, userId)).toEqual({ ok: true, delivered: true });
-    const done = await db.order.findUniqueOrThrow({
-      where: { id: o.id },
-      include: { encargos: true },
-    });
-    expect(done.status).toBe("DELIVERED");
-    expect(done.encargos.map((e) => e.status)).toEqual(["ENTREGADO"]);
-    expect(await deliverEncargos(db, o.id, userId)).toMatchObject({ ok: false });
   });
 
   it("dropship: 'llegó' solo con el pedido enviado; atención se resuelve una vez", async () => {
@@ -251,9 +202,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
 
   it("marcar pagado despacha a SM; si SM falla queda pagado con aviso", async () => {
     const { vib } = await seed();
-    const o = await createOrder(db, mdp([[vib.id, 1]]));
-    // En MdP sin stock propio es encargo: se convierte a dropship para probar el despacho.
-    await db.orderItem.updateMany({ where: { orderId: o.id }, data: { source: "DROPSHIP" } });
+    const o = await createOrder(db, input([[vib.id, 1]]));
     const fail = vi.fn().mockRejectedValue(new Error("SM caído"));
     const r = await markTransferPaid(db, o.code, userId, fail);
     expect(fail).toHaveBeenCalledWith(o.id);
@@ -263,9 +212,9 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
 
   it("lista: filtros por estado, pago, zona y código, sin datos personales", async () => {
     const { gel } = await seed();
-    const a = await createOrder(db, mdp([[gel.id, 1]]));
-    const b = await createOrder(db, mdp([[gel.id, 1]], "MP"));
-    await markTransferPaid(db, a.code, userId);
+    const a = await createOrder(db, input([[gel.id, 1]]));
+    const b = await createOrder(db, input([[gel.id, 1]], "MP"));
+    await markTransferPaid(db, a.code, userId, noDispatch);
     const all = await listOrders(db, parseOrderFilters({}));
     expect(all.total).toBe(2);
     expect(Object.keys(all.rows[0]).sort()).toEqual(
@@ -279,6 +228,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
     ).toEqual([b.code]);
     expect((await listOrders(db, parseOrderFilters({ pago: "MP" }))).total).toBe(1);
     expect((await listOrders(db, parseOrderFilters({ zona: "AMBA" }))).total).toBe(0);
+    expect((await listOrders(db, parseOrderFilters({ zona: "INTERIOR" }))).total).toBe(2);
     expect(
       (await listOrders(db, parseOrderFilters({ q: b.code.slice(3) }))).rows.map((r) => r.code),
     ).toEqual([b.code]);
@@ -287,15 +237,15 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
 
   it("ventas del mes: solo pagados, con la ganancia del detalle y la liquidación", async () => {
     const { gel, vib } = await seed();
-    const paid = await createOrder(db, mdp([[gel.id, 1]]));
-    await markTransferPaid(db, paid.code, userId);
-    const noCost = await createOrder(db, mdp([[vib.id, 1]]));
-    await markTransferPaid(db, noCost.code, userId);
+    const paid = await createOrder(db, input([[gel.id, 1]]));
+    await markTransferPaid(db, paid.code, userId, noDispatch);
+    const noCost = await createOrder(db, input([[vib.id, 1]]));
+    await markTransferPaid(db, noCost.code, userId, noDispatch);
     await db.orderItem.updateMany({ where: { orderId: noCost.id }, data: { unitCost: null } });
     await db.supplierOffer.deleteMany({ where: { productId: vib.id } });
-    const pending = await createOrder(db, mdp([[gel.id, 1]]));
-    const cancelled = await createOrder(db, mdp([[gel.id, 1]]));
-    await markTransferPaid(db, cancelled.code, userId);
+    const pending = await createOrder(db, input([[gel.id, 1]]));
+    const cancelled = await createOrder(db, input([[gel.id, 1]]));
+    await markTransferPaid(db, cancelled.code, userId, noDispatch);
     await cancelFromPanel(db, cancelled.code, userId);
 
     const month = parseMonth(undefined, new Date());
@@ -324,6 +274,18 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
     const withFee = await monthSales(db, month);
     expect(withFee.expenses.map((e) => e.amount)).toEqual([50_000]);
     expect(withFee.settlement.net).toBe(expected - 50_000);
+    // Operador fuera por ahora (Brai, 08/12): todo queda para el dueño.
+    expect(withFee.settlement.operator).toBe(0);
+    expect(withFee.ownerTotal).toBe(expected - 50_000);
+
+    // Venta manual de stock propio: aparte, suma a lo del dueño, no a la liquidación.
+    await db.manualSale.create({
+      data: { productId: gel.id, quantity: 2, unitPrice: 4_500, unitCost: 2_353 },
+    });
+    const withManual = await monthSales(db, month);
+    expect(withManual.manual).toMatchObject({ revenue: 9_000, profit: 4_294, unknown: 0 });
+    expect(withManual.settlement.net).toBe(expected - 50_000);
+    expect(withManual.ownerTotal).toBe(expected - 50_000 + 4_294);
 
     expect((await monthSales(db, shiftMonth(month, -1))).rows).toEqual([]);
   });

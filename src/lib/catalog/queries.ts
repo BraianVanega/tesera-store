@@ -1,6 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { ProductLike } from "../domain/availability";
-import { availableQuantity } from "../domain/inventory";
 import { effectiveSupplierStock } from "../domain/supplier";
 import { isCategory, silhouetteFor } from "./categories";
 
@@ -12,7 +11,6 @@ import { isCategory, silhouetteFor } from "./categories";
 const catalogInclude = {
   images: { orderBy: { position: "asc" } },
   offers: true,
-  localStock: true,
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof catalogInclude }>;
@@ -51,8 +49,6 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     images: row.images.map((i) => ({ url: i.url, position: i.position })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {
-      isConsumable: row.isConsumable,
-      localQuantity: row.localStock ? availableQuantity(row.localStock) : 0,
       offers: offers.map((o) => ({ supplier: o.supplier, mode: o.mode, stock: o.stock })),
     },
     lowStock: offers.some(

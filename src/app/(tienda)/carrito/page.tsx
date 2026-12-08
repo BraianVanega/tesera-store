@@ -7,7 +7,7 @@ import { type CartItemView, buildCartView } from "@/lib/shop/cart-view";
 import { getCartProducts, readCart, readZone } from "@/lib/shop/data";
 import { pluralize } from "@/lib/shop/format";
 import { DISCRETE } from "@/lib/shop/constants";
-import { changeQtyAction, removeLineAction, setTogetherAction } from "../actions";
+import { changeQtyAction, removeLineAction } from "../actions";
 
 // Página sensible: título neutro y fuera de buscadores (docs/07).
 export const metadata: Metadata = {
@@ -52,7 +52,7 @@ async function Cart() {
           <h2 id="h-cp" className="m-h3">
             ¿Dónde lo recibís?
           </h2>
-          <p className="m-p">Con tu CP armamos las entregas y te mostramos qué llega mañana.</p>
+          <p className="m-p">Con tu CP te mostramos el plazo y si tenés envío gratis.</p>
           <ZoneForm />
         </div>
       </section>
@@ -88,29 +88,22 @@ async function Cart() {
         </div>
       </section>
 
-      {v.batches.map((b) => (
-        <section
-          key={b.key}
-          aria-labelledby={`h-${b.key}`}
-          className={`${wrap} flex flex-col gap-3 pt-6`}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id={`h-${b.key}`} className="m-h3">
-              {b.title}
-            </h2>
-            <Badge badge={{ ...b.badge, available: true }} />
-          </div>
-          {b.note && <p className="m-p !text-[13px]">{b.note}</p>}
-          {b.items.map((it) => (
-            <CartItem key={`${b.key}-${it.product.id}`} item={it} />
-          ))}
-        </section>
-      ))}
+      <section aria-labelledby="h-envio" className={`${wrap} flex flex-col gap-3 pt-6`}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="h-envio" className="m-h3">
+            Tu envío
+          </h2>
+          <Badge badge={{ kind: "envio", text: v.delivery, available: true }} />
+        </div>
+        {v.items.map((it) => (
+          <CartItem key={it.product.id} item={it} />
+        ))}
+      </section>
 
       {v.unavailable.length > 0 && (
         <section aria-labelledby="h-no" className={`${wrap} flex flex-col gap-3 pt-6`}>
           <h2 id="h-no" className="m-h3">
-            No disponible en tu zona
+            Sin stock en este momento
           </h2>
           {v.unavailable.map((u) => (
             <div
@@ -120,36 +113,13 @@ async function Cart() {
               <div className="flex min-w-0 flex-col">
                 <span className="font-medium">{u.product.name}</span>
                 <span className="text-[13px] text-text-2">
-                  {u.partial
-                    ? `${pluralize(u.quantity, "unidad", "unidades")} sin stock para tu zona. Ajustá la cantidad.`
-                    : "No se vende en tu zona. No entra en el pedido."}
+                  {pluralize(u.quantity, "unidad", "unidades")}. No entra en el pedido: probá con
+                  menos o quitalo.
                 </span>
               </div>
-              {!u.partial && <RemoveButton productId={u.product.id} name={u.product.name} />}
+              <RemoveButton productId={u.product.id} name={u.product.name} />
             </div>
           ))}
-        </section>
-      )}
-
-      {v.canDeliverTogether && (
-        <section className={`${wrap} pt-4`}>
-          <form action={setTogetherAction}>
-            <input type="hidden" name="together" value={v.together ? "0" : "1"} />
-            <button
-              type="submit"
-              role="switch"
-              aria-checked={v.together}
-              className="flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-surface px-3.5 text-left text-[15px] font-medium"
-            >
-              <span
-                aria-hidden="true"
-                className="inline-flex size-[22px] flex-none items-center justify-center rounded-md border-[1.5px] border-text text-[15px] font-bold"
-              >
-                {v.together ? "✓" : ""}
-              </span>
-              Prefiero recibir todo junto
-            </button>
-          </form>
         </section>
       )}
 
@@ -216,19 +186,10 @@ function CartItem({ item }: { item: CartItemView }) {
           {p.name}
         </Link>
         <span className="pr-lista">{item.unitPrice} c/u</span>
-        {item.showStepper ? (
-          <div className="flex items-center justify-between gap-2">
-            <Stepper item={item} />
-            <span className="font-semibold">{item.lineTotal}</span>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] text-text-2">
-              {pluralize(item.quantity, "unidad llega", "unidades llegan")} en esta tanda
-            </span>
-            <span className="font-semibold">{item.lineTotal}</span>
-          </div>
-        )}
+        <div className="flex items-center justify-between gap-2">
+          <Stepper item={item} />
+          <span className="font-semibold">{item.lineTotal}</span>
+        </div>
       </div>
     </div>
   );
@@ -243,12 +204,12 @@ function Stepper({ item }: { item: CartItemView }) {
         <input type="hidden" name="delta" value="-1" />
         <button
           type="submit"
-          aria-label={item.lineQty === 1 ? `Quitar ${name}` : "Quitar una unidad"}
+          aria-label={item.quantity === 1 ? `Quitar ${name}` : "Quitar una unidad"}
         >
           −
         </button>
       </form>
-      <output aria-live="polite">{item.lineQty}</output>
+      <output aria-live="polite">{item.quantity}</output>
       <form action={changeQtyAction}>
         <input type="hidden" name="productId" value={item.product.id} />
         <input type="hidden" name="delta" value="1" />

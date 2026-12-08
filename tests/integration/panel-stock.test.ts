@@ -3,7 +3,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { listStock, recordStockMove } from "../../src/lib/panel/stock";
+import { listStock, recordStockMove, voidManualSale } from "../../src/lib/panel/stock";
 import { createPrisma } from "../../src/lib/prisma";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -17,7 +17,9 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
     await db.$disconnect();
   });
   beforeEach(async () => {
-    await db.$executeRawUnsafe('TRUNCATE "AuditLog", "Product", "LocalStock", "User" CASCADE');
+    await db.$executeRawUnsafe(
+      'TRUNCATE "AuditLog", "Product", "LocalStock", "ManualSale", "User" CASCADE',
+    );
   });
 
   async function seed() {
@@ -52,7 +54,7 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
       {
         id: vib.id,
         name: "Vibrador",
-        published: false,
+        price: 42_500,
         quantity: 4,
         reserved: 0,
         available: 4,
@@ -112,5 +114,68 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
     expect(
       await recordStockMove(db, { kind: "in", productId: "nope", quantity: 1 }, user.id),
     ).toEqual({ ok: false, error: "No existe ese producto." });
+  });
+
+  it("venta manual: descuenta stock, guarda precio y último costo; anular devuelve las unidades", async () => {
+    const { user, vib } = await seed();
+    await recordStockMove(
+      db,
+      { kind: "in", productId: vib.id, quantity: 3, unitCost: 18_000 },
+      user.id,
+    );
+    expect(
+      await recordStockMove(
+        db,
+        { kind: "sale", productId: vib.id, quantity: 4, unitPrice: 40_000 },
+        user.id,
+      ),
+    ).toEqual({ ok: false, error: "Hay 3 en mano: no alcanza." });
+
+    const r = await recordStockMove(
+      db,
+      { kind: "sale", productId: vib.id, quantity: 2, unitPrice: 40_000, note: "amiga" },
+      user.id,
+    );
+    expect(r).toEqual({ ok: true, quantity: 1 });
+    const sale = await db.manualSale.findFirstOrThrow();
+    expect(sale).toMatchObject({
+      productId: vib.id,
+      quantity: 2,
+      unitPrice: 40_000,
+      unitCost: 18_000,
+      note: "amiga",
+      createdBy: user.id,
+    });
+    expect(await db.stockMovement.findFirstOrThrow({ where: { type: "SALE" } })).toMatchObject({
+      quantity: -2,
+      note: "Venta manual: amiga",
+    });
+    expect(await db.auditLog.count({ where: { action: "stock.manual_sale" } })).toBe(1);
+
+    expect(await voidManualSale(db, sale.id, user.id)).toEqual({ ok: true, quantity: 3 });
+    expect(await db.manualSale.count()).toBe(0);
+    expect(await db.stockMovement.findFirstOrThrow({ where: { type: "RETURN" } })).toMatchObject({
+      quantity: 2,
+      note: "Venta manual anulada",
+    });
+    expect(await voidManualSale(db, sale.id, user.id)).toEqual({
+      ok: false,
+      error: "Esa venta ya no existe.",
+    });
+  });
+
+  it("venta manual sin costo cargado ni nota", async () => {
+    const { user, gel } = await seed();
+    expect(
+      await recordStockMove(
+        db,
+        { kind: "sale", productId: gel.id, quantity: 1, unitPrice: 9_000 },
+        user.id,
+      ),
+    ).toEqual({ ok: true, quantity: 2 });
+    expect(await db.manualSale.findFirstOrThrow()).toMatchObject({ unitCost: null, note: null });
+    expect(await db.stockMovement.findFirstOrThrow({ where: { type: "SALE" } })).toMatchObject({
+      note: "Venta manual",
+    });
   });
 });

@@ -3,15 +3,17 @@ import { availableQuantity } from "../domain/inventory";
 import type { StockFilters, StockMove } from "./stock-forms";
 
 /**
- * Stock local del panel (docs/08). Los movimientos son la fuente de verdad (docs/03):
+ * Stock propio del panel (docs/08). Los movimientos son la fuente de verdad (docs/03):
  * cada cambio crea un `StockMovement` y actualiza el caché `LocalStock.quantity` en la misma
- * transacción, con `AuditLog` (sin PII).
+ * transacción, con `AuditLog` (sin PII). La tienda no lo usa: todo se vende por dropship y el
+ * stock propio se vende a mano (venta manual, Brai 08/12).
  */
 
 export type StockRow = {
   id: string;
   name: string;
-  published: boolean;
+  /** Precio de lista: sugerencia para la venta manual. */
+  price: number;
   quantity: number;
   reserved: number;
   available: number;
@@ -31,7 +33,7 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
     select: {
       id: true,
       name: true,
-      published: true,
+      price: true,
       localStock: {
         select: {
           quantity: true,
@@ -52,7 +54,7 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
       return {
         id: p.id,
         name: p.name,
-        published: p.published,
+        price: p.price,
         quantity: s.quantity,
         reserved: s.reserved,
         available: availableQuantity(s),
@@ -64,9 +66,19 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
 
 export type MoveResult = { ok: true; quantity: number } | { ok: false; error: string };
 
+const MOVE_TYPE = { in: "IN", count: "ADJUST", sale: "SALE" } as const;
+const MOVE_ACTION = { in: "stock.in", count: "stock.adjust", sale: "stock.manual_sale" } as const;
+
+function moveDelta(move: StockMove, quantity: number): number {
+  if (move.kind === "in") return move.quantity;
+  if (move.kind === "sale") return -move.quantity;
+  return move.count - quantity;
+}
+
 /**
- * Entrada (IN) o conteo (ADJUST por la diferencia). El conteo no puede quedar por debajo de lo
- * reservado por pedidos sin pagar. Concurrencia: update condicional sobre la cantidad leída.
+ * Entrada (IN), conteo (ADJUST por la diferencia) o venta manual (SALE + `ManualSale`, con el
+ * último costo de entrada). Nunca queda por debajo de lo reservado. Concurrencia: update
+ * condicional sobre la cantidad leída.
  */
 export async function recordStockMove(
   db: PrismaClient,
@@ -86,9 +98,12 @@ export async function recordStockMove(
       update: {},
       select: { quantity: true, reserved: true },
     });
-    const delta = move.kind === "in" ? move.quantity : move.count - current.quantity;
+    const delta = moveDelta(move, current.quantity);
     const next = current.quantity + delta;
     if (delta === 0) return { ok: true, quantity: next } as const;
+    if (move.kind === "sale" && next < 0) {
+      return { ok: false, error: `Hay ${current.quantity} en mano: no alcanza.` } as const;
+    }
     if (next < current.reserved) {
       return {
         ok: false,
@@ -105,17 +120,37 @@ export async function recordStockMove(
     await tx.stockMovement.create({
       data: {
         productId: move.productId,
-        type: move.kind === "in" ? "IN" : "ADJUST",
+        type: MOVE_TYPE[move.kind],
         quantity: delta,
         unitCost: move.kind === "in" ? (move.unitCost ?? null) : null,
-        note: move.note || null,
+        note:
+          move.kind === "sale"
+            ? `Venta manual${move.note ? `: ${move.note}` : ""}`
+            : move.note || null,
         createdBy: userId,
       },
     });
+    if (move.kind === "sale") {
+      const lastIn = await tx.stockMovement.findFirst({
+        where: { productId: move.productId, type: "IN", unitCost: { not: null } },
+        orderBy: { createdAt: "desc" },
+        select: { unitCost: true },
+      });
+      await tx.manualSale.create({
+        data: {
+          productId: move.productId,
+          quantity: move.quantity,
+          unitPrice: move.unitPrice,
+          unitCost: lastIn?.unitCost ?? null,
+          note: move.note || null,
+          createdBy: userId,
+        },
+      });
+    }
     await tx.auditLog.create({
       data: {
         userId,
-        action: move.kind === "in" ? "stock.in" : "stock.adjust",
+        action: MOVE_ACTION[move.kind],
         entity: "Product",
         entityId: move.productId,
         meta: {
@@ -126,5 +161,49 @@ export async function recordStockMove(
       },
     });
     return { ok: true, quantity: next } as const;
+  });
+}
+
+/**
+ * Anula una venta manual cargada por error: borra la venta y devuelve las unidades al stock
+ * (StockMovement RETURN), con AuditLog.
+ */
+export async function voidManualSale(
+  db: PrismaClient,
+  saleId: string,
+  userId: string,
+): Promise<MoveResult> {
+  return db.$transaction(async (tx) => {
+    const sale = await tx.manualSale.findUnique({
+      where: { id: saleId },
+      select: { productId: true, quantity: true },
+    });
+    if (!sale) return { ok: false, error: "Esa venta ya no existe." } as const;
+    await tx.manualSale.delete({ where: { id: saleId } });
+    const stock = await tx.localStock.upsert({
+      where: { productId: sale.productId },
+      create: { productId: sale.productId, quantity: sale.quantity },
+      update: { quantity: { increment: sale.quantity } },
+      select: { quantity: true },
+    });
+    await tx.stockMovement.create({
+      data: {
+        productId: sale.productId,
+        type: "RETURN",
+        quantity: sale.quantity,
+        note: "Venta manual anulada",
+        createdBy: userId,
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId,
+        action: "stock.manual_sale_void",
+        entity: "Product",
+        entityId: sale.productId,
+        meta: { quantity: sale.quantity },
+      },
+    });
+    return { ok: true, quantity: stock.quantity } as const;
   });
 }

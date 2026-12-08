@@ -9,7 +9,7 @@ import {
   orderTotals,
   transferPrice,
 } from "./pricing";
-import { detectZone, freeShippingKey, isCaba, isMdp, postalNumber } from "./zone";
+import { detectZone, freeShippingKey, isCaba, postalNumber } from "./zone";
 
 describe("zone", () => {
   it("extrae el número del CP", () => {
@@ -17,25 +17,21 @@ describe("zone", () => {
     expect(postalNumber("B7600XYZ")).toBe(7600);
     expect(postalNumber("abc")).toBeNull();
   });
-  it("MdP 7600–7612", () => {
-    expect(isMdp("7600")).toBe(true);
-    expect(isMdp("7612")).toBe(true);
-    expect(isMdp("7613")).toBe(false);
-    expect(isMdp("7599")).toBe(false);
-  });
   it("CABA por CP", () => {
     expect(isCaba("C1425")).toBe(true);
     expect(isCaba("1824")).toBe(false);
   });
   it("detecta zona con y sin cotización", () => {
-    expect(detectZone("7600")).toBe("MDP");
+    // Mar del Plata es Interior desde el 08/12 (todo por dropship).
+    expect(detectZone("7600")).toBe("INTERIOR");
+    expect(detectZone("7600", [{ code: "ca-cp-dom" }])).toBe("INTERIOR");
     expect(detectZone("1824", [{ code: "moova-flex" }, { code: "ca-cp-dom" }])).toBe("AMBA");
     expect(detectZone("5000", [{ code: "ca-cp-dom" }])).toBe("INTERIOR");
     expect(detectZone("1425")).toBe("AMBA"); // sin cotización, CABA por CP
     expect(detectZone("1824")).toBe("INTERIOR"); // sin cotización, GBA no se infiere
   });
   it("clave de envío gratis", () => {
-    expect(freeShippingKey("MDP", "7600")).toBe("MDP");
+    expect(freeShippingKey("INTERIOR", "7600")).toBe("INTERIOR");
     expect(freeShippingKey("AMBA", "1425")).toBe("CABA");
     expect(freeShippingKey("AMBA", "1824")).toBe("GBA");
     expect(freeShippingKey("INTERIOR", "5000")).toBe("INTERIOR");
@@ -61,9 +57,9 @@ describe("pricing", () => {
     expect(Number.isInteger(transferPrice(12_345))).toBe(true);
   });
   it("envío gratis se calcula sobre lista", () => {
-    const s = freeShippingStatus(14_000, "MDP", "7600");
-    expect(s).toEqual({ threshold: 15_000, remaining: 1_000, isFree: false });
-    expect(freeShippingStatus(15_000, "MDP", "7600").isFree).toBe(true);
+    const s = freeShippingStatus(29_000, "AMBA", "1425");
+    expect(s).toEqual({ threshold: 30_000, remaining: 1_000, isFree: false });
+    expect(freeShippingStatus(30_000, "AMBA", "1425").isFree).toBe(true);
     expect(freeShippingStatus(29_999, "AMBA", "1425").isFree).toBe(false);
     expect(freeShippingStatus(40_000, "AMBA", "1824").isFree).toBe(true);
   });
@@ -71,6 +67,7 @@ describe("pricing", () => {
     const s = freeShippingStatus(500_000, "INTERIOR", "5000");
     expect(s.isFree).toBe(false);
     expect(s.threshold).toBeNull();
+    expect(freeShippingStatus(500_000, "INTERIOR", "7600").isFree).toBe(false); // MdP = Interior
   });
   it("transferencia: 10 % OFF solo sobre productos, el envío entero", () => {
     const t = orderTotals({
@@ -104,43 +101,26 @@ describe("dropship cost", () => {
 });
 
 describe("availability", () => {
-  const base: ProductLike = {
-    isConsumable: false,
-    localQuantity: 0,
-    offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 5 }],
-  };
-  it("MdP: LOCAL si hay stock local", () => {
-    expect(availability({ ...base, localQuantity: 2 }, "MDP")).toMatchObject({ source: "LOCAL" });
-  });
-  it("MdP: ENCARGO si no hay local pero SM tiene", () => {
-    expect(availability(base, "MDP")).toMatchObject({ source: "ENCARGO" });
-  });
-  it("MdP: no disponible sin local ni SM", () => {
-    expect(availability({ ...base, offers: [] }, "MDP")).toEqual({ available: false });
-  });
-  it("AMBA / Interior: DROPSHIP con plazos distintos", () => {
-    expect(availability(base, "AMBA")).toMatchObject({
+  const base: ProductLike = { offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 5 }] };
+  it("todo el país por DROPSHIP, con plazos distintos", () => {
+    expect(availability(base, "AMBA")).toEqual({
+      available: true,
       source: "DROPSHIP",
       delivery: "Llega en 24 h",
     });
-    expect(availability(base, "INTERIOR")).toMatchObject({ delivery: "Envío a todo el país" });
-  });
-  it("consumibles también por dropship", () => {
-    expect(availability({ ...base, isConsumable: true }, "AMBA")).toMatchObject({
+    expect(availability(base, "INTERIOR")).toEqual({
+      available: true,
       source: "DROPSHIP",
-    });
-    expect(availability({ ...base, isConsumable: true }, "INTERIOR")).toMatchObject({
-      source: "DROPSHIP",
+      delivery: "Envío a todo el país",
     });
   });
-  it("consumible en MdP sí (local o encargo)", () => {
-    expect(availability({ ...base, isConsumable: true }, "MDP")).toMatchObject({
-      source: "ENCARGO",
-    });
-  });
-  it("sin stock de proveedor → no disponible fuera de MdP", () => {
+  it("sin oferta DROPSHIP con stock → no disponible", () => {
+    expect(availability({ offers: [] }, "AMBA")).toEqual({ available: false });
     expect(
-      availability({ ...base, offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 0 }] }, "AMBA"),
+      availability({ offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 0 }] }, "INTERIOR"),
     ).toEqual({ available: false });
+    expect(availability({ offers: [{ supplier: "SM", mode: "STOCK", stock: 9 }] }, "AMBA")).toEqual(
+      { available: false },
+    );
   });
 });

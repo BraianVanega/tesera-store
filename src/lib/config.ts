@@ -1,23 +1,23 @@
 // Parámetros de negocio. Cambiar acá, nunca hardcodear en componentes.
 
-export type Zone = "MDP" | "AMBA" | "INTERIOR";
+/** Zonas de la tienda. Mar del Plata es Interior desde el 08/12 (todo por dropship). */
+export type Zone = "AMBA" | "INTERIOR";
 
 export const config = {
   /** Descuento por pagar con transferencia, sobre precio de lista (%). */
   transferDiscountPct: 10,
-  /** % de la ganancia neta que cobra Eric (operador, no socio). Acuerdo transitorio: puede cambiar. */
-  operatorProfitSharePct: 40,
+  /**
+   * % de la ganancia neta que cobra el operador (Eric, no socio). Brai, 08/12: Eric se suma más
+   * adelante; hasta entonces 0 y la liquidación no lo muestra. Acuerdo transitorio: puede cambiar.
+   */
+  operatorProfitSharePct: 0,
 
   /** Umbral de envío gratis, sobre subtotal A PRECIO DE LISTA (pesos). */
   freeShipping: {
-    MDP: 15_000,
     CABA: 30_000,
     GBA: 40_000,
     INTERIOR: null as number | null, // sin envío gratis por ahora
   },
-
-  /** Código postal de Mar del Plata y zona. */
-  mdpPostalRange: { from: 7600, to: 7612 },
 
   /** CABA por CP numérico (C1000–C1499). El resto de AMBA se considera GBA. */
   cabaPostalRange: { from: 1000, to: 1499 },
@@ -26,8 +26,8 @@ export const config = {
   transferHoldHours: 24,
 
   /**
-   * Pedidos sin pagar por cliente (mismo email o teléfono) en las últimas 24 h. Evita que alguien
-   * bloquee el stock propio con pedidos que no piensa pagar.
+   * Pedidos sin pagar por cliente (mismo email o teléfono) en las últimas 24 h. Evita pedidos
+   * basura que no se piensan pagar.
    */
   maxPendingOrdersPerContact: 3,
 
@@ -44,9 +44,6 @@ export const config = {
   cashTicketDays: 3,
   cashHoldExtraHours: 6,
 
-  /** Cadete en Mar del Plata, POR TANDA (gratis si la tanda llega a freeShipping.MDP). Brai, 26/11. */
-  mdpCourierFee: 2_500,
-
   /** Mercado Pago Checkout Pro (docs/05). */
   mp: {
     apiBaseUrl: "https://api.mercadopago.com",
@@ -55,9 +52,6 @@ export const config = {
     /** Resumen de tarjeta (MP acepta hasta 13 caracteres). TODO(brai): nombre de fantasía definitivo. */
     statementDescriptor: "TESERA",
   },
-
-  /** Stock local por debajo del cual el pedido semanal sugiere reponer. */
-  lowStockThreshold: 2,
 
   /**
    * Precio de lista = costo × (1 + margen) × (1 + mpFeePct). El 5 % cubre la comisión de MP sobre
@@ -98,11 +92,12 @@ export const config = {
     probePackage: { pesoGr: 500, altoCm: 10, anchoCm: 15, largoCm: 20 },
   },
 
-  /** Texto de plazos por fuente/zona (los usa availability()). */
+  /** Texto de plazos por zona (los usa availability()). */
   delivery: {
-    LOCAL: "Mañana en Mar del Plata", // entrega con cadete al día siguiente. Decisión de Brai 02/12
-    ENCARGO: "Llega en 5 a 10 días", // ENCARGO es término interno; al cliente nunca se le dice "por encargo"
-    DROPSHIP_AMBA: "Llega en 24 h", // envío dropship de SM (Moova Flex). Brai 02/12: ~24 h
-    DROPSHIP_INTERIOR: "Envío a todo el país", // el plazo es el del transporte: se muestra al cotizar
+    AMBA: "Llega en 24 h", // envío dropship de SM (Moova Flex). Brai 02/12: ~24 h
+    INTERIOR: "Envío a todo el país", // el plazo es el del transporte: se muestra al cotizar
   },
+
+  /** Banner de la cabecera (Brai, 08/12): el plazo de CABA es el diferencial. */
+  announcement: "Envíos en 24 h en CABA",
 } as const;

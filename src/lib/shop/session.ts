@@ -18,7 +18,8 @@ export { COOKIES, COOKIE_MAX_AGE } from "./constants";
 export type ShopZone = { zone: Zone; cp: string };
 
 const zoneSchema = z.object({
-  zone: z.enum(["MDP", "AMBA", "INTERIOR"]),
+  // Una cookie vieja con "MDP" no valida: la tienda vuelve a pedir el CP.
+  zone: z.enum(["AMBA", "INTERIOR"]),
   cp: z.string().regex(/^\d{4}$/),
 });
 
@@ -49,9 +50,8 @@ export function parseZone(raw: string | undefined): ShopZone | null {
   return r.success ? r.data : null;
 }
 
-/** "Mar del Plata", "CABA", "GBA" o "Interior". */
+/** "CABA", "GBA" o "Interior". */
 export function zoneLabel(z: ShopZone): string {
-  if (z.zone === "MDP") return "Mar del Plata";
   if (z.zone === "AMBA") return isCaba(z.cp) ? "CABA" : "GBA";
   return "Interior";
 }
@@ -62,15 +62,16 @@ export const MAX_LINE_QTY = 20;
 export const MAX_CART_LINES = 30;
 
 export type CartLineRef = { id: string; qty: number };
-export type CartCookie = { lines: CartLineRef[]; together: boolean };
+export type CartCookie = { lines: CartLineRef[] };
 
-export const EMPTY_CART: CartCookie = { lines: [], together: false };
+export const EMPTY_CART: CartCookie = { lines: [] };
 
 const cartSchema = z.object({
   l: z
     .array(z.tuple([z.string().min(1).max(40), z.number().int().min(1).max(MAX_LINE_QTY)]))
     .max(MAX_CART_LINES),
-  j: z.union([z.literal(0), z.literal(1)]),
+  // `j` era "todo junto" (MdP): se ignora si viene en una cookie vieja.
+  j: z.unknown().optional(),
 });
 
 export function parseCart(raw: string | undefined): CartCookie {
@@ -83,11 +84,11 @@ export function parseCart(raw: string | undefined): CartCookie {
   }
   const r = cartSchema.safeParse(json);
   if (!r.success) return EMPTY_CART;
-  return { lines: r.data.l.map(([id, qty]) => ({ id, qty })), together: r.data.j === 1 };
+  return { lines: r.data.l.map(([id, qty]) => ({ id, qty })) };
 }
 
 export function serializeCart(c: CartCookie): string {
-  return JSON.stringify({ l: c.lines.map((l) => [l.id, l.qty]), j: c.together ? 1 : 0 });
+  return JSON.stringify({ l: c.lines.map((l) => [l.id, l.qty]) });
 }
 
 /** Suma (o resta) unidades. Con 0 o menos, la línea se va. Respeta los topes. */

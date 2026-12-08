@@ -1,7 +1,8 @@
 /**
  * Catálogo de EJEMPLO para desarrollo (Fase 2): 12 productos sin fotos (la tienda muestra la
- * silueta CSS de su categoría). Cubre todos los casos de disponibilidad:
- * local + SM, solo SM (en MdP: 5 a 10 días), consumibles, agotado, bajo stock, solo local.
+ * silueta CSS de su categoría). Cubre los casos de disponibilidad (todo es dropship de SM):
+ * con stock en SM, sin stock en SM, bajo stock y consumibles. El stock propio (`local`) no se vende
+ * en la tienda: es para probar las ventas manuales del panel.
  *
  *   pnpm db:seed
  *

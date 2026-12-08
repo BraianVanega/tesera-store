@@ -1,7 +1,7 @@
 import "server-only";
 import type { Zone } from "../config";
 import { db } from "../db";
-import { detectZone, isMdp } from "../domain/zone";
+import { detectZone } from "../domain/zone";
 import { env } from "../env";
 import { createSmClient, type SmClient } from "./client";
 import { integrationLogger } from "./log";
@@ -42,12 +42,11 @@ export function smQuoter() {
 }
 
 /**
- * Zona por CP para la tienda. MdP no consulta a SM. Para el resto se cotiza con solo el CP:
- * si aparece `moova-flex` es AMBA (CABA y GBA). Si SM no está configurado o falla, se cae a la
+ * Zona por CP para la tienda: se cotiza con solo el CP; si aparece `moova-flex` es AMBA (CABA y
+ * GBA), si no Interior (Mar del Plata incluido). Si SM no está configurado o falla, se cae a la
  * detección por CP (CABA por rango, el resto Interior) para no trabar la compra.
  */
 export async function zoneForCp(cp: string): Promise<Zone> {
-  if (isMdp(cp)) return "MDP";
   const q = smQuoter();
   if (!q) return detectZone(cp);
   try {

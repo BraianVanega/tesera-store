@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   expensesForMonth,
+  manualSalesSummary,
   monthKey,
   monthLabel,
   monthRange,
@@ -69,5 +70,19 @@ describe("ventas · gastos del mes", () => {
       e("2026-10-10T15:00:00Z", true, "2026-12-15T15:00:00Z"), // baja en diciembre: cuenta
     ];
     expect(expensesForMonth(list, dec)).toEqual([list[0], list[2], list[5]]);
+  });
+});
+
+describe("ventas manuales (stock propio)", () => {
+  it("ingreso y ganancia; sin costo no suma ganancia", () => {
+    expect(
+      manualSalesSummary([
+        { quantity: 2, unitPrice: 10_000, unitCost: 6_000 },
+        { quantity: 1, unitPrice: 5_000, unitCost: null },
+      ]),
+    ).toEqual({ revenue: 25_000, profit: 8_000, unknown: 1 });
+  });
+  it("sin ventas → todo en cero", () => {
+    expect(manualSalesSummary([])).toEqual({ revenue: 0, profit: 0, unknown: 0 });
   });
 });

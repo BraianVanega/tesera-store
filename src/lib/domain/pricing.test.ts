@@ -7,7 +7,7 @@ import {
   restockUnitCosts,
   unitCostWithShipping,
 } from "./pricing";
-import { isCaba, isMdp } from "./zone";
+import { isCaba } from "./zone";
 
 describe("prorrateo del envío semanal (por valor)", () => {
   it("reparte proporcional al valor y suma exacto", () => {
@@ -59,8 +59,8 @@ describe("bordes", () => {
   it("margen de un pedido vacío no divide por cero", () => {
     expect(dropshipOrderMargin([]).marginPct).toBe(0);
   });
-  it("CP inválido no es MdP ni CABA", () => {
-    expect(isMdp("")).toBe(false);
+  it("CP inválido no es CABA", () => {
+    expect(isCaba("")).toBe(false);
     expect(isCaba("abc")).toBe(false);
   });
 });
