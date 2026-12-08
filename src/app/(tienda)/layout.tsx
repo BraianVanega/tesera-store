@@ -1,3 +1,4 @@
+import { SiteAnalytics } from "@/components/analytics";
 import { ExitNow } from "@/components/tienda/discrete";
 import { Footer } from "@/components/tienda/footer";
 import { AnnouncementBar, Header } from "@/components/tienda/header";
@@ -18,6 +19,7 @@ export default function TiendaLayout({ children }: LayoutProps<"/">) {
       </main>
       <Footer />
       <ExitNow />
+      <SiteAnalytics />
     </div>
   );
 }
