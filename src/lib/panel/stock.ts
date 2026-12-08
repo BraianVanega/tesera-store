@@ -1,5 +1,4 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { availableQuantity } from "../domain/inventory";
 import type { StockFilters, StockMove } from "./stock-forms";
 
 /**
@@ -15,8 +14,6 @@ export type StockRow = {
   /** Precio de lista: sugerencia para la venta manual. */
   price: number;
   quantity: number;
-  reserved: number;
-  available: number;
   /** Último costo de entrada (solo se muestra a OWNER). */
   lastCost: number | null;
 };
@@ -37,7 +34,6 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
       localStock: {
         select: {
           quantity: true,
-          reserved: true,
           movements: {
             where: { type: "IN", unitCost: { not: null } },
             orderBy: { createdAt: "desc" },
@@ -50,14 +46,12 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
   });
   return products
     .map((p) => {
-      const s = p.localStock ?? { quantity: 0, reserved: 0, movements: [] };
+      const s = p.localStock ?? { quantity: 0, movements: [] };
       return {
         id: p.id,
         name: p.name,
         price: p.price,
         quantity: s.quantity,
-        reserved: s.reserved,
-        available: availableQuantity(s),
         lastCost: s.movements[0]?.unitCost ?? null,
       };
     })
@@ -77,7 +71,7 @@ function moveDelta(move: StockMove, quantity: number): number {
 
 /**
  * Entrada (IN), conteo (ADJUST por la diferencia) o venta manual (SALE + `ManualSale`, con el
- * último costo de entrada). Nunca queda por debajo de lo reservado. Concurrencia: update
+ * último costo de entrada). Nunca queda en negativo. Concurrencia: update
  * condicional sobre la cantidad leída.
  */
 export async function recordStockMove(
@@ -96,19 +90,13 @@ export async function recordStockMove(
       where: { productId: move.productId },
       create: { productId: move.productId },
       update: {},
-      select: { quantity: true, reserved: true },
+      select: { quantity: true },
     });
     const delta = moveDelta(move, current.quantity);
     const next = current.quantity + delta;
     if (delta === 0) return { ok: true, quantity: next } as const;
-    if (move.kind === "sale" && next < 0) {
+    if (next < 0) {
       return { ok: false, error: `Hay ${current.quantity} en mano: no alcanza.` } as const;
-    }
-    if (next < current.reserved) {
-      return {
-        ok: false,
-        error: `Hay ${current.reserved} reservadas por pedidos sin pagar: no puede quedar menos.`,
-      } as const;
     }
     const updated = await tx.localStock.updateMany({
       where: { productId: move.productId, quantity: current.quantity },

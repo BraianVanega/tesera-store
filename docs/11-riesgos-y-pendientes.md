@@ -17,7 +17,7 @@
 - [ ] **Retención** y protección de los datos del comprador en SM (solo se confirmó que los envíos son neutros).
 - [ ] Política de cambios y fallas; compra mínima para pedidos de stock; si dan remito/tarjeta con nuestra marca.
 - [x] ~~Envío al interior~~: sale por **Mercado Envíos** (confirmado por la vendedora el 24/11). La API de cotización lista `CORREO` y `MOOVA`: al integrar, mostrar el `carrierNombre` y el plazo que devuelva la cotización y verificar con un pedido de prueba qué transportista aparece realmente.
-- [ ] Mínimo de compra y condiciones para el **pedido semanal de stock** (modo `STOCK`).
+- [ ] Mínimo de compra y condiciones para las **compras de stock propio** (modo `STOCK`).
 
 ## Pendientes de Brai
 
@@ -59,13 +59,12 @@
 - [ ] **El e2e no tiene que correr contra Supabase**: `.env.local` apunta a la base del preview y el e2e crea pedidos y espera los productos de ejemplo. Correrlo con una base local: `DATABASE_URL=postgresql://tesera@127.0.0.1:54329/tesera DIRECT_URL=<igual> pnpm test:e2e`.
 - [ ] e2e intermitente (ya existía): "GBA: opciones reales de SM…" a veces falla en móvil porque Next 16 deja la página anterior montada y oculta (dos textos iguales). Pasa al reintentar.
 - [x] ~~Retiro, envío en el día y cadete en MdP~~: eliminados el 08/12 (todo por dropship). Borrar `PICKUP_*` de Vercel si estaban cargadas.
-- [ ] **PR de limpieza (dropship en todo el país):** sacar el manejo de LOCAL/ENCARGO que quedó sin uso (`mark-paid`, `cancel`, `fulfill`, "Para entregar" en Hoy, encargos, `Order.deliverTogether`/`localDeliveredAt`, `MDP` del enum `Zone`) con su migración.
+- [x] ~~PR de limpieza (dropship en todo el país)~~ (08/12): sin LOCAL/ENCARGO, encargos, reservas ni `MDP`. Migración `20261208150000_dropship_only`: los pedidos viejos con `MDP` pasan a `INTERIOR` y sus ítems a `DROPSHIP`.
 - [ ] **Forma de cobro de las ventas manuales** (Brai, 08/12: "después vemos el método"). Hoy se carga precio y nota.
 - [ ] **Emails:** crear la cuenta de Resend, verificar el dominio y cargar `RESEND_API_KEY` y `EMAIL_FROM` (ej. `Tésera <pedidos@tudominio.com.ar>`). Sin eso, no sale ningún email (el resto funciona igual).
 - [ ] **Liquidación:** confirmar si el abono de SM ($ 50.000) se descuenta antes del % de Eric (hoy sí, supuesto del kit) y si hay otros costos fijos (`config.fixedMonthlyCosts`).
 - [x] ~~Catálogo para amigos `/amigos`~~: eliminado el 08/12; queda el catálogo aparte en tesera-catalogo.vercel.app.
 - [ ] **Cuando Eric se sume** (Brai, 08/12: más adelante): fijar su % en `config.operatorProfitSharePct` (hoy 0) y darlo de alta en el panel: `pnpm panel:user add <email> --role OPERATOR` (ya es usuario de prueba en Google). Ve Hoy y Pedidos, no costos ni catálogo.
-- [ ] Ganancia del pedido en el panel: lo de stock propio usa el costo de la **última compra** cargada (los ítems LOCAL no guardan costo). Para la liquidación (Fase 7) conviene guardar el costo al vender.
 - [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
 
 ## Riesgos

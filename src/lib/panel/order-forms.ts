@@ -28,7 +28,7 @@ export const orderFiltersSchema = z.object({
     .catch(""),
   estado: z.enum(["", ...(Object.keys(STATUS_GROUPS) as StatusGroup[])]).catch(""),
   pago: z.enum(["", "MP", "TRANSFER"]).catch(""),
-  zona: z.enum(["", "MDP", "AMBA", "INTERIOR"]).catch(""),
+  zona: z.enum(["", "AMBA", "INTERIOR"]).catch(""),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
 });
 export type OrderFilters = z.infer<typeof orderFiltersSchema>;
@@ -59,8 +59,6 @@ export function orderFiltersQuery(f: OrderFilters, change: Partial<OrderFilters>
 export const ORDER_INTENTS = [
   "markPaid",
   "cancel",
-  "deliverLocal",
-  "deliverEncargos",
   "deliverSupplier",
   "retryDispatch",
   "resolve",
@@ -129,7 +127,7 @@ export type ProfitInput = {
   paymentMethod: "MP" | "TRANSFER";
   total: number;
   shippingCost: number;
-  items: { quantity: number; unitCost: number | null; source: "LOCAL" | "ENCARGO" | "DROPSHIP" }[];
+  items: { quantity: number; unitCost: number | null }[];
 };
 
 /**
@@ -146,19 +144,14 @@ export function orderProfit(
     goods += i.quantity * i.unitCost;
   }
   const mp = o.paymentMethod === "MP" ? Math.round((o.total * fees.mpFeePct) / 100) : 0;
-  const sm = o.items.some((i) => i.source === "DROPSHIP") ? fees.smDropshipFee : 0;
+  const sm = o.items.length ? fees.smDropshipFee : 0; // todo sale por dropship de SM
   return o.total - mp - goods - o.shippingCost - sm;
 }
 
 // ── Textos del panel ──────────────────────────────────────────────────
 
-export const ZONE_LABEL = { MDP: "Mar del Plata", AMBA: "AMBA", INTERIOR: "Interior" } as const;
+export const ZONE_LABEL = { AMBA: "AMBA", INTERIOR: "Interior" } as const;
 export const PAYMENT_LABEL = { MP: "Mercado Pago", TRANSFER: "Transferencia" } as const;
-export const SOURCE_LABEL = {
-  LOCAL: "de tu stock",
-  ENCARGO: "a pedir a SM",
-  DROPSHIP: "lo manda SM",
-} as const;
 
 /** "02/12 14:05" en hora de Argentina (UTC−3 fijo, sin horario de verano; no depende de ICU). */
 export function shortDate(d: Date): string {

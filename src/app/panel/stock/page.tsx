@@ -88,11 +88,10 @@ async function Stock({ searchParams }: PageProps<"/panel/stock">) {
             <li key={r.id} className="p-card" style={{ gap: 8 }}>
               <div className="m-row">
                 <strong>{r.name}</strong>
-                <strong aria-label={`${r.available} disponibles`}>{r.available}</strong>
+                <strong aria-label={`${r.quantity} en mano`}>{r.quantity}</strong>
               </div>
               <p className="p-hint">
                 {r.quantity} en mano
-                {r.reserved ? ` · ${r.reserved} reservadas por pedidos sin pagar` : ""}
                 {owner && r.lastCost !== null ? ` · último costo ${formatMoney(r.lastCost)}` : ""}
               </p>
               <details>

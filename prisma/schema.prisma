@@ -30,14 +30,6 @@ enum MovementType {
   RETURN
 }
 
-enum EncargoStatus {
-  PENDIENTE
-  PEDIDO_A_PROVEEDOR
-  RECIBIDO
-  ENTREGADO
-  CANCELADO
-}
-
 enum RestockStatus {
   BORRADOR
   ENVIADO
@@ -64,15 +56,13 @@ enum OrderStatus {
   CANCELLED
 }
 
+// Mar del Plata es INTERIOR desde el 08/12: todo sale por dropship de SM.
 enum Zone {
-  MDP
   AMBA
   INTERIOR
 }
 
 enum FulfillmentSource {
-  LOCAL
-  ENCARGO
   DROPSHIP
 }
 
@@ -99,7 +89,6 @@ model Product {
   images       ProductImage[]
   offers       SupplierOffer[]
   localStock   LocalStock?
-  encargos     Encargo[]
   orderItems   OrderItem[]
   manualSales  ManualSale[]
   createdAt    DateTime @default(now())
@@ -147,13 +136,12 @@ model SupplierOffer {
   @@index([productId])
 }
 
-// ── Stock local ───────────────────────────────────────────────────────
+// ── Stock propio (no se vende en la tienda: ventas manuales) ───────────
 
 model LocalStock {
   productId String          @id
   product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   quantity  Int             @default(0)          // recalculado desde movimientos
-  reserved  Int             @default(0)          // reservas de pedidos PENDING_PAYMENT
   movements StockMovement[]
 }
 
@@ -190,23 +178,9 @@ model ManualSale {
   @@index([soldAt])
 }
 
-// ── Encargos y pedido semanal ─────────────────────────────────────────
+// ── Compras de stock propio a SM ──────────────────────────────────────
 
-model Encargo {
-  id          String        @id @default(cuid())
-  orderId     String
-  order       Order         @relation(fields: [orderId], references: [id])
-  productId   String
-  product     Product       @relation(fields: [productId], references: [id])
-  quantity    Int
-  status      EncargoStatus @default(PENDIENTE)
-  restockId   String?
-  restock     RestockOrder? @relation(fields: [restockId], references: [id])
-  createdAt   DateTime      @default(now())
-  deliveredAt DateTime?
-}
-
-model RestockOrder {                              // pedido semanal a SM / Buttman
+model RestockOrder {                              // compra de stock propio (Nota de Pedido de SM)
   id           String        @id @default(cuid())
   supplier     Supplier
   supplierRef  String?                            // SM: número de Nota de Pedido (NP); evita cargar dos veces
@@ -220,7 +194,6 @@ model RestockOrder {                              // pedido semanal a SM / Buttm
   cutoffAt     DateTime?                          // cierre (ej. jueves)
   receivedAt   DateTime?
   lines        RestockLine[]
-  encargos     Encargo[]
 
   @@unique([supplier, supplierRef])
 }
@@ -255,7 +228,7 @@ model Order {
   subtotal        Int                              // a precio de lista
   discount        Int           @default(0)        // 10% si TRANSFER
   shippingCharged Int           @default(0)        // lo que paga el cliente
-  shippingCost    Int           @default(0)        // lo que nos cobra SM / cadete
+  shippingCost    Int           @default(0)        // lo que nos cobra SM por el envío
   total           Int
 
   // Pago
@@ -275,8 +248,7 @@ model Order {
   postalCode      String
   provinceId      Int?
   province        String?
-  deliveryNotes   String?                          // "Indicaciones para el cadete" (timbre, horario)
-  deliverTogether Boolean       @default(false)    // carrito mixto MdP: "prefiero todo junto"
+  deliveryNotes   String?                          // indicaciones para la entrega (timbre, horario)
   anonymizedAt    DateTime?
 
   // Dropship / SM
@@ -288,14 +260,12 @@ model Order {
   supplierWarnings Json?
   trackingCode    String?
   dispatchedAt    DateTime?
-  localDeliveredAt DateTime?                       // lo de stock propio ya entregado (pedido mixto: lo de SM llega después)
 
   needsAttention  Boolean       @default(false)
   attentionNote   String?
   trackingToken   String        @unique            // para /pedido/[code]?t=
 
   items           OrderItem[]
-  encargos        Encargo[]
   paymentEvents   PaymentEvent[]
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt

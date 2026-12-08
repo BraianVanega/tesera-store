@@ -3,11 +3,10 @@ import { Suspense } from "react";
 import { OrderButton } from "@/components/panel/order-button";
 import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { db } from "@/lib/db";
-import { timeLeft, whatsappToCustomer } from "@/lib/panel/order-forms";
+import { timeLeft } from "@/lib/panel/order-forms";
 import { loadToday } from "@/lib/panel/orders";
 import { requirePanelPage } from "@/lib/panel/session";
-import { shippingLabel } from "@/lib/shop/checkout";
-import { formatMoney, pluralize } from "@/lib/shop/format";
+import { formatMoney } from "@/lib/shop/format";
 
 /** Bandeja de entrada del panel (docs/08): lo que hay que hacer hoy. */
 export default function TodayPage(props: PageProps<"/panel/hoy">) {
@@ -27,9 +26,9 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
   const user = await requirePanelPage("OPERATOR");
   const sp = await searchParams;
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 300) : null;
-  const { transfers, toDeliver, attention, encargosPending } = await loadToday(db());
+  const { transfers, attention } = await loadToday(db());
   const now = new Date();
-  const empty = !transfers.length && !toDeliver.length && !attention.length;
+  const empty = !transfers.length && !attention.length;
 
   return (
     <>
@@ -83,61 +82,6 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
           </section>
         ) : null}
 
-        {toDeliver.length ? (
-          <section aria-labelledby="h-deliver" className="flex flex-col gap-3">
-            <h2 id="h-deliver" className="p-section">
-              Para entregar en Mar del Plata <span className="p-count">{toDeliver.length}</span>
-            </h2>
-            {toDeliver.map((o) => {
-              const wa = whatsappToCustomer(o.customerPhone, o.code);
-              const address = [
-                [o.street, o.streetNumber].filter(Boolean).join(" "),
-                o.floor,
-                o.locality,
-              ]
-                .filter(Boolean)
-                .join(", ");
-              return (
-                <article key={o.id} className="p-card">
-                  <div className="m-row">
-                    <Link className="m-row-k" href={`/panel/pedidos/${o.code}`}>
-                      {o.code}
-                    </Link>
-                    <span>{o.customerName}</span>
-                  </div>
-                  <p className="p-hint">
-                    {o.shippingCode ? shippingLabel(o.shippingCode) : "Entrega"}
-                  </p>
-                  <ul className="flex flex-col gap-1">
-                    {o.items.map((i, n) => (
-                      <li key={n}>
-                        {i.quantity} × {i.product.name}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="p-hint">
-                    {address}
-                    {o.deliveryNotes ? ` · ${o.deliveryNotes}` : ""}
-                    {o.deliverTogether ? " · quiere todo junto" : ""}
-                  </p>
-                  <div className="p-actions">
-                    {wa ? (
-                      <a className="p-btn-sec" href={wa} target="_blank" rel="noreferrer">
-                        WhatsApp
-                      </a>
-                    ) : o.customerPhone ? (
-                      <a className="p-btn-sec" href={`tel:${o.customerPhone}`}>
-                        Llamar
-                      </a>
-                    ) : null}
-                    <OrderButton code={o.code} intent="deliverLocal" back={BACK} primary />
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        ) : null}
-
         {attention.length ? (
           <section aria-labelledby="h-attention" className="flex flex-col gap-3">
             <h2 id="h-attention" className="p-section">
@@ -155,13 +99,6 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
               </article>
             ))}
           </section>
-        ) : null}
-
-        {encargosPending ? (
-          <p className="p-hint">
-            {pluralize(encargosPending, "producto vendido", "productos vendidos")} sin stock propio:
-            hay que pedirlos a SM.
-          </p>
         ) : null}
       </main>
       <PanelTabs current="hoy" owner={user.role === "OWNER"} />

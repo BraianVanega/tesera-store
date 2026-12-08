@@ -4,7 +4,7 @@
 
 Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de edad, notificaciones externas (WhatsApp/push/email a Eric), redes sociales, canal Mercado Libre/Tiendanube, cripto (solo queda la interfaz).
 
-**08/12 · Cambio antes del lanzamiento (Brai):** todo por dropship en todo el país (Mar del Plata = Interior), banner "Envíos en 24 h en CABA", ventas manuales del stock propio en el panel y operador fuera de la liquidación por ahora. Las notas de fases anteriores sobre MdP (cadete, tandas, retiro, encargos, `/amigos`) quedan como historia. Falta el PR de limpieza del manejo de LOCAL/ENCARGO (ver `11`).
+**08/12 · Cambio antes del lanzamiento (Brai):** todo por dropship en todo el país (Mar del Plata = Interior), banner "Envíos en 24 h en CABA", ventas manuales del stock propio en el panel y operador fuera de la liquidación por ahora. Las notas de fases anteriores sobre MdP (cadete, tandas, retiro, encargos, `/amigos`) quedan como historia. El manejo de LOCAL/ENCARGO se sacó en el PR de limpieza (08/12).
 
 ---
 
@@ -112,8 +112,8 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 
 ## Fase 7 · Panel de Eric
 - [x] **Hoy** (transferencias a verificar, entregas en MdP, pedidos con atención) y **Pedidos** (lista con filtros y detalle con acciones), para OWNER y OPERATOR, con `AuditLog` (02/12).
-- [x] Stock local (02/12).
-- [ ] Pedido semanal.
+- [x] Stock propio (02/12), con ventas manuales (08/12).
+- [x] ~~Pedido semanal~~: ya no aplica (08/12, todo por dropship; sin encargos).
 - [x] Vista **Ventas** (solo `OWNER`, 02/12): facturación, ganancia y pedidos del mes.
 - [x] Liquidación del operador con % configurable (hoy 40 %; acuerdo transitorio), calculada en Ventas (02/12). Falta el cierre mensual que guarde el % vigente.
 - **Aceptación:** Eric completa un día de operación de ejemplo solo con el panel en su teléfono. 🛑

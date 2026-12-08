@@ -34,7 +34,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "AuditLog", "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "User", "Expense" CASCADE',
+      'TRUNCATE "AuditLog", "PaymentEvent", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "User", "Expense" CASCADE',
     );
     userId = (await db.user.create({ data: { email: "eric@example.com", role: "OPERATOR" } })).id;
   });
@@ -128,11 +128,10 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
 
     today = await loadToday(db);
     expect(today.transfers).toHaveLength(0);
-    expect(today.toDeliver).toHaveLength(0); // no hay entregas propias
 
     // Detalle: ganancia con el costo de SM al momento.
     const d = (await getOrderDetail(db, o.code))!;
-    expect(d.costedItems[0].unitCost).toBe(2_588);
+    expect(d.order.items[0].unitCost).toBe(2_588);
     expect(d.verifiedByEmail).toBe("eric@example.com");
     // El stock propio no se toca.
     expect(
@@ -194,8 +193,8 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
       "resolve",
       "cancel",
     ]);
-    expect(await deliverSupplier(db, order.id, userId)).toEqual({ ok: true, delivered: true });
-    expect(await resolveAttention(db, order.id, userId)).toEqual({ ok: true, delivered: false });
+    expect(await deliverSupplier(db, order.id, userId)).toEqual({ ok: true });
+    expect(await resolveAttention(db, order.id, userId)).toEqual({ ok: true });
     expect(await resolveAttention(db, order.id, userId)).toMatchObject({ ok: false });
     expect((await loadToday(db)).attention).toHaveLength(0);
   });
@@ -253,10 +252,10 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
     expect(s.rows.map((r) => r.code).sort()).toEqual([paid.code, noCost.code].sort());
     expect(s.rows.map((r) => r.code)).not.toContain(pending.code);
     const detail = (await getOrderDetail(db, paid.code))!;
-    const expected = orderProfit(
-      { ...detail.order, items: detail.costedItems },
-      { mpFeePct: config.listPrice.mpFeePct, smDropshipFee: config.smDropshipFeePerOrder },
-    )!;
+    const expected = orderProfit(detail.order, {
+      mpFeePct: config.listPrice.mpFeePct,
+      smDropshipFee: config.smDropshipFeePerOrder,
+    })!;
     expect(s.rows.find((r) => r.code === paid.code)!.profit).toBe(expected);
     expect(s.rows.find((r) => r.code === noCost.code)!.profit).toBeNull();
     expect(s).toMatchObject({
