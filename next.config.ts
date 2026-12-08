@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   partialPrefetching: true,
+  // Los artículos del blog se leen del disco en el servidor (src/lib/blog/posts.ts).
+  outputFileTracingIncludes: { "/**": ["./content/blog/**/*.mdx"] },
   // Fotos de producto: solo desde nuestro storage (Vercel Blob), nunca hotlink al proveedor.
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],

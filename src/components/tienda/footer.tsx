@@ -25,6 +25,7 @@ export function Footer() {
             <span className="mb-1 text-text-2">ayuda</span>
             <FooterLink href="/carrito">Tu pedido</FooterLink>
             <FooterLink href="/#discrecion">Cómo te cuidamos</FooterLink>
+            <FooterLink href="/blog">Guías</FooterLink>
             {/* TODO(fase-8): seguimiento, preguntas frecuentes, contacto, envíos, términos y privacidad. */}
           </div>
           <div className="hidden flex-col gap-1 lg:flex">
