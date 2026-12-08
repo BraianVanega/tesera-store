@@ -65,7 +65,9 @@
 - [ ] **Liquidación:** confirmar si el abono de SM ($ 50.000) se descuenta antes del % de Eric (hoy sí, supuesto del kit) y si hay otros costos fijos (`config.fixedMonthlyCosts`).
 - [x] ~~Catálogo para amigos `/amigos`~~: eliminado el 08/12; queda el catálogo aparte en tesera-catalogo.vercel.app.
 - [ ] **Cuando Eric se sume** (Brai, 08/12: más adelante): fijar su % en `config.operatorProfitSharePct` (hoy 0) y darlo de alta en el panel: `pnpm panel:user add <email> --role OPERATOR` (ya es usuario de prueba en Google). Ve Hoy y Pedidos, no costos ni catálogo.
-- [ ] Diseño del blog (próximo paso de diseño) y decisión de bloquear o no bots de IA de entrenamiento.
+- [ ] Diseño del blog (próximo paso de diseño). Bots de IA: se bloquean solo los de entrenamiento (GPTBot, ClaudeBot, CCBot, Bytespider, meta-externalagent, Applebot-Extended); los que buscan y citan quedan permitidos (`src/lib/seo/robots.ts`, 08/12).
+- [ ] Quién firma las guías (hoy "Equipo Tésera") y si un/a profesional revisa los artículos de salud (`AUTHORS` en `src/lib/blog/schema.ts`).
+- [ ] Activar **Web Analytics** y **Speed Insights** en el dashboard de Vercel (el código ya los carga).
 
 ## Riesgos
 
@@ -91,7 +93,7 @@
 - [ ] Emails neutros revisados en Gmail/Outlook (asunto, remitente, vista previa).
 - [ ] Todas las páginas sensibles con `noindex` y sin trackers de terceros.
 - [ ] Textos legales publicados y botón de arrepentimiento probado.
-- [ ] Sitemap, robots, `llms.txt`, Search Console configurados.
+- [ ] Search Console (propiedad de dominio, por DNS) y Bing Webmaster, con el sitemap enviado. Sitemap, robots y `llms.txt` ya están (08/12).
 - [ ] Backups de la base y plan de recuperación.
 - [ ] Alertas activas (sync SM, webhook MP, transferencias por vencer).
 - [ ] Eric capacitado en el panel con un día de simulación.

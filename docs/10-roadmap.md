@@ -130,8 +130,10 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - **Aceptación:** checklist de discreción en verde para todas las pantallas y mails. 🛑
 
 ## Fase 9 · Blog SEO/GEO
-- [ ] Estructura MDX, componentes, JSON-LD, sitemap, robots, `llms.txt`.
-- [ ] Esqueleto de clústeres y 1 artículo modelo; test de frontmatter.
+- [x] Estructura MDX, componentes, JSON-LD, sitemap, robots, `llms.txt` (08/12).
+- [x] Esqueleto de clústeres y 1 artículo modelo (lubricantes); test de frontmatter (08/12).
+- [x] Métricas: Vercel Web Analytics y Speed Insights, sin cookies, fuera de las páginas sensibles (08/12).
+- [ ] Redactar el resto de la primera tanda de guías (revisión de Brai).
 - [ ] Aplicar el diseño del blog cuando exista.
 - **Aceptación:** validación de datos estructurados sin errores; sitemap correcto; artículo modelo con respuesta inicial + FAQ. 🛑
 

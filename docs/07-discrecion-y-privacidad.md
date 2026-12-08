@@ -17,7 +17,7 @@ La discreción **es** el producto. Cada feature nueva pasa por el checklist del 
 | **Emails** | Asuntos y remitente neutros ("Tu pedido TS-XXXX", "Novedades de tu compra"). Cuerpo con mínimo detalle; el detalle se ve en `/pedido/[code]?t=token`. |
 | **Sitio** | Modo discreto: tema neutro oscuro, fuente de sistema, fotos desenfocadas, `document.title = "Mi pedido"`, botón fijo "Salir ya". Cookie propia `tsr_discreto`. |
 | **Páginas sensibles** | `/checkout`, `/pedido/*`, `/panel/*`: `noindex, nofollow`; `Cache-Control: private`; sin analytics de terceros. |
-| **Tracking** | Sin pixel de Meta/Google/TikTok en checkout, carrito ni pedido. En el resto, analytics propio o sin cookies (p. ej. Plausible) sin PII ni nombres de producto. |
+| **Tracking** | Sin pixel de Meta/Google/TikTok en ningún lado. Métricas con **Vercel Web Analytics y Speed Insights** (08/12): sin cookies ni PII, y Vercel ya es quien sirve el sitio, así que no se suma un tercero. Carrito, checkout, pedido, panel y pre-lanzamiento **no se miden**, y la URL viaja sin query ni hash (`src/lib/analytics.ts`). Las ventas se miden en el panel, no en analytics. |
 | **Logs** | Sin dirección, teléfono, email completo ni carrito. Usar `orderCode` y IDs. |
 | **Datos en SM** | Mandar solo lo necesario para entregar (nombre, dirección, teléfono del envío). Sin email. |
 | **Seguimiento** | Acceso por código + token firmado en el link; sin cuenta. Rate limit y token no adivinable. |
