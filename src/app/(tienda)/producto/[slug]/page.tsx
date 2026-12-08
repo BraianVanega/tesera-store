@@ -5,10 +5,13 @@ import { Suspense } from "react";
 import { AddToCart } from "@/components/tienda/add-to-cart";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
+import { JsonLd } from "@/components/seo/json-ld";
 import { TruckIcon } from "@/components/ui/icons";
 import { categoryBySlug } from "@/lib/catalog/categories";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import { availability } from "@/lib/domain/availability";
+import { env } from "@/lib/env";
+import { breadcrumbLd, productLd } from "@/lib/seo/jsonld";
 import { getCatalog, getCatalogProduct, readZone } from "@/lib/shop/data";
 import { formatMoney } from "@/lib/shop/format";
 import { deliveryNote, priceView, productBadge } from "@/lib/shop/view";
@@ -45,9 +48,25 @@ async function Product({ params }: Pick<Props, "params">) {
   if (!p) notFound();
   const cat = categoryBySlug(p.category);
   const thumbs = p.images.length > 1 ? p.images.slice(0, 4) : [];
+  const site = env().SITE_URL;
 
   return (
     <>
+      <JsonLd
+        data={[
+          // Disponibilidad igual en todas las zonas: todo sale por dropship de SM.
+          productLd(
+            site,
+            { ...p, image: p.images[0]?.url },
+            availability(p.availabilityInput, "INTERIOR").available,
+          ),
+          breadcrumbLd(site, [
+            { name: "Inicio", path: "/" },
+            ...(cat ? [{ name: cat.name, path: `/sex-shop/${cat.slug}` }] : []),
+            { name: p.name, path: `/producto/${p.slug}` },
+          ]),
+        ]}
+      />
       <section className="mx-auto grid w-full max-w-[1280px] gap-6 px-5 pt-4 pb-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-16 lg:px-14 lg:pt-8 lg:pb-16">
         <nav aria-label="Ruta" className="text-[13px] text-text-2 lg:hidden">
           <Link href={cat ? `/sex-shop/${cat.slug}` : "/sex-shop"} className="t-link">

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Hero } from "@/components/tienda/hero";
 import { ProductCard, ProductGridSkeleton } from "@/components/tienda/product";
 import { Ticker } from "@/components/tienda/ticker";
 import { ZoneForm } from "@/components/tienda/zone";
 import { PinIcon } from "@/components/ui/icons";
 import { CATEGORIES, isCategory } from "@/lib/catalog/categories";
+import { env } from "@/lib/env";
+import { organizationLd, websiteLd } from "@/lib/seo/jsonld";
 import { getCatalog, readZone } from "@/lib/shop/data";
 import { zoneLabel } from "@/lib/shop/session";
 import { productBadge, shippingCopy } from "@/lib/shop/view";
@@ -41,6 +44,7 @@ const wrap = "mx-auto w-full max-w-[1280px] px-5 lg:px-14";
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <>
+      <JsonLd data={[organizationLd(env().SITE_URL), websiteLd(env().SITE_URL)]} />
       <Hero />
       <Ticker />
       <Suspense fallback={<div className="h-[76px]" />}>

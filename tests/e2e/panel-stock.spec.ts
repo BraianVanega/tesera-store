@@ -9,6 +9,9 @@ import { E2E_AUTH } from "./fakes";
 const COOKIE = "authjs.session-token";
 const OPERATOR = "eric-stock-e2e@tesera.test";
 
+// Las dos pruebas tocan el stock del mismo producto: una después de la otra.
+test.describe.configure({ mode: "serial" });
+
 let db: PrismaClient;
 test.beforeAll(async () => {
   db = createPrisma(process.env.DATABASE_URL!);

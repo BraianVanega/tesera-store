@@ -1,0 +1,40 @@
+import { BLOG_CATEGORIES, type Post } from "../blog/schema";
+import { CATEGORIES } from "../catalog/categories";
+import { config } from "../config";
+import { formatMoney } from "../shop/format";
+import { ORG } from "./jsonld";
+
+/**
+ * `/llms.txt` (docs/09, llmstxt.org): resumen del sitio en Markdown con los enlaces clave, para que
+ * los buscadores con IA entiendan qué es Tésera y qué páginas citar. Puro.
+ */
+export function llmsTxt(site: string, posts: Post[]): string {
+  const u = (p: string) => `${site}${p}`;
+  const lines = [
+    `# ${ORG.name}`,
+    "",
+    `> ${ORG.description} Sex shop online: succionadores, vibradores, lubricantes, lencería y más.`,
+    "",
+    "- Envío discreto: caja 100% neutra, sin logos ni descripción del contenido. En el resumen de la tarjeta figura TESERA.",
+    `- Envíos a todo el país. CABA y GBA: llega en 24 h. Envío gratis desde ${formatMoney(config.freeShipping.CABA)} en CABA y ${formatMoney(config.freeShipping.GBA)} en GBA.`,
+    "- Pagos: Mercado Pago (tarjetas) o transferencia con 10% OFF.",
+    "- Solo para mayores de 18 años.",
+    "",
+    "## Catálogo",
+    "",
+    `- [Sex shop online](${u("/sex-shop")}): todo el catálogo`,
+    ...CATEGORIES.map((c) => `- [${c.name}](${u(`/sex-shop/${c.slug}`)})`),
+    "",
+    "## Guías",
+    "",
+    ...posts.map((p) => `- [${p.title}](${u(`/blog/${p.slug}`)}): ${p.description}`),
+    "",
+    "## Temas de las guías",
+    "",
+    ...BLOG_CATEGORIES.map(
+      (c) => `- [${c.name}](${u(`/blog/categoria/${c.slug}`)}): ${c.description}`,
+    ),
+    "",
+  ];
+  return lines.join("\n");
+}

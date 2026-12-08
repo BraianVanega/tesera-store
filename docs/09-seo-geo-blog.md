@@ -60,6 +60,10 @@ Cada artículo: respuesta inicial, índice, cuerpo, FAQ (3–5 preguntas), produ
 
 ## Implementación
 
+**Estado (08/12):** hecho. Artículos en `content/blog/*.mdx` (el nombre del archivo es el slug), validados por `src/lib/blog/schema.ts`: `title` (≤ 70), `description` (≤ 155), `category`, `author`, `publishedAt`, `updatedAt`, `answer` (40–60 palabras, se muestra primero como "en corto"), `faq` (3–5), `related` (2–4 slugs de producto) y `draft`. Rutas: `/blog`, `/blog/[slug]`, `/blog/categoria/[cat]`. JSON-LD (`src/lib/seo/jsonld.ts`): Organization y WebSite en la home, Product + Breadcrumb en la ficha, BlogPosting + FAQPage + Breadcrumb en cada guía. `sitemap.xml` (productos publicados, categorías y guías), `robots.txt` y `llms.txt` salen de `src/lib/seo/`. Para sumar una guía: copiar el `.mdx` modelo, cambiar el frontmatter y el cuerpo; `tests/unit/blog-content.test.ts` falla si algo no cumple.
+
+Plan original:
+
 - Contenido en **MDX** dentro del repo (`content/blog/*.mdx`) con frontmatter validado por Zod: `title, description, slug, category, author, publishedAt, updatedAt, faq[], related[] (slugs de producto)`.
 - Componentes MDX: `<Respuesta>`, `<Tabla>`, `<FAQ>`, `<ProductoRelacionado>` (consulta disponibilidad por zona si el CP está cargado).
 - `generateMetadata`, JSON-LD y sitemap salen del frontmatter. Un test verifica que ningún artículo carezca de `description`, `updatedAt` ni FAQ válido.

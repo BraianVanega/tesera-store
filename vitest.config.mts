@@ -32,6 +32,10 @@ export default defineConfig({
         "src/lib/panel/sales-math.ts",
         "src/lib/panel/costs-forms.ts",
         "src/lib/prelaunch.ts",
+        "src/lib/analytics.ts",
+        "src/lib/blog/parse.ts",
+        "src/lib/blog/schema.ts",
+        "src/lib/seo/**",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
       exclude: [
