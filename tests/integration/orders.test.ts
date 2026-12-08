@@ -36,7 +36,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "IntegrationLog" CASCADE',
+      'TRUNCATE "PaymentEvent", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "IntegrationLog" CASCADE',
     );
   });
 
@@ -128,9 +128,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(
       await db.localStock.findUniqueOrThrow({
         where: { productId: gel.id },
-        select: { quantity: true, reserved: true },
+        select: { quantity: true },
       }),
-    ).toEqual({ quantity: 2, reserved: 0 });
+    ).toEqual({ quantity: 2 });
   });
 
   it("Mar del Plata es Interior: paga lo cotizado por Correo, sin envío gratis", async () => {
@@ -226,7 +226,6 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     });
     expect(dispatch).toHaveBeenCalledExactlyOnceWith(o.id);
     expect(await db.stockMovement.count()).toBe(0); // el stock propio no se toca
-    expect(await db.encargo.count()).toBe(0);
     expect(await db.paymentEvent.count()).toBe(2);
   });
 

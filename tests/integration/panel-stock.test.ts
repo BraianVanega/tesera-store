@@ -31,7 +31,7 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
         price: 11_900,
         category: "lubricantes",
         published: true,
-        localStock: { create: { quantity: 3, reserved: 2 } },
+        localStock: { create: { quantity: 3 } },
       },
     });
     const vib = await db.product.create({
@@ -56,8 +56,6 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
         name: "Vibrador",
         price: 42_500,
         quantity: 4,
-        reserved: 0,
-        available: 4,
         lastCost: 18_000,
       },
     ]);
@@ -71,17 +69,8 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
     expect(m).toMatchObject({ type: "IN", quantity: 4, unitCost: 18_000, createdBy: user.id });
   });
 
-  it("conteo: ajusta por la diferencia, no baja de lo reservado y sin cambios no registra", async () => {
+  it("conteo: ajusta por la diferencia y sin cambios no registra", async () => {
     const { user, gel } = await seed();
-    const low = await recordStockMove(
-      db,
-      { kind: "count", productId: gel.id, count: 1, note: "conteo" },
-      user.id,
-    );
-    expect(low).toEqual({
-      ok: false,
-      error: "Hay 2 reservadas por pedidos sin pagar: no puede quedar menos.",
-    });
     expect(
       await recordStockMove(
         db,
@@ -100,7 +89,7 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
     const m = await db.stockMovement.findFirstOrThrow({ where: { productId: gel.id } });
     expect(m).toMatchObject({ type: "ADJUST", quantity: -1, note: "se rompió", unitCost: null });
     const [row] = await listStock(db, { q: "", ver: "con" });
-    expect(row).toMatchObject({ quantity: 2, reserved: 2, available: 0, lastCost: null });
+    expect(row).toMatchObject({ quantity: 2, lastCost: null });
     expect(await db.auditLog.count({ where: { action: "stock.adjust" } })).toBe(1);
   });
 

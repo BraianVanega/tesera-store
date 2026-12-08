@@ -1,16 +1,10 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { sendOrderEmail } from "@/lib/email/send";
 import { db } from "@/lib/db";
-import {
-  deliverEncargos,
-  deliverLocal,
-  deliverSupplier,
-  resolveAttention,
-} from "@/lib/orders/fulfill";
+import { deliverSupplier, resolveAttention } from "@/lib/orders/fulfill";
 import { smClient } from "@/lib/sm/server";
 import { dispatchOrder } from "@/lib/sm/dispatch";
 import { readOrderAction } from "@/lib/panel/order-forms";
@@ -40,10 +34,8 @@ export async function orderAction(form: FormData): Promise<void> {
         if (id) await sendOrderEmail(database, id, "paid");
       });
     }
-    updateTag("catalog"); // vendió stock propio: cambia la disponibilidad
   } else if (intent === "cancel") {
     message = (await cancelFromPanel(database, code, user.id)).message;
-    updateTag("catalog"); // liberó o devolvió stock
   } else {
     const id = await orderIdByCode(database, code);
     if (!id) message = "No existe ese pedido.";
@@ -63,19 +55,12 @@ export async function orderAction(form: FormData): Promise<void> {
         }
       }
     } else {
-      const fn = {
-        deliverLocal,
-        deliverEncargos,
-        deliverSupplier,
-        resolve: resolveAttention,
-      }[intent];
+      const fn = { deliverSupplier, resolve: resolveAttention }[intent];
       const r = await fn(database, id, user.id);
       message = r.ok
         ? intent === "resolve"
           ? "Listo, sin marca de atención."
-          : r.delivered
-            ? "Pedido entregado."
-            : "Marcado. Falta entregar el resto del pedido."
+          : "Pedido entregado."
         : r.error;
     }
   }

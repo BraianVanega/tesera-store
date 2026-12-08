@@ -25,24 +25,8 @@ export default async function globalSetup() {
     const ids = orders.map((o) => o.id);
     if (ids.length) {
       await db.$transaction(async (tx) => {
-        // Ventas de prueba: vuelve la mercadería.
-        const sold = await tx.stockMovement.findMany({ where: { orderId: { in: ids } } });
-        for (const m of sold) {
-          await tx.localStock.update({
-            where: { productId: m.productId },
-            data: { quantity: { decrement: m.quantity } },
-          });
-        }
-        await tx.stockMovement.deleteMany({ where: { orderId: { in: ids } } });
-        await tx.encargo.deleteMany({ where: { orderId: { in: ids } } });
         await tx.paymentEvent.deleteMany({ where: { orderId: { in: ids } } });
         await tx.order.deleteMany({ where: { id: { in: ids } } });
-        // Reservas = lo que siguen reservando los pedidos pendientes que no son de prueba.
-        await tx.$executeRaw`
-          UPDATE "LocalStock" ls SET "reserved" = COALESCE((
-            SELECT SUM(oi."quantity") FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
-            WHERE oi."productId" = ls."productId" AND oi."source" = 'LOCAL' AND o."status" = 'PENDING_PAYMENT'
-          ), 0)`;
       });
     }
   } finally {

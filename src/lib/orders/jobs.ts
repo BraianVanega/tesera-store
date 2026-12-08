@@ -4,7 +4,7 @@ import type { Dispatcher } from "./mark-paid";
 
 /**
  * Mantenimiento de pedidos (cron horario, docs/03):
- * - `expireOrders`: pendientes con el plazo vencido → CANCELLED y libera la reserva.
+ * - `expireOrders`: pendientes con el plazo vencido → CANCELLED.
  * - `retryDispatch`: pagados con productos de SM que todavía no salieron (SM caído al pagar).
  */
 
@@ -16,7 +16,7 @@ export async function expireOrders(db: PrismaClient, now = new Date()) {
   });
   let expired = 0;
   for (const o of due) {
-    const r = await cancelOrder(db, o.id, "venció el plazo de pago", { by: "cron" });
+    const r = await cancelOrder(db, o.id, "venció el plazo de pago");
     if (r.status === "cancelled") expired++;
   }
   return { expired };

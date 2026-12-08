@@ -1,10 +1,10 @@
 import { config, type Zone } from "../config";
 
 /**
- * Origen de una línea de pedido. La tienda solo vende DROPSHIP (Brai, 08/12). LOCAL y ENCARGO
- * quedan para pedidos anteriores (el stock propio se vende a mano, fuera de la tienda).
+ * Origen de una línea de pedido. La tienda solo vende DROPSHIP (Brai, 08/12): el stock propio se
+ * vende a mano, fuera de la tienda (ventas manuales del panel).
  */
-export type Source = "LOCAL" | "ENCARGO" | "DROPSHIP";
+export type Source = "DROPSHIP";
 
 export type OfferLike = {
   supplier: "SM" | "BUTTMAN";

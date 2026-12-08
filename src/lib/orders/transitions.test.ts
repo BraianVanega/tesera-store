@@ -1,16 +1,13 @@
 import type {
-  EncargoStatus as DbEncargoStatus,
   OrderStatus as DbOrderStatus,
   RestockStatus as DbRestockStatus,
 } from "@prisma/client";
-import type { EncargoStatus, OrderStatus, RestockStatus } from "./transitions";
+import type { OrderStatus, RestockStatus } from "./transitions";
 
 import { describe, expect, it } from "vitest";
 import {
-  ENCARGO_STATUS_LABEL,
   ORDER_STATUS_LABEL,
   TransitionError,
-  encargoTransitions as enc,
   orderTransitions as ord,
   restockTransitions as rst,
 } from "./transitions";
@@ -45,18 +42,7 @@ describe("pedido", () => {
   });
 });
 
-describe("encargo", () => {
-  it("PENDIENTE → PEDIDO_A_PROVEEDOR → RECIBIDO → ENTREGADO", () => {
-    expect(enc.can("PENDIENTE", "PEDIDO_A_PROVEEDOR")).toBe(true);
-    expect(enc.can("PEDIDO_A_PROVEEDOR", "RECIBIDO")).toBe(true);
-    expect(enc.can("RECIBIDO", "ENTREGADO")).toBe(true);
-    expect(enc.can("PENDIENTE", "ENTREGADO")).toBe(false);
-    expect(enc.isFinal("ENTREGADO")).toBe(true);
-    expect(enc.can("ENTREGADO", "CANCELADO")).toBe(false);
-  });
-});
-
-describe("pedido semanal", () => {
+describe("compra de stock", () => {
   it("BORRADOR → ENVIADO → RECIBIDO", () => {
     expect(rst.can("BORRADOR", "ENVIADO")).toBe(true);
     expect(rst.can("ENVIADO", "RECIBIDO")).toBe(true);
@@ -66,8 +52,8 @@ describe("pedido semanal", () => {
 
 describe("textos al cliente", () => {
   it("nunca dicen 'encargo'", () => {
-    const all = [...Object.values(ORDER_STATUS_LABEL), ...Object.values(ENCARGO_STATUS_LABEL)];
-    for (const t of all) expect(t.toLowerCase()).not.toContain("encargo");
+    for (const t of Object.values(ORDER_STATUS_LABEL))
+      expect(t.toLowerCase()).not.toContain("encargo");
   });
   it("coinciden con docs/02", () => {
     expect(Object.values(ORDER_STATUS_LABEL)).toEqual([
@@ -83,10 +69,8 @@ describe("textos al cliente", () => {
 
 // Chequeo de tipos: los estados del dominio son exactamente los enums de Prisma.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-const sameEnums: [
-  Same<OrderStatus, DbOrderStatus>,
-  Same<EncargoStatus, DbEncargoStatus>,
-  Same<RestockStatus, DbRestockStatus>,
-] = [true, true, true];
-it("los estados coinciden con el esquema de Prisma", () =>
-  expect(sameEnums).toEqual([true, true, true]));
+const sameEnums: [Same<OrderStatus, DbOrderStatus>, Same<RestockStatus, DbRestockStatus>] = [
+  true,
+  true,
+];
+it("los estados coinciden con el esquema de Prisma", () => expect(sameEnums).toEqual([true, true]));

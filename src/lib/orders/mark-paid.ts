@@ -9,9 +9,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
  *   (se inserta en la MISMA transacción que el cambio de estado: si algo falla, no queda marcado).
  * - El paso a PAID es condicional (`status = PENDING_PAYMENT`): dos pagos distintos no duplican.
  *
- * En la transacción: PAID + venta del stock LOCAL reservado (StockMovement SALE) + encargos.
- * Después (fuera de la transacción): despacho a SM si hay líneas DROPSHIP. Si SM falla, el pedido
- * queda PAID y lo reintenta el cron (`retryDispatch`).
+ * En la transacción: PAID. Después (fuera de la transacción): despacho a SM (todo es dropship). Si
+ * SM falla, el pedido queda PAID y lo reintenta el cron (`retryDispatch`).
  */
 
 export type PaymentEventInput = {
@@ -67,31 +66,7 @@ export async function markPaid(
         return { status: "late" } as const;
       }
 
-      const items = await tx.orderItem.findMany({ where: { orderId } });
-      for (const i of items.filter((x) => x.source === "LOCAL")) {
-        // La reserva se convierte en venta (inventory.commitReservation, en SQL atómico).
-        const n = await tx.$executeRaw`
-          UPDATE "LocalStock"
-          SET "reserved" = "reserved" - ${i.quantity}, "quantity" = "quantity" - ${i.quantity}
-          WHERE "productId" = ${i.productId} AND "reserved" >= ${i.quantity} AND "quantity" >= ${i.quantity}`;
-        if (n !== 1) throw new Error(`Reserva inconsistente para ${i.productId} en ${orderId}`);
-        await tx.stockMovement.create({
-          data: {
-            productId: i.productId,
-            type: "SALE",
-            quantity: -i.quantity,
-            orderId,
-            createdBy: opts.by ?? null,
-          },
-        });
-      }
-      const encargos = items.filter((x) => x.source === "ENCARGO");
-      if (encargos.length) {
-        await tx.encargo.createMany({
-          data: encargos.map((i) => ({ orderId, productId: i.productId, quantity: i.quantity })),
-        });
-      }
-      hasDropship = items.some((x) => x.source === "DROPSHIP");
+      hasDropship = (await tx.orderItem.count({ where: { orderId } })) > 0;
       return { status: "paid", dispatched: false } as const;
     });
   } catch (e) {

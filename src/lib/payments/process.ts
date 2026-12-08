@@ -81,7 +81,7 @@ export async function processMpOrder(
     }
     case "cancel": {
       // cancelOrder es idempotente (noop si ya está cancelado): se registra el evento después.
-      await cancelOrder(db, order.id, action.reason, { by: "mercadopago" });
+      await cancelOrder(db, order.id, action.reason);
       const fresh = await recordPaymentEvent(db, order.id, event);
       return { result: fresh ? "cancelled" : "duplicate" };
     }

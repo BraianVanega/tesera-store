@@ -14,14 +14,11 @@ const fulfillSelect = {
   paymentMethod: true,
   needsAttention: true,
   supplierOrderId: true,
-  localDeliveredAt: true,
-  items: { select: { source: true } },
-  encargos: { select: { status: true } },
 } as const;
 
-/** La bandeja de "Hoy": transferencias a verificar, entregas en MdP y pedidos con problemas. */
+/** La bandeja de "Hoy": transferencias a verificar y pedidos con problemas. */
 export async function loadToday(db: PrismaClient) {
-  const [transfers, toDeliver, attention, encargos] = await Promise.all([
+  const [transfers, attention] = await Promise.all([
     db.order.findMany({
       where: { paymentMethod: "TRANSFER", status: "PENDING_PAYMENT" },
       orderBy: { paymentDueAt: "asc" },
@@ -35,39 +32,12 @@ export async function loadToday(db: PrismaClient) {
       },
     }),
     db.order.findMany({
-      where: {
-        status: { in: ["PAID", "FULFILLING", "SHIPPED"] },
-        localDeliveredAt: null,
-        items: { some: { source: "LOCAL" } },
-      },
-      orderBy: { paidAt: "asc" },
-      select: {
-        id: true,
-        code: true,
-        customerName: true,
-        customerPhone: true,
-        street: true,
-        streetNumber: true,
-        floor: true,
-        locality: true,
-        deliveryNotes: true,
-        shippingCode: true,
-        deliverTogether: true,
-        paidAt: true,
-        items: {
-          where: { source: "LOCAL" },
-          select: { quantity: true, product: { select: { name: true } } },
-        },
-      },
-    }),
-    db.order.findMany({
       where: { needsAttention: true },
       orderBy: { updatedAt: "asc" },
       select: { id: true, code: true, status: true, attentionNote: true },
     }),
-    db.encargo.count({ where: { status: "PENDIENTE" } }),
   ]);
-  return { transfers, toDeliver, attention, encargosPending: encargos };
+  return { transfers, attention };
 }
 
 function where(f: OrderFilters): Prisma.OrderWhereInput {
@@ -103,49 +73,19 @@ export async function listOrders(db: PrismaClient, f: OrderFilters) {
   return { total, pages: Math.max(1, Math.ceil(total / ORDERS_PAGE_SIZE)), rows };
 }
 
-type CostableItem = { productId: string; source: string; unitCost: number | null };
-
-/**
- * Lo de stock propio no guarda costo en el pedido: se usa el de la última entrada cargada.
- * Una sola consulta para todos los ítems (sirve para un pedido o para el mes entero).
- */
-export async function costItems<T extends CostableItem>(
-  db: PrismaClient,
-  items: T[],
-): Promise<T[]> {
-  const localIds = [
-    ...new Set(
-      items.filter((i) => i.source === "LOCAL" && i.unitCost == null).map((i) => i.productId),
-    ),
-  ];
-  const lastIn = localIds.length
-    ? await db.stockMovement.findMany({
-        where: { productId: { in: localIds }, type: "IN", unitCost: { not: null } },
-        orderBy: { createdAt: "desc" },
-        distinct: ["productId"],
-        select: { productId: true, unitCost: true },
-      })
-    : [];
-  const costOf = new Map(lastIn.map((m) => [m.productId, m.unitCost]));
-  return items.map((i) => ({ ...i, unitCost: i.unitCost ?? costOf.get(i.productId) ?? null }));
-}
-
 export async function getOrderDetail(db: PrismaClient, code: string) {
   const o = await db.order.findUnique({
     where: { code },
     include: {
       items: { include: { product: { select: { name: true, slug: true } } } },
-      encargos: { select: { status: true, quantity: true, productId: true } },
     },
   });
   if (!o) return null;
-  const costed = await costItems(db, o.items);
   const verifier = o.verifiedBy
     ? await db.user.findUnique({ where: { id: o.verifiedBy }, select: { email: true } })
     : null;
   return {
     order: o,
-    costedItems: costed,
     actions: orderActions(o as FulfillOrder),
     verifiedByEmail: verifier?.email,
   };
@@ -200,7 +140,7 @@ export async function markTransferPaid(
   return { ok: true, message: r.dispatched ? "Pagado y despachado a SM." : "Pagado." };
 }
 
-/** Cancela desde el panel (libera stock o lo devuelve; marca atención si algo ya salió). */
+/** Cancela desde el panel (marca atención si ya se despachó a SM). */
 export async function cancelFromPanel(
   db: PrismaClient,
   code: string,
@@ -210,7 +150,7 @@ export async function cancelFromPanel(
   if (!o || !orderActions(o as FulfillOrder).includes("cancel")) {
     return { ok: false, message: "Este pedido no se puede cancelar." };
   }
-  const r = await cancelOrder(db, o.id, "cancelado desde el panel", { by: userId });
+  const r = await cancelOrder(db, o.id, "cancelado desde el panel");
   if (r.status !== "cancelled") return { ok: false, message: "El pedido cambió: recargá." };
   await db.auditLog.create({
     data: {

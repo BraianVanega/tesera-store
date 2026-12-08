@@ -9,7 +9,6 @@ import { ORDER_CODE_RE } from "@/lib/orders/code";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/transitions";
 import {
   PAYMENT_LABEL,
-  SOURCE_LABEL,
   ZONE_LABEL,
   orderProfit,
   shortDate,
@@ -38,18 +37,15 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 300) : null;
   const data = ORDER_CODE_RE.test(code) ? await getOrderDetail(db(), code) : null;
   if (!data) notFound();
-  const { order: o, costedItems, actions, verifiedByEmail } = data;
+  const { order: o, actions, verifiedByEmail } = data;
   const owner = user.role === "OWNER";
   const back = `/panel/pedidos/${o.code}`;
   const wa = whatsappToCustomer(o.customerPhone, o.code);
   const profit = owner
-    ? orderProfit(
-        { ...o, items: costedItems },
-        {
-          mpFeePct: config.listPrice.mpFeePct,
-          smDropshipFee: config.smDropshipFeePerOrder,
-        },
-      )
+    ? orderProfit(o, {
+        mpFeePct: config.listPrice.mpFeePct,
+        smDropshipFee: config.smDropshipFeePerOrder,
+      })
     : null;
   const address = [
     [o.street, o.streetNumber].filter(Boolean).join(" "),
@@ -69,7 +65,6 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
       o.dispatchedAt,
       o.supplierOrderId ? `pedido SM ${o.supplierOrderId}` : undefined,
     ],
-    ["Entregado lo de tu stock", o.localDeliveredAt],
   ];
 
   return (
@@ -124,7 +119,6 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
             <div key={i.id} className="m-row">
               <span>
                 {i.quantity} × {i.product.name}
-                <span className="p-hint"> · {SOURCE_LABEL[i.source]}</span>
               </span>
               <span>{formatMoney(i.unitPrice * i.quantity)}</span>
             </div>
@@ -169,7 +163,6 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
           {o.customerName ? <p>{o.customerName}</p> : null}
           {address ? <p className="p-hint">{address}</p> : null}
           {o.deliveryNotes ? <p className="p-hint">Indicaciones: {o.deliveryNotes}</p> : null}
-          {o.deliverTogether ? <p className="p-hint">Prefiere recibir todo junto.</p> : null}
           {o.trackingCode ? <p>Seguimiento: {o.trackingCode}</p> : null}
           <div className="p-actions">
             {wa ? (

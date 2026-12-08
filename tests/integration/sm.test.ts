@@ -231,7 +231,7 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
       true,
     );
 
-    await db.orderItem.updateMany({ data: { source: "LOCAL" } });
+    await db.orderItem.deleteMany({});
     expect(await dispatchOrder(db, { createOrder }, pending.id)).toEqual({
       status: "skipped",
       reason: "no-dropship",

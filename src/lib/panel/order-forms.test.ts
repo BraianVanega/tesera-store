@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderActions, ownPartsDone, pathToDelivered, type FulfillOrder } from "../orders/fulfill";
+import { orderActions, type FulfillOrder } from "../orders/fulfill";
 import {
   orderFiltersQuery,
   orderProfit,
@@ -16,9 +16,6 @@ const order = (over: Partial<FulfillOrder> = {}): FulfillOrder => ({
   paymentMethod: "MP",
   needsAttention: false,
   supplierOrderId: null,
-  localDeliveredAt: null,
-  items: [{ source: "LOCAL" }],
-  encargos: [],
   ...over,
 });
 
@@ -32,50 +29,18 @@ describe("acciones de un pedido", () => {
     expect(orderActions(order({ status: "PENDING_PAYMENT" }))).toEqual(["cancel"]);
   });
 
-  it("pagado de stock propio: entregar; ya entregado: nada más que cancelar", () => {
-    expect(orderActions(order())).toEqual(["deliverLocal", "cancel"]);
-    expect(orderActions(order({ localDeliveredAt: new Date() }))).toEqual(["cancel"]);
-  });
-
-  it("dropship: reintentar si no salió; 'llegó' solo con lo propio entregado", () => {
-    const ds = order({ items: [{ source: "DROPSHIP" }] });
-    expect(orderActions(ds)).toEqual(["retryDispatch", "cancel"]);
-    expect(orderActions({ ...ds, supplierOrderId: 7, status: "FULFILLING" })).toEqual(["cancel"]);
-    expect(orderActions({ ...ds, supplierOrderId: 7, status: "SHIPPED" })).toEqual([
-      "deliverSupplier",
-      "cancel",
-    ]);
-    const mixed = order({
-      status: "SHIPPED",
-      supplierOrderId: 7,
-      items: [{ source: "LOCAL" }, { source: "DROPSHIP" }],
-    });
-    expect(orderActions(mixed)).toEqual(["deliverLocal", "cancel"]);
-    expect(orderActions({ ...mixed, localDeliveredAt: new Date() })).toEqual([
+  it("pagado: reintentar si no salió a SM; enviado: 'llegó'", () => {
+    expect(orderActions(order())).toEqual(["retryDispatch", "cancel"]);
+    expect(orderActions(order({ supplierOrderId: 7, status: "FULFILLING" }))).toEqual(["cancel"]);
+    expect(orderActions(order({ supplierOrderId: 7, status: "SHIPPED" }))).toEqual([
       "deliverSupplier",
       "cancel",
     ]);
   });
 
-  it("encargos abiertos, atención y estados finales", () => {
-    const enc = order({ items: [{ source: "ENCARGO" }], encargos: [{ status: "PENDIENTE" }] });
-    expect(orderActions(enc)).toEqual(["deliverEncargos", "cancel"]);
-    expect(ownPartsDone(enc)).toBe(false);
-    expect(
-      ownPartsDone({ ...enc, encargos: [{ status: "ENTREGADO" }, { status: "CANCELADO" }] }),
-    ).toBe(true);
+  it("atención y estados finales", () => {
     expect(orderActions(order({ status: "CANCELLED", needsAttention: true }))).toEqual(["resolve"]);
-    expect(orderActions(order({ status: "DELIVERED", localDeliveredAt: new Date() }))).toEqual([
-      "cancel",
-    ]);
-  });
-
-  it("camino a entregado sin saltear estados", () => {
-    expect(pathToDelivered("PAID")).toEqual(["FULFILLING", "SHIPPED", "DELIVERED"]);
-    expect(pathToDelivered("SHIPPED")).toEqual(["DELIVERED"]);
-    expect(pathToDelivered("DELIVERED")).toEqual([]);
-    expect(pathToDelivered("CANCELLED")).toEqual([]);
-    expect(pathToDelivered("PENDING_PAYMENT")).toEqual([]);
+    expect(orderActions(order({ status: "DELIVERED", supplierOrderId: 7 }))).toEqual(["cancel"]);
   });
 });
 
@@ -87,12 +52,12 @@ describe("filtros y formularios de pedidos", () => {
         q: " ts-abc ",
         estado: "cobrar",
         pago: "TRANSFER",
-        zona: "MDP",
+        zona: "AMBA",
         page: "3",
       }),
-    ).toEqual({ q: "TS-ABC", estado: "cobrar", pago: "TRANSFER", zona: "MDP", page: 3 });
+    ).toEqual({ q: "TS-ABC", estado: "cobrar", pago: "TRANSFER", zona: "AMBA", page: 3 });
     expect(
-      parseOrderFilters({ q: "<script>", estado: "x", pago: ["MP", "x"], zona: "?", page: "-1" }),
+      parseOrderFilters({ q: "<script>", estado: "x", pago: ["MP", "x"], zona: "MDP", page: "-1" }),
     ).toEqual({ q: "", estado: "", pago: "MP", zona: "", page: 1 });
   });
 
@@ -159,7 +124,7 @@ describe("contacto y textos", () => {
 
 describe("ganancia del pedido", () => {
   const fees = { mpFeePct: 5, smDropshipFee: 2_300 };
-  it("MP con stock propio y dropship", () => {
+  it("MP: comisión, mercadería, envío y cargo de SM", () => {
     expect(
       orderProfit(
         {
@@ -167,8 +132,8 @@ describe("ganancia del pedido", () => {
           total: 20_000,
           shippingCost: 1_000,
           items: [
-            { quantity: 2, unitCost: 3_000, source: "LOCAL" },
-            { quantity: 1, unitCost: 5_000, source: "DROPSHIP" },
+            { quantity: 2, unitCost: 3_000 },
+            { quantity: 1, unitCost: 5_000 },
           ],
         },
         fees,
@@ -177,11 +142,10 @@ describe("ganancia del pedido", () => {
   });
   it("transferencia sin comisión; sin costo conocido → null", () => {
     const base = { paymentMethod: "TRANSFER" as const, total: 9_000, shippingCost: 0 };
-    expect(
-      orderProfit({ ...base, items: [{ quantity: 1, unitCost: 4_000, source: "LOCAL" }] }, fees),
-    ).toBe(5_000);
-    expect(
-      orderProfit({ ...base, items: [{ quantity: 1, unitCost: null, source: "LOCAL" }] }, fees),
-    ).toBeNull();
+    expect(orderProfit({ ...base, items: [{ quantity: 1, unitCost: 4_000 }] }, fees)).toBe(
+      9_000 - 4_000 - 2_300,
+    );
+    expect(orderProfit({ ...base, items: [{ quantity: 1, unitCost: null }] }, fees)).toBeNull();
+    expect(orderProfit({ ...base, items: [] }, fees)).toBe(9_000); // sin ítems no hay cargo de SM
   });
 });

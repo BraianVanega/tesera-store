@@ -1,14 +1,11 @@
 /**
- * Máquina de estados de pedidos, encargos y pedidos semanales.
+ * Máquina de estados de pedidos y compras de stock propio.
  * Nadie escribe `status` directo: todo cambio pasa por `assertTransition` (docs/03).
  * Lógica pura, sin I/O.
  */
 
 export type OrderStatus =
   "PENDING_PAYMENT" | "PAID" | "FULFILLING" | "SHIPPED" | "DELIVERED" | "CANCELLED";
-
-export type EncargoStatus =
-  "PENDIENTE" | "PEDIDO_A_PROVEEDOR" | "RECIBIDO" | "ENTREGADO" | "CANCELADO";
 
 export type RestockStatus = "BORRADOR" | "ENVIADO" | "RECIBIDO";
 
@@ -25,14 +22,6 @@ const ORDER: Record<OrderStatus, readonly OrderStatus[]> = {
   SHIPPED: ["DELIVERED", "CANCELLED"],
   DELIVERED: ["CANCELLED"],
   CANCELLED: [],
-};
-
-const ENCARGO: Record<EncargoStatus, readonly EncargoStatus[]> = {
-  PENDIENTE: ["PEDIDO_A_PROVEEDOR", "CANCELADO"],
-  PEDIDO_A_PROVEEDOR: ["RECIBIDO", "CANCELADO"],
-  RECIBIDO: ["ENTREGADO", "CANCELADO"],
-  ENTREGADO: [],
-  CANCELADO: [],
 };
 
 const RESTOCK: Record<RestockStatus, readonly RestockStatus[]> = {
@@ -59,8 +48,7 @@ function make<S extends string>(entity: string, table: Record<S, readonly S[]>) 
 }
 
 export const orderTransitions = make<OrderStatus>("pedido", ORDER);
-export const encargoTransitions = make<EncargoStatus>("encargo", ENCARGO);
-export const restockTransitions = make<RestockStatus>("pedido semanal", RESTOCK);
+export const restockTransitions = make<RestockStatus>("compra de stock", RESTOCK);
 
 /** Estado del pedido como lo ve el cliente (Seguimiento, docs/02). */
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
@@ -70,15 +58,4 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   SHIPPED: "Enviado",
   DELIVERED: "Entregado",
   CANCELLED: "Cancelado",
-};
-
-/**
- * Lo que no está en stock local, como lo ve el cliente (docs/02).
- * Nunca dice "encargo". CANCELADO se muestra con el estado del pedido.
- */
-export const ENCARGO_STATUS_LABEL: Record<Exclude<EncargoStatus, "CANCELADO">, string> = {
-  PENDIENTE: "Confirmado",
-  PEDIDO_A_PROVEEDOR: "En camino a Mar del Plata",
-  RECIBIDO: "Listo para entregar",
-  ENTREGADO: "Entregado",
 };

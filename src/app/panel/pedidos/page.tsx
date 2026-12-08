@@ -82,7 +82,6 @@ async function Orders({ searchParams }: PageProps<"/panel/pedidos">) {
             </select>
             <select className="p-select" name="zona" defaultValue={f.zona} aria-label="Zona">
               <option value="">Todas las zonas</option>
-              <option value="MDP">Mar del Plata</option>
               <option value="AMBA">AMBA</option>
               <option value="INTERIOR">Interior</option>
             </select>

@@ -1,7 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { config } from "../config";
 import { monthExpenses } from "./costs";
-import { costItems } from "./orders";
 import { orderProfit } from "./order-forms";
 import { manualSalesSummary, monthRange, settlement, type Month } from "./sales-math";
 
@@ -22,13 +21,9 @@ export async function monthSales(db: PrismaClient, m: Month) {
       zone: true,
       paymentMethod: true,
       shippingCost: true,
-      items: { select: { productId: true, source: true, unitCost: true, quantity: true } },
+      items: { select: { unitCost: true, quantity: true } },
     },
   });
-  const costed = await costItems(
-    db,
-    orders.flatMap((o) => o.items.map((i) => ({ ...i, orderId: o.id }))),
-  );
   const fees = { mpFeePct: config.listPrice.mpFeePct, smDropshipFee: config.smDropshipFeePerOrder };
   const rows = orders.map((o) => ({
     code: o.code,
@@ -36,7 +31,7 @@ export async function monthSales(db: PrismaClient, m: Month) {
     paidAt: o.paidAt!,
     zone: o.zone,
     paymentMethod: o.paymentMethod,
-    profit: orderProfit({ ...o, items: costed.filter((i) => i.orderId === o.id) }, fees),
+    profit: orderProfit(o, fees),
   }));
   const [expenses, manual] = await Promise.all([
     monthExpenses(db, m),
