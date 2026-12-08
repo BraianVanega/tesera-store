@@ -57,3 +57,54 @@ test("Eric suma una entrada y guarda un conteo", async ({ page, context }, info)
     (await db.localStock.findUniqueOrThrow({ where: { productId: product.id } })).quantity,
   ).toBe(before);
 });
+
+test("el dueño registra una venta manual y la anula desde Ventas", async ({
+  page,
+  context,
+}, info) => {
+  test.slow();
+  test.skip(info.project.name !== "desktop", "toca stock compartido: una sola vez por corrida");
+  const OWNER = "brai-stock-e2e@tesera.test";
+  await db.user.upsert({
+    where: { email: OWNER },
+    create: { email: OWNER, role: "OWNER" },
+    update: { role: "OWNER" },
+  });
+  const product = await db.product.findUniqueOrThrow({
+    where: { slug: "body-de-tul" },
+    include: { localStock: true },
+  });
+  const before = product.localStock?.quantity ?? 0;
+  expect(before).toBeGreaterThan(0);
+  const value = await encode({
+    token: { email: OWNER, name: "E2E", sub: OWNER },
+    secret: E2E_AUTH.secret,
+    salt: COOKIE,
+  });
+  await context.addCookies([
+    { name: COOKIE, value, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+  const note = `e2e ${Date.now()}`;
+
+  await page.goto("/panel/stock?q=body");
+  const card = page.locator("li").filter({ has: page.getByText("Body de tul", { exact: true }) });
+  await card.getByText("Venta", { exact: true }).click();
+  await card.getByLabel("Unidades vendidas").fill("1");
+  await card.getByLabel("Cobrado por unidad").fill("20.000");
+  await card.getByPlaceholder("Nota (opcional, sin nombres ni teléfonos)").fill(note);
+  await card.getByRole("button", { name: "Registrar venta" }).click();
+  await expect(page.getByRole("status")).toHaveText(`Venta registrada: quedan ${before - 1}.`);
+
+  await page.goto("/panel/ventas");
+  const sale = page.locator("li").filter({ hasText: note });
+  await expect(sale).toContainText("1 × Body de tul");
+  page.on("dialog", (d) => d.accept());
+  await sale.getByRole("button", { name: "Anular" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Venta anulada: las unidades volvieron al stock.",
+  );
+  await expect(page.locator("li").filter({ hasText: note })).toHaveCount(0);
+  expect(
+    (await db.localStock.findUniqueOrThrow({ where: { productId: product.id } })).quantity,
+  ).toBe(before);
+});

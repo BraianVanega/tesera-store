@@ -8,8 +8,9 @@ import { monthSales } from "@/lib/panel/sales";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "@/lib/panel/sales-math";
 import { requirePanelPage } from "@/lib/panel/session";
 import { formatMoney, pluralize } from "@/lib/shop/format";
+import { voidManualSaleAction } from "../stock/actions";
 
-/** Ventas y liquidación del mes (solo OWNER, docs/08 y docs/03). */
+/** Ventas de la tienda, ventas manuales y liquidación del mes (solo OWNER, docs/08 y docs/03). */
 export default function SalesPage(props: PageProps<"/panel/ventas">) {
   return (
     <>
@@ -36,11 +37,17 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
   const month = parseMonth(sp.mes, new Date());
   const s = await monthSales(db(), month);
   const st = s.settlement;
+  const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 300) : null;
 
   return (
     <>
       <main className="p-main">
         <h1 className="p-h1">ventas</h1>
+        {msg ? (
+          <p className="p-card" role="status">
+            {msg}
+          </p>
+        ) : null}
         <nav className="flex items-center justify-between" aria-label="Mes">
           <Link className="p-chip" href={`/panel/ventas?mes=${monthKey(shiftMonth(month, -1))}`}>
             ←
@@ -52,7 +59,7 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
         </nav>
 
         <section className="p-card" aria-label="Resumen" style={{ gap: 6 }}>
-          <Row k="Pedidos pagados" v={String(s.rows.length)} />
+          <Row k="Pedidos pagados en la tienda" v={String(s.rows.length)} />
           <Row k="Facturación" v={formatMoney(s.revenue)} />
           <Row k="Ganancia de ventas" v={formatMoney(s.profit)} strong />
           {s.unknown ? (
@@ -72,8 +79,16 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           ))}
           {!s.expenses.length ? <p className="p-hint">Sin gastos cargados este mes.</p> : null}
           <Row k="Ganancia neta" v={formatMoney(st.net)} strong />
-          <Row k={`Eric (${s.sharePct} %)`} v={formatMoney(st.operator)} />
-          <Row k="Brai" v={formatMoney(st.owner)} strong />
+          {s.sharePct > 0 ? (
+            <>
+              <Row k={`Eric (${s.sharePct} %)`} v={formatMoney(st.operator)} />
+              <Row k="Brai, de la tienda" v={formatMoney(st.owner)} />
+            </>
+          ) : null}
+          {s.manual.rows.length ? (
+            <Row k="Ventas manuales" v={formatMoney(s.manual.profit)} />
+          ) : null}
+          <Row k="Para vos" v={formatMoney(s.ownerTotal)} strong />
           {st.missingForBreakEven ? (
             <p className="p-hint">
               Faltan {formatMoney(st.missingForBreakEven)} de ganancia para cubrir los costos fijos.
@@ -106,6 +121,57 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           ))}
         </ul>
         {!s.rows.length ? <p className="p-card">No hubo ventas pagadas este mes.</p> : null}
+
+        <section className="flex flex-col gap-2" aria-labelledby="h-man">
+          <h2 id="h-man" className="p-section">
+            Ventas manuales (stock propio)
+          </h2>
+          {s.manual.rows.length ? (
+            <div className="p-card" style={{ gap: 6 }}>
+              <Row k="Ingreso" v={formatMoney(s.manual.revenue)} />
+              <Row k="Ganancia" v={formatMoney(s.manual.profit)} strong />
+              {s.manual.unknown ? (
+                <p className="p-urgent">
+                  {pluralize(s.manual.unknown, "venta", "ventas")} sin costo cargado: no suman
+                  ganancia.
+                </p>
+              ) : null}
+              <p className="p-hint">Aparte de la liquidación: no entran en el % del operador.</p>
+            </div>
+          ) : (
+            <p className="p-hint">Se cargan desde Stock → Venta.</p>
+          )}
+          <ul className="flex flex-col gap-2" aria-label="Ventas manuales del mes">
+            {s.manual.rows.map((m) => (
+              <li key={m.id} className="p-card" style={{ gap: 4 }}>
+                <div className="m-row">
+                  <strong>
+                    {m.quantity} × {m.product.name}
+                  </strong>
+                  <strong>{formatMoney(m.unitPrice * m.quantity)}</strong>
+                </div>
+                <div className="m-row">
+                  <span className="p-hint">
+                    {shortDate(m.soldAt)}
+                    {m.note ? ` · ${m.note}` : ""}
+                  </span>
+                  <span className={m.unitCost === null ? "p-urgent" : "p-hint"}>
+                    {m.unitCost === null
+                      ? "sin costo"
+                      : `gana ${formatMoney((m.unitPrice - m.unitCost) * m.quantity)}`}
+                  </span>
+                </div>
+                <form action={voidManualSaleAction}>
+                  <input type="hidden" name="saleId" value={m.id} />
+                  <input type="hidden" name="mes" value={monthKey(month)} />
+                  <button className="p-btn-sec" type="submit">
+                    Anular
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
       <PanelTabs current="ventas" owner />
     </>

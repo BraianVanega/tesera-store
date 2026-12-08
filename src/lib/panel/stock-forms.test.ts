@@ -50,6 +50,24 @@ describe("stock · formularios", () => {
     expect(!dec.success && firstError(dec.error)).toBe("Usá números enteros.");
   });
 
+  it("venta manual: cantidad y precio cobrado (acepta $ y puntos), nota opcional", () => {
+    const r = readStockMove(
+      fd({ kind: "sale", productId: "p1", quantity: "2", unitPrice: "$ 12.900", note: " amiga " }),
+    );
+    expect(r.success && r.data).toEqual({
+      kind: "sale",
+      productId: "p1",
+      quantity: 2,
+      unitPrice: 12_900,
+      note: "amiga",
+    });
+    const bad = readStockMove(fd({ kind: "sale", productId: "p1", quantity: "1", unitPrice: "0" }));
+    expect(!bad.success && firstError(bad.error)).toBe("Poné cuánto cobraste por unidad.");
+    const none = readStockMove(
+      fd({ kind: "sale", productId: "p1", quantity: "0", unitPrice: "1" }),
+    );
+    expect(!none.success && firstError(none.error)).toBe("Poné cuántas unidades vendiste.");
+  });
   it("sin tipo o error genérico: «Revisá los datos.»", () => {
     const r = readStockMove(fd({ productId: "p1" }));
     expect(!r.success && firstError(r.error)).toBe("Revisá los datos.");

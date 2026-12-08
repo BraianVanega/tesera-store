@@ -8,7 +8,10 @@ import { requirePanelPage } from "@/lib/panel/session";
 import { formatMoney, pluralize } from "@/lib/shop/format";
 import { stockAction } from "./actions";
 
-/** Stock local de Mar del Plata (docs/08): entradas y conteos, para OWNER y OPERATOR. */
+/**
+ * Stock propio (docs/08): entradas y conteos (OWNER y OPERATOR) y ventas manuales (solo OWNER).
+ * No se vende en la tienda: todo sale por dropship (Brai, 08/12).
+ */
 export default function StockPage(props: PageProps<"/panel/stock">) {
   return (
     <>
@@ -51,7 +54,7 @@ async function Stock({ searchParams }: PageProps<"/panel/stock">) {
             href={`/panel/stock${f.q ? `?q=${encodeURIComponent(f.q)}` : ""}`}
             aria-current={f.ver === "con" ? "page" : undefined}
           >
-            En Mar del Plata
+            Stock propio
           </Link>
           <Link
             className="p-chip"
@@ -90,7 +93,6 @@ async function Stock({ searchParams }: PageProps<"/panel/stock">) {
               <p className="p-hint">
                 {r.quantity} en mano
                 {r.reserved ? ` · ${r.reserved} reservadas por pedidos sin pagar` : ""}
-                {r.published ? "" : " · no publicado"}
                 {owner && r.lastCost !== null ? ` · último costo ${formatMoney(r.lastCost)}` : ""}
               </p>
               <details>
@@ -146,6 +148,46 @@ async function Stock({ searchParams }: PageProps<"/panel/stock">) {
                   </button>
                 </form>
               </details>
+              {owner && r.quantity > 0 ? (
+                <details>
+                  <summary className="p-chip" style={{ display: "inline-flex" }}>
+                    Venta
+                  </summary>
+                  <form className="flex flex-col gap-2 pt-2" action={stockAction}>
+                    <input type="hidden" name="kind" value="sale" />
+                    <input type="hidden" name="productId" value={r.id} />
+                    {keep}
+                    <label className="p-label">
+                      Unidades vendidas
+                      <input
+                        className="p-input"
+                        name="quantity"
+                        inputMode="numeric"
+                        defaultValue={1}
+                        required
+                      />
+                    </label>
+                    <label className="p-label">
+                      Cobrado por unidad
+                      <input
+                        className="p-input"
+                        name="unitPrice"
+                        inputMode="numeric"
+                        defaultValue={r.price}
+                        required
+                      />
+                    </label>
+                    <input
+                      className="p-input"
+                      name="note"
+                      placeholder="Nota (opcional, sin nombres ni teléfonos)"
+                    />
+                    <button className="p-btn" type="submit">
+                      Registrar venta
+                    </button>
+                  </form>
+                </details>
+              ) : null}
             </li>
           ))}
         </ul>

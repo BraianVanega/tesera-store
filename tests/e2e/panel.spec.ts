@@ -119,15 +119,14 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await db.product.delete({ where: { slug } });
 });
 
-test("OWNER ve Ventas y Stock; la liquidación usa el % de configuración", async ({
-  page,
-  context,
-}) => {
+test("OWNER ve Ventas y Stock; sin operador no hay fila de su %", async ({ page, context }) => {
   test.slow();
   await login(context, OWNER);
   await page.goto("/panel/ventas");
-  await expect(page.getByRole("heading", { name: "ventas" })).toBeVisible();
-  await expect(page.getByText(/^Eric \(\d+ %\)$/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ventas", exact: true })).toBeVisible();
+  await expect(page.getByText(/^Eric \(\d+ %\)$/)).toHaveCount(0); // operatorProfitSharePct = 0
+  await expect(page.getByText("Para vos")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ventas manuales (stock propio)" })).toBeVisible();
   await page.getByRole("link", { name: "Stock" }).click();
   await expect(page.getByRole("heading", { name: "stock" })).toBeVisible();
   await expect(page.getByText(/último costo/).first()).toBeVisible(); // OWNER ve costos
