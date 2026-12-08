@@ -1,21 +1,8 @@
 import type { MetadataRoute } from "next";
 import { env } from "@/lib/env";
+import { robotsRules } from "@/lib/seo/robots";
 
-// Rutas sensibles fuera de los buscadores (además llevan noindex). docs/07 y docs/09.
-// TODO(brai): decidir si se bloquean los bots de IA de entrenamiento (docs/11).
+// Reglas en src/lib/seo/robots.ts (docs/07 y docs/09). Pre-lanzamiento: src/lib/prelaunch.ts.
 export default function robots(): MetadataRoute.Robots {
-  // Pre-lanzamiento (src/lib/prelaunch.ts): nada se indexa hasta abrir.
-  if (process.env.PRELAUNCH_KEY) {
-    return { rules: [{ userAgent: "*", disallow: "/" }], host: env().SITE_URL };
-  }
-  return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/carrito", "/checkout", "/pedido", "/panel", "/api"],
-      },
-    ],
-    host: env().SITE_URL,
-  };
+  return robotsRules(env().SITE_URL, Boolean(process.env.PRELAUNCH_KEY));
 }
