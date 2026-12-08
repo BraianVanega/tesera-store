@@ -4,8 +4,6 @@ import { config } from "../config";
 import {
   buildCheckout,
   checkoutTotals,
-  MDP_CODES,
-  type MdpOptions,
   type CheckoutForm,
   type PaymentMethod,
   type QuotedOption,
@@ -18,8 +16,8 @@ import { orderCode, trackingToken } from "./code";
  * frescos, disponibilidad, precios de la base y envío de la cotización de checkout. Del navegador
  * solo se toman los datos de entrega, la opción de envío (`code`) y el medio de pago.
  *
- * En una transacción: Order + OrderItems + reserva atómica del stock LOCAL (si no alcanza, no se
- * crea nada). Encargos y despacho a SM se disparan recién en `PAID` (`markPaid`).
+ * Todo es dropship (Brai, 08/12): no hay stock propio que reservar. El despacho a SM se dispara
+ * recién en `PAID` (`markPaid`).
  */
 
 export class CheckoutError extends Error {
@@ -35,11 +33,9 @@ export type CreateOrderInput = {
   form: CheckoutForm;
   method: PaymentMethod;
   shippingCode: string;
-  /** Cotización de CHECKOUT (con calle y número). Obligatoria fuera de MdP. */
+  /** Cotización de CHECKOUT (con calle y número). Obligatoria. */
   quote?: { quoteId: string | null; options: QuotedOption[]; agencyId?: string };
   now?: Date;
-  /** Retiro y envío en el día de MdP (configuración del entorno). */
-  mdp?: Omit<MdpOptions, "now">;
 };
 
 export type CreatedOrder = {
@@ -65,38 +61,31 @@ export async function createOrder(
     db,
     input.cart.lines.map((l) => l.id),
   );
-  const checkout = buildCheckout(input.cart, products, input.zone, input.quote?.options ?? [], {
-    ...input.mdp,
-    now,
-  });
+  const checkout = buildCheckout(input.cart, products, input.zone, input.quote?.options ?? []);
   if (checkout.lines.length === 0) {
     throw new CheckoutError("Tu pedido quedó vacío: los productos ya no están disponibles.");
   }
   const totals = checkoutTotals(checkout, input.shippingCode, input.method);
   if (!totals) throw new CheckoutError("Elegí una opción de envío.");
 
-  const isCourier = MDP_CODES.has(input.shippingCode);
-  if (!isCourier) {
-    if (!input.quote?.quoteId) {
-      throw new CheckoutError("No pudimos confirmar el envío. Probá de nuevo en un momento.");
-    }
-    if (totals.choice.toAgency && !input.quote.agencyId) {
-      throw new CheckoutError("Elegí la sucursal donde vas a retirar.");
-    }
+  const quote = input.quote;
+  if (!quote?.quoteId) {
+    throw new CheckoutError("No pudimos confirmar el envío. Probá de nuevo en un momento.");
+  }
+  if (totals.choice.toAgency && !quote.agencyId) {
+    throw new CheckoutError("Elegí la sucursal donde vas a retirar.");
   }
 
-  // Costo al momento (para la liquidación). DROPSHIP: oferta DROPSHIP; ENCARGO: oferta STOCK.
+  // Costo al momento (para la liquidación): el de la oferta DROPSHIP de SM.
   const offers = await db.supplierOffer.findMany({
-    where: { productId: { in: checkout.lines.map((l) => l.productId) }, supplier: "SM" },
-    select: { productId: true, mode: true, cost: true },
+    where: {
+      productId: { in: checkout.lines.map((l) => l.productId) },
+      supplier: "SM",
+      mode: "DROPSHIP",
+    },
+    select: { productId: true, cost: true },
   });
-  const cost = (productId: string, source: string) =>
-    source === "LOCAL"
-      ? null
-      : (offers.find(
-          (o) =>
-            o.productId === productId && o.mode === (source === "DROPSHIP" ? "DROPSHIP" : "STOCK"),
-        )?.cost ?? null);
+  const cost = (productId: string) => offers.find((o) => o.productId === productId)?.cost ?? null;
 
   const due = paymentDueAt(input.method, now);
   const f = input.form;
@@ -118,60 +107,44 @@ export async function createOrder(
     const code = orderCode();
     const token = trackingToken();
     try {
-      const order = await db.$transaction(async (tx) => {
-        const created = await tx.order.create({
-          data: {
-            code,
-            trackingToken: token,
-            paymentMethod: input.method,
-            status: "PENDING_PAYMENT",
-            zone: input.zone.zone,
-            subtotal: totals.subtotal,
-            discount: totals.discount,
-            shippingCharged: totals.shippingCharged,
-            shippingCost: totals.shippingCost,
-            total: totals.total,
-            paymentDueAt: due,
-            customerName: f.name,
-            customerPhone: f.phone,
-            customerEmail: f.email,
-            street: f.street,
-            streetNumber: f.number,
-            floor: f.floor || null,
-            locality: f.locality,
-            postalCode: input.zone.cp,
-            provinceId: f.provinceId ?? null,
-            province: f.province,
-            deliveryNotes: f.notes || null,
-            deliverTogether: input.cart.together,
-            shippingCode: input.shippingCode,
-            quoteId: isCourier ? null : input.quote!.quoteId,
-            agencyId: isCourier ? null : (input.quote!.agencyId ?? null),
-            items: {
-              create: checkout.lines.map((l) => ({
-                productId: l.productId,
-                quantity: l.quantity,
-                unitPrice: l.unitPrice,
-                source: l.source,
-                unitCost: cost(l.productId, l.source),
-              })),
-            },
+      const order = await db.order.create({
+        data: {
+          code,
+          trackingToken: token,
+          paymentMethod: input.method,
+          status: "PENDING_PAYMENT",
+          zone: input.zone.zone,
+          subtotal: totals.subtotal,
+          discount: totals.discount,
+          shippingCharged: totals.shippingCharged,
+          shippingCost: totals.shippingCost,
+          total: totals.total,
+          paymentDueAt: due,
+          customerName: f.name,
+          customerPhone: f.phone,
+          customerEmail: f.email,
+          street: f.street,
+          streetNumber: f.number,
+          floor: f.floor || null,
+          locality: f.locality,
+          postalCode: input.zone.cp,
+          provinceId: f.provinceId ?? null,
+          province: f.province,
+          deliveryNotes: f.notes || null,
+          shippingCode: input.shippingCode,
+          quoteId: quote.quoteId,
+          agencyId: quote.agencyId ?? null,
+          items: {
+            create: checkout.lines.map((l) => ({
+              productId: l.productId,
+              quantity: l.quantity,
+              unitPrice: l.unitPrice,
+              source: l.source,
+              unitCost: cost(l.productId),
+            })),
           },
-          select: { id: true },
-        });
-
-        // Reserva atómica: solo si alcanza (físico − reservado ≥ cantidad). Evita sobreventa.
-        for (const l of checkout.lines.filter((x) => x.source === "LOCAL")) {
-          const n = await tx.$executeRaw`
-            UPDATE "LocalStock" SET "reserved" = "reserved" + ${l.quantity}
-            WHERE "productId" = ${l.productId} AND "quantity" - "reserved" >= ${l.quantity}`;
-          if (n !== 1) {
-            throw new CheckoutError(
-              `Se agotó «${l.name}» mientras comprabas. Volvé al carrito para ajustar el pedido.`,
-            );
-          }
-        }
-        return created;
+        },
+        select: { id: true },
       });
       return {
         id: order.id,

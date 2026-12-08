@@ -14,7 +14,7 @@ const CATEGORY_NOTES: Record<string, string> = {
   succionadores: "estimulación suave",
   vibradores: "para vos o en compañía",
   anal: "para empezar con calma",
-  lubricantes: "solo Mar del Plata",
+  lubricantes: "base agua, silicona y más",
   lenceria: "cómoda y linda",
   kits: "todo en una caja",
 };
@@ -136,7 +136,7 @@ async function ZoneBar() {
       <section aria-labelledby="h-zona" className={`${wrap} pt-6 lg:max-w-[720px]`}>
         <div className="m-box flex flex-col gap-3">
           <h2 id="h-zona" className="m-h3">
-            ¿Estás en Mar del Plata?
+            ¿A dónde te lo mandamos?
           </h2>
           <p className="m-p">
             Ingresá tu CP: te mostramos cuándo llega y cuánto sale el envío a tu zona.

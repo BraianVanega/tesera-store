@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BagIcon } from "@/components/ui/icons";
 import { CATEGORIES } from "@/lib/catalog/categories";
+import { config } from "@/lib/config";
 import { readCart, readZone } from "@/lib/shop/data";
 import { cartUnits, zoneLabel } from "@/lib/shop/session";
 import { DiscreteToggle } from "./discrete";
@@ -21,9 +22,10 @@ export function Brand({ className = "" }: { className?: string }) {
 export function AnnouncementBar() {
   return (
     <div className="bg-[var(--ann-bg)] px-5 py-2.5 text-center text-[13px] font-medium text-[var(--ann-fg)] lg:text-sm">
-      <span className="lg:hidden">Caja 100% neutra · envío discreto a todo el país</span>
+      <span className="lg:hidden">{config.announcement} · caja 100% neutra</span>
       <span className="hidden lg:inline">
-        Caja 100% neutra · envío discreto a toda Argentina · 10% off pagando con transferencia
+        {config.announcement} · caja 100% neutra a toda Argentina · 10% off pagando con
+        transferencia
       </span>
     </div>
   );

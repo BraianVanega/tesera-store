@@ -53,7 +53,7 @@ export function buildSmOrder(o: DispatchableOrder): BuildResult {
   if (o.shippingCode?.endsWith("-suc") && !o.agencyId) missing.push("agencyId");
   if (missing.length) return { ok: false, missing };
 
-  // Una línea por SKU (si el carrito repite producto en dos tandas, se suman).
+  // Una línea por SKU (si el pedido repite un producto, se suman).
   const qty = new Map<string, number>();
   for (const l of o.lines) qty.set(l.sku, (qty.get(l.sku) ?? 0) + l.quantity);
 

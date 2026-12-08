@@ -40,10 +40,6 @@ export const envSchema = z.object({
   MP_API_BASE_URL: optional(z.string().url()),
 
   // WhatsApp para recibir comprobantes (Fase 5). Solo dígitos, con código de país: 549223…
-  // Retiro en MdP: barrio y horario se muestran en el checkout; la dirección, recién con el pago.
-  PICKUP_AREA: optional(z.string().trim().min(2).max(60)),
-  PICKUP_HOURS: optional(z.string().trim().min(2).max(80)),
-  PICKUP_ADDRESS: optional(z.string().trim().min(4).max(160)),
   WHATSAPP_NUMBER: optional(z.string().regex(/^\d{10,15}$/, "Solo dígitos con código de país")),
 
   // Transferencia (Fase 5, docs/05). TODO(brai): datos reales de la cuenta, solo en Vercel.

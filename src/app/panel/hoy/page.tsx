@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { timeLeft, whatsappToCustomer } from "@/lib/panel/order-forms";
 import { loadToday } from "@/lib/panel/orders";
 import { requirePanelPage } from "@/lib/panel/session";
-import { SAME_DAY_CODE, shippingLabel } from "@/lib/shop/checkout";
+import { shippingLabel } from "@/lib/shop/checkout";
 import { formatMoney, pluralize } from "@/lib/shop/format";
 
 /** Bandeja de entrada del panel (docs/08): lo que hay que hacer hoy. */
@@ -105,9 +105,8 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
                     </Link>
                     <span>{o.customerName}</span>
                   </div>
-                  <p className={o.shippingCode === SAME_DAY_CODE ? "p-urgent" : "p-hint"}>
+                  <p className="p-hint">
                     {o.shippingCode ? shippingLabel(o.shippingCode) : "Entrega"}
-                    {o.shippingCode === SAME_DAY_CODE ? " · coordinar el costo por WhatsApp" : ""}
                   </p>
                   <ul className="flex flex-col gap-1">
                     {o.items.map((i, n) => (

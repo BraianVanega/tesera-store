@@ -16,13 +16,12 @@ type SP = Record<string, string | string[] | undefined>;
 
 export function parseFilters(sp: SP): CatalogFilters {
   const precio = typeof sp.precio === "string" ? sp.precio : undefined;
-  return { today: sp.hoy === "1", price: priceRange(precio)?.key };
+  return { price: priceRange(precio)?.key };
 }
 
 /** URL de un filtro: conserva los demás. Sin filtros → URL canónica limpia. */
 function hrefFor(base: string, f: CatalogFilters) {
   const q = new URLSearchParams();
-  if (f.today) q.set("hoy", "1");
   if (f.price) q.set("precio", f.price);
   const s = q.toString();
   return s ? `${base}?${s}` : base;
@@ -91,21 +90,8 @@ async function CatalogBody({
   const all = await getCatalog();
   const filters = parseFilters(sp);
   const inCategory = category ? all.filter((p) => p.category === category) : all;
-  const products = filterCatalog(inCategory, filters, zone);
+  const products = filterCatalog(inCategory, filters);
   const base = category ? `/sex-shop/${category}` : "/sex-shop";
-  const showToday = zone?.zone === "MDP";
-
-  const todayChip = showToday && (
-    <Link
-      href={hrefFor(base, { ...filters, today: !filters.today })}
-      className="f-chip w-full justify-between lg:w-auto"
-      aria-current={filters.today ? "true" : undefined}
-      scroll={false}
-    >
-      <span>Llega mañana en Mar del Plata</span>
-      <span aria-hidden="true">{filters.today ? "✓" : ""}</span>
-    </Link>
-  );
 
   const categoryLinks = [{ slug: undefined, name: "Todo" }, ...CATEGORIES].map((c) => {
     const href = hrefFor(c.slug ? `/sex-shop/${c.slug}` : "/sex-shop", filters);
@@ -128,12 +114,6 @@ async function CatalogBody({
         aria-label="Filtros"
         className="-mx-5 flex flex-col gap-3 border-b border-border pt-2 pb-4 lg:mx-0 lg:gap-7 lg:border-0 lg:p-0"
       >
-        {todayChip && (
-          <div className="flex flex-col gap-2.5 px-5 lg:px-0">
-            <span className="hidden font-semibold lg:block">Entrega</span>
-            {todayChip}
-          </div>
-        )}
         <nav
           aria-label="Categoría"
           className="flex gap-2 overflow-x-auto px-5 lg:flex-col lg:gap-0 lg:px-0"

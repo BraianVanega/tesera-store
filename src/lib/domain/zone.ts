@@ -8,12 +8,6 @@ export function postalNumber(cp: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-export function isMdp(cp: string): boolean {
-  const n = postalNumber(cp);
-  if (n === null) return false;
-  return n >= config.mdpPostalRange.from && n <= config.mdpPostalRange.to;
-}
-
 export function isCaba(cp: string): boolean {
   const n = postalNumber(cp);
   if (n === null) return false;
@@ -22,21 +16,18 @@ export function isCaba(cp: string): boolean {
 
 /**
  * Zona de entrega.
- * - MdP: por CP (7600–7612).
  * - AMBA: la cotización de SM trae la opción `moova-flex` (YIP/Flex cubre CABA y GBA).
- * - Resto: Interior.
+ * - Resto (Mar del Plata incluido, Brai 08/12): Interior.
  * `quoteOptions` es opcional: sin cotización, CABA se infiere por CP y el resto cae en Interior.
  */
 export function detectZone(cp: string, quoteOptions?: ShippingOption[]): Zone {
-  if (isMdp(cp)) return "MDP";
   if (quoteOptions?.some((o) => o.code === "moova-flex")) return "AMBA";
   if (!quoteOptions && isCaba(cp)) return "AMBA";
   return "INTERIOR";
 }
 
 /** Clave para el umbral de envío gratis. */
-export function freeShippingKey(zone: Zone, cp: string): "MDP" | "CABA" | "GBA" | "INTERIOR" {
-  if (zone === "MDP") return "MDP";
+export function freeShippingKey(zone: Zone, cp: string): "CABA" | "GBA" | "INTERIOR" {
   if (zone === "AMBA") return isCaba(cp) ? "CABA" : "GBA";
   return "INTERIOR";
 }

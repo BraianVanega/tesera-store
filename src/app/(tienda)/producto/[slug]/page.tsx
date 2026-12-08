@@ -141,7 +141,7 @@ async function Purchase({ product }: { product: CatalogProduct }) {
         <PriceBox price={product.price} />
       ) : (
         <div className="m-box">
-          <p className="m-p">Este producto no se vende en tu zona.</p>
+          <p className="m-p">Este producto está sin stock por ahora.</p>
         </div>
       )}
       <div className="flex items-start gap-3.5">
@@ -157,16 +157,12 @@ async function Purchase({ product }: { product: CatalogProduct }) {
   );
 }
 
-/** "Agregalo a tu pedido" (solo MdP): consumibles con stock local, llegan juntos al día siguiente. */
+/** "Agregalo a tu pedido": lubricantes que llegan a la zona, en el mismo envío (no en su propia categoría). */
 async function AddOns({ product }: { product: CatalogProduct }) {
   const zone = await readZone();
-  if (zone?.zone !== "MDP") return null;
+  if (!zone || product.category === "lubricantes") return null;
   const addons = (await getCatalog("lubricantes"))
-    .filter((p) => p.id !== product.id && p.availabilityInput.isConsumable)
-    .filter((p) => {
-      const a = availability(p.availabilityInput, "MDP");
-      return a.available && a.source === "LOCAL";
-    })
+    .filter((p) => availability(p.availabilityInput, zone.zone).available)
     .slice(0, 2);
   if (addons.length === 0) return null;
   return (
@@ -177,9 +173,7 @@ async function AddOns({ product }: { product: CatalogProduct }) {
       <h2 id="h-add" className="m-h2 !text-2xl lg:!text-[40px]">
         agregalo a tu pedido
       </h2>
-      <p className="m-p">
-        Se entregan juntos, mañana en Mar del Plata.
-      </p>
+      <p className="m-p">Viajan en la misma caja neutra.</p>
       <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
         {addons.map((a) => (
           <div

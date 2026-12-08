@@ -18,9 +18,7 @@ import {
 } from "./session";
 import { deliveryNote, filterCatalog, priceView, productBadge, shippingCopy } from "./view";
 
-const product = (
-  p: Partial<CatalogProduct> & { local?: number; sm?: number; consumable?: boolean } = {},
-): CatalogProduct => ({
+const product = (p: Partial<CatalogProduct> & { sm?: number } = {}): CatalogProduct => ({
   id: p.id ?? "p1",
   slug: "p",
   name: "Producto",
@@ -31,14 +29,10 @@ const product = (
   images: [],
   silhouette: "sh-glow",
   lowStock: false,
-  availabilityInput: {
-    isConsumable: p.consumable ?? false,
-    localQuantity: p.local ?? 0,
-    offers: [{ supplier: "SM", mode: "DROPSHIP", stock: p.sm ?? 0 }],
-  },
+  availabilityInput: { offers: [{ supplier: "SM", mode: "DROPSHIP", stock: p.sm ?? 0 }] },
 });
 
-const MDP = { zone: "MDP", cp: "7600" } as const;
+const MDP = { zone: "INTERIOR", cp: "7600" } as const; // Mar del Plata es Interior
 const CABA = { zone: "AMBA", cp: "1425" } as const;
 const GBA = { zone: "AMBA", cp: "1640" } as const;
 const INT = { zone: "INTERIOR", cp: "5000" } as const;
@@ -65,7 +59,7 @@ describe("cookie de zona", () => {
     expect(normalizeCp("0999")).toBeNull();
     expect(normalizeCp("hola")).toBeNull();
   });
-  it("zona por CP (sin cotización: GBA cae en Interior hasta la Fase 3)", () => {
+  it("zona por CP (sin cotización: GBA cae en Interior; Mar del Plata es Interior)", () => {
     expect(zoneFromCp("7600")).toEqual(MDP);
     expect(zoneFromCp("1425")).toEqual(CABA);
     expect(zoneFromCp("1640").zone).toBe("INTERIOR");
@@ -74,22 +68,20 @@ describe("cookie de zona", () => {
     expect(parseZone(serializeZone(MDP))).toEqual(MDP);
     expect(parseZone(undefined)).toBeNull();
     expect(parseZone("MARTE:7600")).toBeNull();
-    expect(parseZone("MDP:76")).toBeNull();
+    expect(parseZone("INTERIOR:76")).toBeNull();
+    expect(parseZone("MDP:7600")).toBeNull(); // cookie vieja: se vuelve a pedir el CP
   });
   it("etiqueta", () => {
-    expect([MDP, CABA, GBA, INT].map(zoneLabel)).toEqual([
-      "Mar del Plata",
-      "CABA",
-      "GBA",
-      "Interior",
-    ]);
+    expect([MDP, CABA, GBA, INT].map(zoneLabel)).toEqual(["Interior", "CABA", "GBA", "Interior"]);
   });
 });
 
 describe("cookie de carrito", () => {
   it("ida y vuelta", () => {
-    const c = { lines: [{ id: "a", qty: 2 }], together: true };
+    const c = { lines: [{ id: "a", qty: 2 }] };
     expect(parseCart(serializeCart(c))).toEqual(c);
+    // Cookie vieja con "todo junto" (MdP): se lee igual y se ignora.
+    expect(parseCart(JSON.stringify({ l: [["a", 2]], j: 1 }))).toEqual(c);
   });
   it("cookie vacía, rota o fuera de rango → carrito vacío", () => {
     expect(parseCart(undefined)).toEqual(EMPTY_CART);
@@ -111,13 +103,12 @@ describe("cookie de carrito", () => {
     expect(setQty(c, "b", 99).lines).toEqual([{ id: "b", qty: MAX_LINE_QTY }]);
     expect(setQty(c, "b", 0).lines).toEqual([]);
   });
-  it("cambiar una línea no toca las demás; 'todo junto' apagado también se guarda", () => {
+  it("cambiar una línea no toca las demás", () => {
     const c = {
       lines: [
         { id: "a", qty: 1 },
         { id: "b", qty: 1 },
       ],
-      together: false,
     };
     expect(setQty(c, "b", 3).lines).toEqual([
       { id: "a", qty: 1 },
@@ -128,7 +119,6 @@ describe("cookie de carrito", () => {
   it("respeta el tope de líneas", () => {
     const full = {
       lines: Array.from({ length: MAX_CART_LINES }, (_, i) => ({ id: `p${i}`, qty: 1 })),
-      together: false,
     };
     expect(changeQty(full, "otro", 1)).toBe(full);
   });
@@ -142,32 +132,20 @@ describe("badges (salen de availability)", () => {
       available: true,
     });
   });
-  it("MdP: local resaltado, sin stock local → plazo normal", () => {
-    expect(productBadge(product({ local: 1 }), MDP)).toMatchObject({
-      kind: "hoy",
-      text: "Mañana en Mar del Plata",
-    });
-    expect(productBadge(product({ sm: 3 }), MDP)).toMatchObject({
-      kind: "plazo",
-      text: "Llega en 5 a 10 días",
-    });
-  });
-  it("AMBA e Interior por dropship, consumibles incluidos", () => {
-    expect(productBadge(product({ sm: 3 }), CABA)).toMatchObject({
+  it("todo el país por dropship; sin stock en SM → sin stock", () => {
+    expect(productBadge(product({ sm: 3 }), CABA)).toEqual({
       kind: "envio",
       text: "Llega en 24 h",
+      available: true,
     });
     expect(productBadge(product({ sm: 3 }), INT)).toMatchObject({
       kind: "envio",
       text: "Envío a todo el país",
     });
-    expect(productBadge(product({ sm: 3, local: 4, consumable: true }), CABA)).toMatchObject({
-      kind: "envio",
-      text: "Llega en 24 h",
-    });
-    expect(productBadge(product({ local: 4 }), CABA)).toEqual({
+    expect(productBadge(product({ sm: 3 }), MDP)).toMatchObject({ text: "Envío a todo el país" });
+    expect(productBadge(product(), CABA)).toEqual({
       kind: "no",
-      text: "No disponible en tu zona",
+      text: "Sin stock por ahora",
       available: false,
     });
   });
@@ -181,34 +159,26 @@ describe("precio", () => {
 
 describe("filtros del catálogo", () => {
   const items = [
-    product({ id: "barato-local", price: 11_900, local: 2 }),
-    product({ id: "medio-sm", price: 29_900, sm: 4 }),
-    product({ id: "caro-local", price: 54_900, local: 1 }),
+    product({ id: "barato", price: 11_900, sm: 2 }),
+    product({ id: "medio", price: 29_900, sm: 4 }),
+    product({ id: "caro", price: 54_900 }),
   ];
   const ids = (ps: CatalogProduct[]) => ps.map((p) => p.id);
 
   it("por precio (rango semiabierto)", () => {
-    expect(ids(filterCatalog(items, { today: false, price: "hasta-20000" }, null))).toEqual([
-      "barato-local",
-    ]);
-    expect(ids(filterCatalog(items, { today: false, price: "20000-40000" }, null))).toEqual([
-      "medio-sm",
-    ]);
-    expect(ids(filterCatalog(items, { today: false, price: "mas-de-40000" }, null))).toEqual([
-      "caro-local",
-    ]);
+    expect(ids(filterCatalog(items, { price: "hasta-20000" }))).toEqual(["barato"]);
+    expect(ids(filterCatalog(items, { price: "20000-40000" }))).toEqual(["medio"]);
+    expect(ids(filterCatalog(items, { price: "mas-de-40000" }))).toEqual(["caro"]);
   });
-  it("'entrega hoy' solo en MdP", () => {
-    expect(ids(filterCatalog(items, { today: true }, MDP))).toEqual(["barato-local", "caro-local"]);
-    expect(filterCatalog(items, { today: true }, CABA)).toHaveLength(3);
-    expect(filterCatalog(items, { today: false }, MDP)).toHaveLength(3);
+  it("sin filtro de precio → todo", () => {
+    expect(filterCatalog(items, {})).toBe(items);
   });
 });
 
 describe("textos de envío", () => {
   it("montos desde config según zona", () => {
     expect(shippingCopy(null).title).toBe("envío gratis según tu zona");
-    expect(shippingCopy(MDP).title).toBe("gratis desde $\u00a015.000");
+    expect(shippingCopy(MDP).title).toBe("envíos a todo el país");
     expect(shippingCopy(CABA).title).toBe("gratis desde $\u00a030.000");
     expect(shippingCopy(GBA).title).toBe("gratis desde $\u00a040.000");
     expect(shippingCopy(INT).title).toBe("envíos a todo el país");
@@ -217,19 +187,18 @@ describe("textos de envío", () => {
     const note = (p: CatalogProduct, z: Parameters<typeof productBadge>[1]) =>
       deliveryNote(productBadge(p, z), z).title;
     expect(note(product(), null)).toBe("Elegí tu zona para ver el envío");
-    expect(note(product({ local: 3 }), INT)).toBe("No disponible en tu zona");
-    expect(note(product({ local: 1 }), MDP)).toBe("Lo recibís mañana con cadete");
-    expect(note(product({ sm: 2 }), MDP)).toBe("Llega en 5 a 10 días");
+    expect(note(product(), INT)).toBe("Sin stock por ahora");
+    expect(note(product({ sm: 2 }), MDP)).toBe("Envío a todo el país");
     expect(note(product({ sm: 2 }), CABA)).toBe("Llega en 24 h");
     expect(note(product({ sm: 2 }), INT)).toBe("Envío a todo el país");
   });
   it("nunca dice 'encargo' ni 'recargo' de cara al cliente", () => {
     const all = [null, MDP, CABA, GBA, INT].flatMap((z) => [
       ...Object.values(shippingCopy(z)),
-      ...[product({ local: 1 }), product({ sm: 1 }), product()].flatMap((p) =>
+      ...[product({ sm: 1 }), product()].flatMap((p) =>
         Object.values(deliveryNote(productBadge(p, z), z)),
       ),
     ]);
-    expect(all.join(" ")).not.toMatch(/encargo|recargo|inter[eé]s/i);
+    expect(all.join(" ")).not.toMatch(/encargo|recargo|inter[eé]s|cadete|mar del plata/i);
   });
 });

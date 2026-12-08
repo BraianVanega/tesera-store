@@ -12,7 +12,6 @@ import type { MpClient } from "../../src/lib/payments/mercadopago";
 import { mpOrderSchema } from "../../src/lib/payments/mp-status";
 import { processMpOrder } from "../../src/lib/payments/process";
 import { createPrisma } from "../../src/lib/prisma";
-import { COURIER_CODE } from "../../src/lib/shop/checkout";
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -23,7 +22,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     name: "Ana Pérez",
     email: "ana@example.com",
     phone: "2235551234",
-    locality: "Mar del Plata",
+    locality: "San Isidro",
     province: "Buenos Aires",
     street: "Colón",
     number: "1234",
@@ -37,11 +36,11 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "IntegrationLog" CASCADE',
+      'TRUNCATE "PaymentEvent", "Encargo", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "IntegrationLog" CASCADE',
     );
   });
 
-  /** gel: consumible con 2 en stock local · vib: sin local, SM con stock (encargo en MdP / dropship afuera). */
+  /** gel y vib: ofertas DROPSHIP de SM (todo se vende por dropship, Brai 08/12). */
   async function seed() {
     const offer = (sku: string, mode: "DROPSHIP" | "STOCK", cost: number) => ({
       supplier: "SM" as const,
@@ -60,8 +59,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
         category: "lubricantes",
         isConsumable: true,
         published: true,
+        // El stock propio no cuenta para la tienda.
         localStock: { create: { quantity: 2 } },
-        offers: { create: [offer("G1", "STOCK", 4_000)] },
+        offers: { create: [offer("G1", "DROPSHIP", 4_500), offer("G1", "STOCK", 4_000)] },
       },
     });
     const vib = await db.product.create({
@@ -77,89 +77,105 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     return { gel, vib };
   }
 
-  const mdp = (
+  const options = [
+    { code: "moova-flex", label: "YIP", toAgency: false, price: 7_085, minDays: 1, maxDays: 2 },
+    { code: "ca-cp-suc", label: "Suc", toAgency: true, price: 8_270, minDays: 3, maxDays: 6 },
+  ];
+
+  /** Pedido en GBA con la cotización de checkout. */
+  const input = (
     lines: [string, number][],
     over: Partial<CreateOrderInput> = {},
   ): CreateOrderInput => ({
-    cart: { lines: lines.map(([id, qty]) => ({ id, qty })), together: false },
-    zone: { zone: "MDP", cp: "7600" },
+    cart: { lines: lines.map(([id, qty]) => ({ id, qty })) },
+    zone: { zone: "AMBA", cp: "1824" },
     form,
     method: "TRANSFER",
-    shippingCode: COURIER_CODE,
+    shippingCode: "moova-flex",
+    quote: { quoteId: "q_1", options },
     now,
     ...over,
   });
 
-  const level = async (productId: string) =>
-    db.localStock.findUniqueOrThrow({
-      where: { productId },
-      select: { quantity: true, reserved: true },
-    });
-
-  it("crea el pedido recalculando todo y reserva el stock local", async () => {
+  it("crea el pedido recalculando todo: dropship, costo de SM y sin tocar el stock propio", async () => {
     const { gel, vib } = await seed();
     const o = await createOrder(
       db,
-      mdp([
+      input([
         [gel.id, 1],
         [vib.id, 1],
       ]),
     );
     expect(o.code).toMatch(/^TS-/);
     const row = await db.order.findUniqueOrThrow({ where: { id: o.id }, include: { items: true } });
-    // gel 11.900 hoy (+2.500 cadete) · vib 42.500 después (gratis) · 10 % OFF sobre 54.400
+    // 54.400 ≥ 40.000 (GBA): moova-flex gratis · 10 % OFF sobre 54.400
     expect(row).toMatchObject({
       status: "PENDING_PAYMENT",
+      zone: "AMBA",
       subtotal: 54_400,
       discount: 5_440,
-      shippingCharged: 2_500,
-      shippingCost: 5_000,
-      total: 51_460,
-      quoteId: null,
+      shippingCharged: 0,
+      shippingCost: 7_085,
+      total: 48_960,
+      quoteId: "q_1",
+      shippingCode: "moova-flex",
     });
     expect(row.paymentDueAt!.getTime() - now.getTime()).toBe(24 * 3_600_000);
     expect(row.items.map((i) => [i.source, i.unitCost]).sort()).toEqual([
-      ["ENCARGO", 18_000],
-      ["LOCAL", null],
+      ["DROPSHIP", 20_000],
+      ["DROPSHIP", 4_500],
     ]);
-    expect(await level(gel.id)).toEqual({ quantity: 2, reserved: 1 });
+    expect(
+      await db.localStock.findUniqueOrThrow({
+        where: { productId: gel.id },
+        select: { quantity: true, reserved: true },
+      }),
+    ).toEqual({ quantity: 2, reserved: 0 });
   });
 
-  it("no sobrevende: dos compras simultáneas del último stock → una sola reserva", async () => {
-    const { gel } = await seed();
-    await db.supplierOffer.deleteMany({ where: { productId: gel.id } }); // sin SM: solo stock local
-    const results = await Promise.allSettled([
-      createOrder(db, mdp([[gel.id, 2]])),
-      createOrder(db, mdp([[gel.id, 2]], { method: "MP" })),
-    ]);
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-    const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
-    expect(rejected.reason).toBeInstanceOf(CheckoutError);
-    expect(await db.order.count()).toBe(1);
-    expect(await level(gel.id)).toEqual({ quantity: 2, reserved: 2 });
+  it("Mar del Plata es Interior: paga lo cotizado por Correo, sin envío gratis", async () => {
+    const { vib } = await seed();
+    const correo = [
+      { code: "ca-cp-dom", label: "Dom", toAgency: false, price: 11_200, minDays: 3, maxDays: 6 },
+    ];
+    const o = await createOrder(
+      db,
+      input([[vib.id, 1]], {
+        zone: { zone: "INTERIOR", cp: "7600" },
+        shippingCode: "ca-cp-dom",
+        quote: { quoteId: "q_mdp", options: correo },
+      }),
+    );
+    expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
+      zone: "INTERIOR",
+      postalCode: "7600",
+      shippingCharged: 11_200,
+      shippingCost: 11_200,
+    });
+  });
+
+  it("sin stock de SM el pedido queda vacío", async () => {
+    const { vib } = await seed();
+    await db.supplierOffer.updateMany({ data: { stock: 0 } });
+    const empty = createOrder(db, input([[vib.id, 1]]));
+    await expect(empty).rejects.toBeInstanceOf(CheckoutError);
+    await expect(empty).rejects.toThrow("Tu pedido quedó vacío");
   });
 
   it("tope de pedidos sin pagar por cliente", async () => {
-    const { vib } = await seed(); // en MdP sin stock propio: encargo, no reserva
-    for (let i = 0; i < 3; i++) await createOrder(db, mdp([[vib.id, 1]]));
-    await expect(createOrder(db, mdp([[vib.id, 1]]))).rejects.toThrow(
+    const { vib } = await seed();
+    for (let i = 0; i < 3; i++) await createOrder(db, input([[vib.id, 1]]));
+    await expect(createOrder(db, input([[vib.id, 1]]))).rejects.toThrow(
       "Ya tenés pedidos esperando el pago",
     );
     // Otro cliente sí puede.
     const other = { ...form, email: "otra@example.com", phone: "2236660000" };
-    await expect(createOrder(db, { ...mdp([[vib.id, 1]]), form: other })).resolves.toBeTruthy();
+    await expect(createOrder(db, { ...input([[vib.id, 1]]), form: other })).resolves.toBeTruthy();
   });
 
-  it("fuera de MdP exige la cotización de checkout y la sucursal", async () => {
+  it("exige la cotización de checkout y la sucursal", async () => {
     const { vib } = await seed();
-    const base = mdp([[vib.id, 1]], {
-      zone: { zone: "AMBA", cp: "1824" },
-      shippingCode: "ca-cp-suc",
-    });
-    const options = [
-      { code: "moova-flex", label: "YIP", toAgency: false, price: 7_085, minDays: 1, maxDays: 2 },
-      { code: "ca-cp-suc", label: "Suc", toAgency: true, price: 8_270, minDays: 3, maxDays: 6 },
-    ];
+    const base = input([[vib.id, 1]], { shippingCode: "ca-cp-suc", quote: undefined });
     await expect(createOrder(db, base)).rejects.toThrow("Elegí una opción de envío.");
     await expect(createOrder(db, { ...base, quote: { quoteId: null, options } })).rejects.toThrow(
       "No pudimos confirmar el envío",
@@ -183,11 +199,11 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(row.items[0]).toMatchObject({ source: "DROPSHIP", unitCost: 20_000 });
   });
 
-  it("markPaid: una sola venta, encargos y despacho una vez", async () => {
+  it("markPaid: paga una vez y despacha una vez", async () => {
     const { gel, vib } = await seed();
     const o = await createOrder(
       db,
-      mdp([
+      input([
         [gel.id, 1],
         [vib.id, 1],
       ]),
@@ -195,9 +211,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     const dispatch = vi.fn(async () => {});
     const event = { provider: "TRANSFER" as const, externalId: "manual-1", status: "verified" };
 
-    expect(await markPaid(db, o.id, { event, by: "eric", dispatch })).toEqual({
+    expect(await markPaid(db, o.id, { event, by: "brai", dispatch })).toEqual({
       status: "paid",
-      dispatched: false,
+      dispatched: true,
     });
     expect(await markPaid(db, o.id, { event, dispatch })).toEqual({ status: "duplicate-event" });
     expect(await markPaid(db, o.id, { event: { ...event, externalId: "manual-2" } })).toEqual({
@@ -206,33 +222,17 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
 
     expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
       status: "PAID",
-      verifiedBy: "eric",
+      verifiedBy: "brai",
     });
-    expect(await level(gel.id)).toEqual({ quantity: 1, reserved: 0 });
-    expect(await db.stockMovement.findMany({ select: { type: true, quantity: true } })).toEqual([
-      { type: "SALE", quantity: -1 },
-    ]);
-    expect(await db.encargo.findMany({ select: { productId: true, status: true } })).toEqual([
-      { productId: vib.id, status: "PENDIENTE" },
-    ]);
-    expect(dispatch).not.toHaveBeenCalled(); // MdP: no hay dropship
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(o.id);
+    expect(await db.stockMovement.count()).toBe(0); // el stock propio no se toca
+    expect(await db.encargo.count()).toBe(0);
     expect(await db.paymentEvent.count()).toBe(2);
   });
 
   it("markPaid despacha a SM y si SM falla queda PAID para el cron", async () => {
     const { vib } = await seed();
-    const options = [
-      { code: "moova-flex", label: "YIP", toAgency: false, price: 7_085, minDays: 1, maxDays: 2 },
-    ];
-    const o = await createOrder(
-      db,
-      mdp([[vib.id, 1]], {
-        zone: { zone: "AMBA", cp: "1824" },
-        shippingCode: "moova-flex",
-        quote: { quoteId: "q", options },
-        method: "MP",
-      }),
-    );
+    const o = await createOrder(db, input([[vib.id, 1]], { method: "MP" }));
     const failing = vi.fn(async () => {
       throw new Error("SM caído");
     });
@@ -248,14 +248,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(await retryDispatch(db, ok)).toEqual({ retried: 1, ok: 1, failed: 0 });
     expect(await retryDispatch(db, ok)).toEqual({ retried: 0, ok: 0, failed: 0 });
 
-    const o2 = await createOrder(
-      db,
-      mdp([[vib.id, 1]], {
-        zone: { zone: "AMBA", cp: "1824" },
-        shippingCode: "moova-flex",
-        quote: { quoteId: "q", options },
-      }),
-    );
+    const o2 = await createOrder(db, input([[vib.id, 1]]));
     await markPaid(db, o2.id, {
       event: { provider: "TRANSFER", externalId: "x", status: "verified" },
     });
@@ -268,9 +261,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     ).toEqual({ status: "already-paid" });
   });
 
-  it("vence la transferencia impaga y libera la reserva; un pago tardío queda para Eric", async () => {
+  it("vence la transferencia impaga; un pago tardío queda para revisar", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, mdp([[gel.id, 2]]));
+    const o = await createOrder(db, input([[gel.id, 2]]));
     expect(await expireOrders(db, new Date(now.getTime() + 23 * 3_600_000))).toEqual({
       expired: 0,
     });
@@ -280,7 +273,6 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
       status: "CANCELLED",
     });
-    expect(await level(gel.id)).toEqual({ quantity: 2, reserved: 0 });
     expect(await cancelOrder(db, o.id, "otra vez")).toEqual({ status: "noop" });
 
     const late = await markPaid(db, o.id, {
@@ -296,9 +288,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     return { getOrder: vi.fn(async () => mpOrderSchema.parse(order)) };
   }
 
-  it("webhook: aprobado paga una vez; duplicado no hace nada; reembolso cancela y devuelve stock", async () => {
+  it("webhook: aprobado paga una vez; duplicado no hace nada; reembolso cancela", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, mdp([[gel.id, 1]], { method: "MP" }));
+    const o = await createOrder(db, input([[gel.id, 1]], { method: "MP" }));
     const total = (await db.order.findUniqueOrThrow({ where: { id: o.id } })).total;
     const approved = {
       id: "ORD77",
@@ -317,7 +309,6 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
       result: "duplicate",
     });
     expect(onPaid).toHaveBeenCalledExactlyOnceWith(o.id); // un solo email de pago
-    expect(await level(gel.id)).toEqual({ quantity: 1, reserved: 0 });
 
     const refunded = { ...approved, status: "refunded", status_detail: "refunded" };
     expect(await processMpOrder(db, fakeMp(refunded), "ORD77")).toEqual({ result: "cancelled" });
@@ -325,15 +316,12 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
       status: "CANCELLED",
     });
-    expect(await level(gel.id)).toEqual({ quantity: 2, reserved: 0 });
-    expect(
-      (await db.stockMovement.findMany({ orderBy: { createdAt: "asc" } })).map((m) => m.type),
-    ).toEqual(["SALE", "RETURN"]);
+    expect(await db.stockMovement.count()).toBe(0);
   });
 
   it("webhook: ticket pendiente extiende la reserva; rechazado y monto distinto no pagan", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, mdp([[gel.id, 1]], { method: "MP" }));
+    const o = await createOrder(db, input([[gel.id, 1]], { method: "MP" }));
     const before = (await db.order.findUniqueOrThrow({ where: { id: o.id } })).paymentDueAt!;
     const base = {
       id: "ORD1",
@@ -383,19 +371,9 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     });
   });
 
-  it("cancelar un pedido ya despachado a SM lo marca para Eric", async () => {
+  it("cancelar un pedido ya despachado a SM lo marca para revisar", async () => {
     const { vib } = await seed();
-    const options = [
-      { code: "moova-flex", label: "YIP", toAgency: false, price: 7_085, minDays: 1, maxDays: 2 },
-    ];
-    const o = await createOrder(
-      db,
-      mdp([[vib.id, 1]], {
-        zone: { zone: "AMBA", cp: "1824" },
-        shippingCode: "moova-flex",
-        quote: { quoteId: "q", options },
-      }),
-    );
+    const o = await createOrder(db, input([[vib.id, 1]]));
     await markPaid(db, o.id, {
       event: { provider: "TRANSFER", externalId: "1", status: "verified" },
     });

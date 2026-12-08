@@ -6,7 +6,6 @@ import { CopyButton, Countdown, ProofForm } from "@/components/tienda/order";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE, safeTokenEqual } from "@/lib/orders/code";
-import { PICKUP_CODE, SAME_DAY_CODE } from "@/lib/shop/checkout";
 import { DISCRETE } from "@/lib/shop/constants";
 import { buildOrderView, formatDue, type Step } from "@/lib/shop/order-view";
 import { retryMpAction } from "./actions";
@@ -38,7 +37,6 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
     where: { code },
     include: {
       items: { include: { product: { select: { name: true } } } },
-      encargos: { select: { status: true } },
       paymentEvents: {
         where: { provider: "MP" },
         orderBy: { createdAt: "desc" },
@@ -52,11 +50,7 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
 
   const v = buildOrderView({
     ...order,
-    items: order.items.map((i) => ({
-      name: i.product.name,
-      quantity: i.quantity,
-      source: i.source,
-    })),
+    items: order.items.map((i) => ({ name: i.product.name, quantity: i.quantity })),
     lastMpStatus: order.paymentEvents[0]?.status ?? null,
   });
   const e = env();
@@ -65,16 +59,6 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
     ["CBU / CVU", e.TRANSFER_CBU],
     ["Alias", e.TRANSFER_ALIAS],
   ].filter((r): r is [string, string] => Boolean(r[1]));
-  // Retiro / envío en el día (MdP): la dirección del retiro recién con el pedido pago (docs/07).
-  const paid = ["PAID", "FULFILLING", "SHIPPED"].includes(order.status);
-  const pickupInfo =
-    order.shippingCode === PICKUP_CODE && paid
-      ? e.PICKUP_ADDRESS
-        ? `Retirás en ${e.PICKUP_ADDRESS}${e.PICKUP_HOURS ? `, ${e.PICKUP_HOURS}` : ""}. Traé el código del pedido.`
-        : "Te escribimos por WhatsApp con la dirección para retirar."
-      : order.shippingCode === SAME_DAY_CODE && paid
-        ? "Te escribimos por WhatsApp para coordinar el envío en el día y su costo."
-        : null;
   const whatsapp = e.WHATSAPP_NUMBER
     ? `https://wa.me/${e.WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hola, te mando el comprobante del pedido ${order.code}.`)}`
     : null;
@@ -106,9 +90,7 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
               dueAt={v.transfer.dueAt}
               fallback={`hasta el ${formatDue(v.transfer.dueAt)}`}
             />
-            <span className="m-p !text-sm">
-              Si pasan 24 h sin el pago, el pedido se cancela y liberamos el stock.
-            </span>
+            <span className="m-p !text-sm">Si pasan 24 h sin el pago, el pedido se cancela.</span>
           </div>
           <div className="m-box flex flex-col gap-3">
             <h3 className="m-h3">Datos para transferir</h3>
@@ -188,39 +170,23 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
         </section>
       )}
 
-      {v.laterSteps && (
-        <section aria-labelledby="h-later" className="flex flex-col gap-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="h-later" className="m-h3">
-              Llega después
-            </h2>
-            <span className="b b-plazo">5 a 10 días</span>
-          </div>
-          <Timeline steps={v.laterSteps} />
-        </section>
-      )}
-
       <section aria-labelledby="h-det" className="m-box flex flex-col gap-2.5">
         <h2 id="h-det" className="m-h3">
           Tu pedido
         </h2>
-        {v.groups.map((g) => (
-          <div key={g.title} className="flex flex-col gap-0.5 text-sm">
-            <span className="font-semibold">{g.title}</span>
-            {g.lines.map((l) => (
-              <span key={l} className="text-text-2">
-                {l}
-              </span>
-            ))}
-          </div>
-        ))}
+        <div className="flex flex-col gap-0.5 text-sm">
+          {v.lines.map((l) => (
+            <span key={l} className="text-text-2">
+              {l}
+            </span>
+          ))}
+        </div>
         {v.delivery && (
           <div className="m-row">
             <span className="m-row-k">Entrega</span>
             <span>{v.delivery}</span>
           </div>
         )}
-        {pickupInfo && <p className="m-p !text-sm">{pickupInfo}</p>}
         <hr className="m-div" />
         {v.totals.map((t) => (
           <div key={t.k} className="m-row">

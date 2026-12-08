@@ -20,11 +20,10 @@ import {
 export type CheckoutProps = {
   cp: string;
   zoneLabel: string;
-  isMdp: boolean;
   provinces: { id: number; name: string }[];
   subtotal: string;
-  groups: { title: string; lines: string[] }[];
-  twoBatches: boolean;
+  /** "Nombre × cantidad" de lo que entra en el envío. */
+  lines: string[];
   leftOut: string[];
 };
 
@@ -141,15 +140,10 @@ export function CheckoutFlow(p: CheckoutProps) {
             name="locality"
             label="Localidad"
             autoComplete="address-level2"
-            defaultValue={p.isMdp ? "Mar del Plata" : ""}
             errors={allErrors}
           />
         </div>
-        {p.isMdp ? (
-          <input type="hidden" name="province" value="Buenos Aires" />
-        ) : (
-          <ProvinceSelect provinces={p.provinces} errors={allErrors} />
-        )}
+        <ProvinceSelect provinces={p.provinces} errors={allErrors} />
         <div className="grid grid-cols-[2fr_1fr] gap-3">
           <Field name="street" label="Calle" autoComplete="address-line1" errors={allErrors} />
           <Field name="number" label="Número" inputMode="numeric" errors={allErrors} />
@@ -157,7 +151,7 @@ export function CheckoutFlow(p: CheckoutProps) {
         <Field name="floor" label="Piso o depto (opcional)" errors={allErrors} />
         <Field
           name="notes"
-          label={p.isMdp ? "Indicaciones para el cadete (opcional)" : "Indicaciones (opcional)"}
+          label="Indicaciones (opcional)"
           placeholder="Timbre, horario, quién recibe"
           errors={allErrors}
         />
@@ -213,15 +207,6 @@ export function CheckoutFlow(p: CheckoutProps) {
               ))}
             </select>
           </label>
-        )}
-        {p.twoBatches && (
-          <div className="m-box flex flex-col gap-1">
-            <span className="text-[15px] font-semibold">Tu pedido sale en dos tandas</span>
-            <span className="m-p !text-sm">
-              Una llega mañana y la otra en 5 a 10 días. Podés cambiarlo a «todo junto» desde el
-              carrito.
-            </span>
-          </div>
         )}
         <div className="m-box flex items-start gap-3 text-sm">
           <span aria-hidden="true">✓</span>
@@ -288,19 +273,17 @@ export function CheckoutFlow(p: CheckoutProps) {
         <h2 id="h-res" className="m-h3">
           Resumen
         </h2>
-        {p.groups.map((g) => (
-          <div key={g.title} className="flex flex-col gap-0.5 text-sm">
-            <span className="font-semibold">{g.title}</span>
-            {g.lines.map((l) => (
-              <span key={l} className="text-text-2">
-                {l}
-              </span>
-            ))}
-          </div>
-        ))}
+        <div className="flex flex-col gap-0.5 text-sm">
+          <span className="font-semibold">Tu envío</span>
+          {p.lines.map((l) => (
+            <span key={l} className="text-text-2">
+              {l}
+            </span>
+          ))}
+        </div>
         {p.leftOut.length > 0 && (
           <p className="m-0 text-xs text-text-2">
-            No entran en este pedido (no llegan a tu zona): {p.leftOut.join(", ")}.
+            No entran en este pedido (sin stock en este momento): {p.leftOut.join(", ")}.
           </p>
         )}
         <hr className="m-div" />

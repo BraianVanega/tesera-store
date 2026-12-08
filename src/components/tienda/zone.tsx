@@ -31,7 +31,7 @@ export function ZoneForm({
           style={{ background: `var(--${surface})` }}
           inputMode="numeric"
           autoComplete="postal-code"
-          placeholder="Tu CP, por ej. 7600"
+          placeholder="Tu CP, por ej. 1425"
           maxLength={12}
           required
           autoFocus={autoFocus}

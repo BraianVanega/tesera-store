@@ -2,32 +2,16 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { db } from "../db";
 import { smClient, smQuoter } from "../sm/server";
-import { env } from "../env";
-import {
-  buildCheckout,
-  needsQuote,
-  type CheckoutPlan,
-  type MdpOptions,
-  type QuotedOption,
-} from "./checkout";
+import { buildCheckout, needsQuote, type CheckoutPlan, type QuotedOption } from "./checkout";
 import { getCartProducts, readCart, readZone } from "./data";
 
 /** Lecturas del checkout (servidor). Leen cookies: siempre dentro de <Suspense> o de una action. */
-
-/** Opciones de MdP del entorno: el retiro aparece solo si están el barrio y el horario. */
-export function mdpOptions(now = new Date()): MdpOptions {
-  const { PICKUP_AREA, PICKUP_HOURS } = env();
-  return {
-    now,
-    pickup: PICKUP_AREA && PICKUP_HOURS ? { area: PICKUP_AREA, hours: PICKUP_HOURS } : null,
-  };
-}
 
 export async function loadCheckout() {
   const [cart, zone] = await Promise.all([readCart(), readZone()]);
   if (!zone) return null;
   const products = await getCartProducts(cart.lines.map((l) => l.id));
-  return { cart, zone, products, checkout: buildCheckout(cart, products, zone, [], mdpOptions()) };
+  return { cart, zone, products, checkout: buildCheckout(cart, products, zone) };
 }
 
 export type CheckoutQuote = { quoteId: string | null; options: QuotedOption[]; agencyId?: string };

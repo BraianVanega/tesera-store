@@ -193,7 +193,6 @@ describe("producto de catálogo", () => {
     createdAt: now,
     updatedAt: now,
     images: [],
-    localStock: { productId: "p1", quantity: 3, reserved: 1 },
     offers: [
       {
         id: "o1",
@@ -214,21 +213,13 @@ describe("producto de catálogo", () => {
     ],
   };
 
-  it("arma la entrada de availability con stock local disponible", () => {
+  it("arma la entrada de availability con las ofertas de SM (el stock propio no cuenta)", () => {
     const p = toCatalogProduct(row, now);
     expect(p.availabilityInput).toEqual({
-      isConsumable: true,
-      localQuantity: 2,
       offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 2 }],
     });
     expect(p.silhouette).toBe("sh-bottle");
     expect(p.lowStock).toBe(true);
-  });
-
-  it("sin LocalStock → 0 local", () => {
-    expect(
-      toCatalogProduct({ ...row, localStock: null }, now).availabilityInput.localQuantity,
-    ).toBe(0);
   });
 
   it("oferta de SM vieja (sync caído) → sin stock y sin 'últimas unidades'", () => {

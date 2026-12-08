@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CheckoutFlow } from "@/components/tienda/checkout";
-import { deliveryGroups } from "@/lib/shop/checkout";
+import { shipmentLines } from "@/lib/shop/checkout";
 import { getProvinces, loadCheckout } from "@/lib/shop/checkout-server";
 import { DISCRETE } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
@@ -48,10 +48,9 @@ async function Checkout() {
   const loaded = await loadCheckout();
   if (!loaded || loaded.checkout.lines.length === 0) redirect("/carrito");
   const { checkout, zone } = loaded;
-  const isMdp = zone.zone === "MDP";
-  const provinces = isMdp ? [] : await getProvinces();
+  const provinces = await getProvinces();
 
-  if (!isMdp && provinces.length === 0) {
+  if (provinces.length === 0) {
     return (
       <div className="m-box flex flex-col gap-2">
         <p className="m-0 font-semibold">No podemos cotizar envíos en este momento</p>
@@ -64,11 +63,9 @@ async function Checkout() {
     <CheckoutFlow
       cp={zone.cp}
       zoneLabel={zoneLabel(zone)}
-      isMdp={isMdp}
       provinces={provinces}
       subtotal={formatMoney(checkout.subtotal)}
-      groups={deliveryGroups(checkout)}
-      twoBatches={checkout.twoBatches}
+      lines={shipmentLines(checkout)}
       leftOut={checkout.leftOut}
     />
   );

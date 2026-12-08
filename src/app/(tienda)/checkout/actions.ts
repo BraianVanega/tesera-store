@@ -16,12 +16,7 @@ import {
   type CheckoutPlan,
   paymentMethodSchema,
 } from "@/lib/shop/checkout";
-import {
-  getAgencies,
-  loadCheckout,
-  mdpOptions,
-  quoteForCheckout,
-} from "@/lib/shop/checkout-server";
+import { getAgencies, loadCheckout, quoteForCheckout } from "@/lib/shop/checkout-server";
 import { COOKIES } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
 
@@ -86,7 +81,7 @@ function views(c: CheckoutPlan): ChoiceView[] {
       label: ch.label,
       detail: ch.detail,
       toAgency: ch.toAgency,
-      charged: ch.chargedText ?? (ch.charged === 0 ? "Gratis" : formatMoney(ch.charged)),
+      charged: ch.charged === 0 ? "Gratis" : formatMoney(ch.charged),
       free: ch.charged === 0,
       totalMp: formatMoney(mp.total),
       totalTransfer: formatMoney(tr.total),
@@ -95,7 +90,7 @@ function views(c: CheckoutPlan): ChoiceView[] {
   });
 }
 
-/** Paso "Envío": valida los datos y devuelve opciones reales (cadete o cotización de SM). */
+/** Paso "Envío": valida los datos y devuelve opciones reales (cotización de SM). */
 export async function shippingOptionsAction(form: FormData): Promise<ShippingResult> {
   const f = readForm(form);
   if (!f.ok) return { ok: false, errors: f.errors };
@@ -112,8 +107,7 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
       provinceId: f.data.provinceId,
       agencyId: agencyField.parse(form.get("agencyId") || undefined),
     });
-    if (q)
-      checkout = buildCheckout(loaded.cart, loaded.products, loaded.zone, q.options, mdpOptions());
+    if (q) checkout = buildCheckout(loaded.cart, loaded.products, loaded.zone, q.options);
   } catch {
     return {
       ok: false,
@@ -175,7 +169,6 @@ export async function placeOrderAction(_prev: PlaceState, form: FormData): Promi
       method: method.data,
       shippingCode: shippingCode.data,
       quote: quote ?? undefined,
-      mdp: mdpOptions(),
     });
     if (method.data === "TRANSFER") after(() => sendOrderEmail(db(), order.id, "transfer"));
     // El pedido ya existe: el carrito se vacía aunque MP falle (desde el pedido se reintenta).

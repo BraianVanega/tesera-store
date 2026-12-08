@@ -10,22 +10,21 @@ import { type ShopZone, zoneLabel } from "./session";
  * textos y estilos del diseño. La UI solo renderiza esto; nunca decide disponibilidad.
  */
 
-/** Clases del diseño (tienda.css): b-hoy resaltado, b-enc como plazo normal, b-env, b-no. */
-export type BadgeKind = "hoy" | "plazo" | "envio" | "no" | "zona";
+/** Clases del diseño (tienda.css): b-env (envío), b-no (no disponible), zona (falta el CP). */
+export type BadgeKind = "envio" | "no" | "zona";
 
 export type ProductBadge = { kind: BadgeKind; text: string; available: boolean };
 
 export const NO_ZONE_TEXT = "Elegí tu zona para ver el envío";
 /** Versión corta para el badge sobre la foto. */
 export const NO_ZONE_BADGE = "Elegí tu zona";
-export const UNAVAILABLE_TEXT = "No disponible en tu zona";
+export const UNAVAILABLE_TEXT = "Sin stock por ahora";
 
 export function productBadge(p: CatalogProduct, zone: ShopZone | null): ProductBadge {
   if (!zone) return { kind: "zona", text: NO_ZONE_BADGE, available: true };
   const a = availability(p.availabilityInput, zone.zone);
   if (!a.available) return { kind: "no", text: UNAVAILABLE_TEXT, available: false };
-  const kind: BadgeKind = a.source === "LOCAL" ? "hoy" : a.source === "ENCARGO" ? "plazo" : "envio";
-  return { kind, text: a.delivery, available: true };
+  return { kind: "envio", text: a.delivery, available: true };
 }
 
 export type PriceView = { list: string; transfer: string };
@@ -48,23 +47,15 @@ export function priceRange(key: string | undefined) {
   return PRICE_RANGES.find((r) => r.key === key);
 }
 
-export type CatalogFilters = { today: boolean; price?: PriceRangeKey };
+export type CatalogFilters = { price?: PriceRangeKey };
 
-/** "Entrega hoy" solo tiene sentido en MdP: fuera de MdP se ignora. */
 export function filterCatalog(
   products: CatalogProduct[],
   filters: CatalogFilters,
-  zone: ShopZone | null,
 ): CatalogProduct[] {
   const range = priceRange(filters.price);
-  return products.filter((p) => {
-    if (range && (p.price < range.min || p.price >= range.max)) return false;
-    if (filters.today && zone?.zone === "MDP") {
-      const a = availability(p.availabilityInput, "MDP");
-      if (!a.available || a.source !== "LOCAL") return false;
-    }
-    return true;
-  });
+  if (!range) return products;
+  return products.filter((p) => p.price >= range.min && p.price < range.max);
 }
 
 // ── Textos de envío por zona ─────────────────────────
@@ -83,18 +74,11 @@ export function shippingCopy(zone: ShopZone | null): ShippingCopy {
       text: "Ingresá tu CP y te mostramos desde qué monto no pagás envío.",
     };
   }
-  if (zone.zone === "MDP") {
-    return {
-      eyebrow: "mar del plata",
-      title: `gratis desde ${money(f.MDP)}`,
-      text: "Con productos en stock local, lo recibís mañana con cadete.",
-    };
-  }
   if (zone.zone === "AMBA") {
     return {
       eyebrow: "caba y gba",
       title: `gratis desde ${money(zoneLabel(zone) === "CABA" ? f.CABA : f.GBA)}`,
-      text: `En CABA, gratis desde ${money(f.CABA)}; en GBA, desde ${money(f.GBA)}. ${config.delivery.DROPSHIP_AMBA}.`,
+      text: `En CABA, gratis desde ${money(f.CABA)}; en GBA, desde ${money(f.GBA)}. ${config.delivery.AMBA}.`,
     };
   }
   return {
@@ -114,20 +98,8 @@ export function deliveryNote(
   if (!badge.available)
     return {
       title: UNAVAILABLE_TEXT,
-      text: "No llega a tu código postal. Mirá el resto del catálogo.",
+      text: "Ahora no podemos despacharlo. Mirá el resto del catálogo.",
     };
-  if (badge.kind === "hoy") {
-    return {
-      title: "Lo recibís mañana con cadete",
-      text: `Entrega al día siguiente en Mar del Plata. Envío gratis desde ${money(f.MDP)}.`,
-    };
-  }
-  if (badge.kind === "plazo") {
-    return {
-      title: badge.text,
-      text: `Te avisamos cuando esté listo para entregar en Mar del Plata. Envío gratis desde ${money(f.MDP)}.`,
-    };
-  }
   if (zone.zone === "AMBA") {
     return {
       title: badge.text,
