@@ -2,13 +2,16 @@
 
 El esquema ejecutable está en `prisma/schema.prisma`. Este doc explica las reglas. Estado: borrador 24/11/2026; pendiente confirmar con SM el cargo de dropship y el mínimo de compra (ver `11`).
 
+> **Cambio del 08/12 (Brai):** todo se vende por dropship de SM en todo el país; Mar del Plata pasa a ser Interior (envío cotizado, sin envío gratis). Se sacaron el cadete, el retiro, el envío en el día, las tandas, el encargo y `/amigos`. El stock propio se controla en el panel y sus ventas se cargan a mano (venta manual). Lo que sigue en este doc sobre LOCAL/ENCARGO queda como historia hasta el PR de limpieza.
+
 ## Zonas
 
 | Zona | Detección | Fuentes |
 |---|---|---|
-| MDP | CP 7600–7612 | LOCAL (hoy) → ENCARGO (5–10 días) → DROPSHIP directo (opcional, envío pago) |
 | AMBA | la cotización de SM trae `moova-flex` | DROPSHIP |
-| INTERIOR | resto | DROPSHIP |
+| INTERIOR | resto, Mar del Plata incluido (08/12) | DROPSHIP |
+
+El enum `Zone` de la base conserva `MDP` para pedidos viejos; la tienda ya no lo usa.
 
 CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; el resto de AMBA = GBA. Implementado en `src/lib/domain/zone.ts`.
 
@@ -16,15 +19,14 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 
 `availability(producto, zona)` → `{ available:false } | { available:true, source, delivery }`. Regla completa en `src/lib/domain/availability.ts`:
 
-- MDP: LOCAL si hay stock local; si no, ENCARGO si SM tiene stock; si no, no disponible.
-- AMBA/INTERIOR: DROPSHIP si hay oferta con stock (consumibles incluidos, Brai 04/12); si no, no disponible.
+- Todas las zonas: DROPSHIP si hay oferta DROPSHIP de SM con stock (consumibles incluidos, Brai 04/12); si no, no disponible. El stock propio no cuenta (08/12).
 
 ## Precios
 
 - `Product.price`: lista en pesos enteros, ya incluye +5 % para cubrir la comisión de MP.
 - Transferencia: `round(lista × (1 − 0.10))`. Parámetro `TRANSFER_DISCOUNT_PCT = 10` en `config.ts`.
 - Mercado Libre (canal ML, futuro): siempre MP, precio calculado aparte con su comisión.
-- Umbral de envío gratis sobre subtotal **a lista**: MdP 15.000 · CABA 30.000 · GBA 40.000.
+- Umbral de envío gratis sobre subtotal **a lista**: CABA 30.000 · GBA 40.000. Interior (MdP incluido): sin envío gratis.
 - Comunicación: "10 % OFF pagando por transferencia"; nunca recargo por tarjeta.
 
 ## Flujo al confirmar una venta (`PAID`)
@@ -52,7 +54,10 @@ El titular de la cuenta que ve el cliente en su banco es el titular real, no el 
 `EncargoStatus`: PENDIENTE → PEDIDO_A_PROVEEDOR → RECIBIDO → ENTREGADO · CANCELADO.
 Transiciones válidas centralizadas en `src/lib/orders/transitions.ts` (nadie escribe `status` directo).
 
-## Stock local
+## Stock propio y ventas manuales
+
+Desde el 08/12 el stock propio no se vende en la tienda. Se controla en `/panel/stock` (entradas y conteos) y cada venta a conocidos se carga a mano (**Venta**, solo OWNER): crea un `ManualSale` (unidades, precio cobrado, último costo de entrada, nota sin PII) y un `StockMovement` SALE. Se ve aparte en `/panel/ventas` y no entra en el % del operador. Anularla borra la venta y devuelve las unidades (`RETURN`).
+
 
 `LocalStock.quantity` se recalcula desde `StockMovement` (IN, SALE, ADJUST, RETURN). `unitCost` en IN incluye envío prorrateado del pedido semanal.
 

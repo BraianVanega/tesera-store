@@ -41,15 +41,15 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 
 ## Zona y disponibilidad en la UI
 
+> **Cambio del 08/12 (Brai):** todo se vende por dropship de SM en todo el país; Mar del Plata pasa a ser Interior (envío cotizado, sin envío gratis). Se sacaron el cadete, el retiro, el envío en el día, las tandas, el encargo y `/amigos`. El stock propio se controla en el panel y sus ventas se cargan a mano (venta manual). Lo que sigue en este doc sobre LOCAL/ENCARGO queda como historia hasta el PR de limpieza.
+
 - Chip de zona en el header: pide CP; guarda la zona en cookie `tsr_zona` (no es PII fuerte: solo CP y zona).
 - Badges (texto exacto):
-  - `Mañana en Mar del Plata` (LOCAL: cadete al día siguiente, salvo domingos; Brai 02/12). En el checkout de MdP hay además **Retiro en {barrio}** (gratis, en el día; `PICKUP_*`) y **Envío en el día** ("A coordinar" por WhatsApp, solo si todo sale de stock propio)
-  - `Llega en 5 a 10 días` (ENCARGO; se muestra como texto de plazo normal, **sin badge destacado**: es lo habitual en un e-commerce. Solo "Mañana en Mar del Plata" lleva badge resaltado)
-  - `Llega en 24 h` (AMBA: CABA y GBA, DROPSHIP con el envío de SM; Brai 02/12)
-  - `Envío a todo el país` (Interior, DROPSHIP): el plazo es el del transporte y se muestra en el checkout con la cotización
-  - `No disponible en tu zona`
+  - `Llega en 24 h` (AMBA: CABA y GBA, DROPSHIP con el envío de SM; Brai 02/12). Banner de la cabecera: "Envíos en 24 h en CABA" (`config.announcement`, Brai 08/12)
+  - `Envío a todo el país` (Interior, Mar del Plata incluido): el plazo es el del transporte y se muestra en el checkout con la cotización
+  - `Sin stock por ahora`
 - Sin CP cargado: mostrar precio y badge genérico "Elegí tu zona para ver el envío".
-- Fuera de MdP, sin oferta de dropship con stock → "No disponible en tu zona" (consumibles incluidos: se venden en todas las zonas).
+- Sin oferta de dropship con stock → "Sin stock por ahora" (consumibles incluidos: se venden en todas las zonas).
 - Todo se calcula con `availability()`; la UI solo renderiza.
 
 ## Precio
@@ -61,8 +61,7 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 ## Estados de pedido (Seguimiento)
 
 `Pendiente de pago → Pagado → En preparación → Enviado → Entregado` · `Cancelado`.
-Productos que no están en stock local (internamente "encargos"): `Confirmado → En camino a Mar del Plata → Listo para entregar`. El término "encargo" es solo interno (panel, base de datos); al cliente se le habla de plazo de llegada.
-Mapeo a `OrderStatus` / `EncargoStatus` en `03-modelo-datos.md`.
+Una sola entrega por pedido (todo sale de SM).Mapeo a `OrderStatus` / `EncargoStatus` en `03-modelo-datos.md`.
 
 ## Hero 3D (solo desktop)
 

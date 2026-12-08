@@ -2,7 +2,7 @@
 
 Tienda online de "bienestar íntimo" (sex shop) para Argentina, con **envío discreto** como diferencial. Front propio en Next.js (no Tiendanube ni Shopify: el "modo discreto" y el checkout a medida no entran en una plataforma cerrada).
 
-Dueño técnico: Brai (nk.studio, Mar del Plata). Operador del día a día: Eric. **No es socio**: cobra un % de las ganancias solo al comienzo, hasta que el negocio se estabilice; el esquema puede cambiar, por eso el % es configuración (`config.operatorProfitSharePct`), nunca un número fijo en el código ni en la UI. Idioma de trabajo: **español** (código y commits en inglés, textos de UI y docs en español rioplatense).
+Dueño técnico: Brai (nk.studio, Mar del Plata). Operador del día a día: Eric, que **se suma más adelante** (Brai, 08/12): hasta entonces opera Brai y `config.operatorProfitSharePct` es 0. **No es socio**: cobrará un % de las ganancias solo al comienzo, hasta que el negocio se estabilice; el esquema puede cambiar, por eso el % es configuración (`config.operatorProfitSharePct`), nunca un número fijo en el código ni en la UI. Idioma de trabajo: **español** (código y commits en inglés, textos de UI y docs en español rioplatense).
 
 > Leé este archivo entero antes de tocar nada. El detalle vive en `docs/`. Si algo de acá contradice un doc, gana este archivo y avisá.
 
@@ -55,12 +55,12 @@ pnpm sm:sync [stock|products [--full] [--images]|quote --cp 1824|provinces]  # S
 
 ## Reglas de negocio que NO se negocian
 
-1. **Zonas por código postal.** MdP = CP 7600–7612. CABA/GBA = AMBA (se confirma con la cotización de SM: trae `moova-flex`). Resto = Interior. Ver `src/lib/domain/zone.ts`.
-2. **Disponibilidad** la decide `availability()` (`src/lib/domain/availability.ts`). Nunca la UI. Consumibles (geles, aceites, preservativos) se venden en todas las zonas, también por dropship (Brai, 04/12: el cargo de SM por pedido no afecta el margen).
+1. **Todo se vende por dropship de SM** (Brai, 08/12), en todo el país, Mar del Plata incluido. **Zonas por código postal:** CABA/GBA = AMBA (se confirma con la cotización de SM: trae `moova-flex`); el resto, MdP incluido, = Interior. Ver `src/lib/domain/zone.ts`. El **stock propio** de Brai no se vende en la tienda: se controla en el panel (Stock) y sus ventas se cargan a mano (**venta manual**, `ManualSale`), aparte de la liquidación del operador.
+2. **Disponibilidad** la decide `availability()` (`src/lib/domain/availability.ts`). Nunca la UI. Disponible = oferta DROPSHIP de SM con stock. Consumibles (geles, aceites, preservativos) incluidos (Brai, 04/12).
 3. **Doble precio.** `Product.price` es precio de lista (incluye +5 % por comisión de MP). Transferencia = `round(lista × 0.9)`, se comunica como "10 % OFF pagando por transferencia", **jamás** como recargo por tarjeta (Ley de tarjetas).
-4. **Envío gratis** se calcula sobre el subtotal **a precio de lista**: MdP $15.000 · CABA $30.000 · GBA $40.000. Interior: sin envío gratis por ahora. Valores en `src/lib/config.ts`, no hardcodeados en componentes.
-5. **Transferencia:** pedido `PENDING_PAYMENT`, vence en 24 h, reserva stock. Dropship/encargo se disparan recién en `PAID`. Vencido → `CANCELLED` y libera stock. Eric verifica desde el panel.
-6. **Plazos (Brai, 02/12):** MdP con stock propio → **"Llega mañana"** (cadete al día siguiente); CABA/GBA → **"Llega en 24 h"**; Interior → el plazo del transporte, tomado de la cotización. El cadete de MdP no entrega los domingos (comprado un sábado → "Llega el lunes", `courierDay`). En MdP también: **retiro** gratis en el día (barrio y horario por env; la dirección solo con el pedido pago) y **envío en el día** si todo sale de stock propio (el costo se coordina por WhatsApp y se paga aparte). **Carrito mixto en MdP:** dos tandas ("Llega mañana" y "Llega en 5 a 10 días"), o todo junto si el cliente lo prefiere. **"Encargo" es término interno**: nunca aparece en textos al cliente; solo lo que llega mañana en MdP se destaca. Los textos viven en `config.delivery`.
+4. **Envío gratis** se calcula sobre el subtotal **a precio de lista**: CABA $30.000 · GBA $40.000. Interior (MdP incluido): sin envío gratis por ahora. Valores en `src/lib/config.ts`, no hardcodeados en componentes.
+5. **Transferencia:** pedido `PENDING_PAYMENT`, vence en 24 h. El despacho a SM se dispara recién en `PAID`. Vencido → `CANCELLED`. Se verifica desde el panel.
+6. **Plazos:** CABA/GBA → **"Llega en 24 h"** (Brai, 02/12), y "Envíos en 24 h en CABA" va en el banner de la cabecera (`config.announcement`, Brai 08/12); Interior → el plazo del transporte, tomado de la cotización. Una sola entrega por pedido. **"Encargo" es término interno**: nunca aparece en textos al cliente. Los textos viven en `config.delivery`.
 7. **Pedido a SM:** `externalOrderId = order.code`. SM es idempotente por ese campo (reenviar devuelve `yaExistia:true`), así que se puede reintentar ante timeout. SM acepta pedidos aun sin stock (solo avisa con `warning`): la prevención de sobreventa es nuestra. Usar el `quoteId` cotizado en el **checkout** (con calle y número), no el del carrito. No enviar el email del comprador a SM.
 8. **Los webhooks de MP se verifican** (firma + consulta del pago a la API) y son idempotentes por `payment.id`.
 
