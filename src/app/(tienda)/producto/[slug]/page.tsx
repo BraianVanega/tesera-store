@@ -11,6 +11,7 @@ import { categoryBySlug } from "@/lib/catalog/categories";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import { availability } from "@/lib/domain/availability";
 import { env } from "@/lib/env";
+import { metaDescription } from "@/lib/seo/help";
 import { breadcrumbLd, productLd } from "@/lib/seo/jsonld";
 import { getCatalog, getCatalogProduct, readZone } from "@/lib/shop/data";
 import { formatMoney } from "@/lib/shop/format";
@@ -24,7 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const cat = categoryBySlug(p.category);
   return {
     title: `${p.name}${cat ? ` · ${cat.name}` : ""}`,
-    description: `${p.name}${p.description ? `: ${p.description}` : ""}. Sex shop online con envío discreto en caja neutra y 10% OFF por transferencia.`,
+    description: metaDescription(
+      `${p.name}${p.description ? `: ${p.description}` : ""}. Sex shop online con envío discreto en caja neutra y 10% OFF por transferencia.`,
+    ),
     alternates: { canonical: `/producto/${p.slug}` },
   };
 }
@@ -57,7 +60,7 @@ async function Product({ params }: Pick<Props, "params">) {
           // Disponibilidad igual en todas las zonas: todo sale por dropship de SM.
           productLd(
             site,
-            { ...p, image: p.images[0]?.url },
+            { ...p, images: p.images.map((i) => i.url), category: cat?.name },
             availability(p.availabilityInput, "INTERIOR").available,
           ),
           breadcrumbLd(site, [

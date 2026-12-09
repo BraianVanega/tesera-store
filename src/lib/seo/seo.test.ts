@@ -6,11 +6,14 @@ import {
   blogPostingLd,
   breadcrumbLd,
   faqLd,
+  itemListLd,
   organizationLd,
   productLd,
   serializeLd,
+  webPageLd,
   websiteLd,
 } from "./jsonld";
+import { ALL_FAQ, SHIPPING_ANSWER, metaDescription, shippingTable } from "./help";
 import { llmsTxt } from "./llms";
 import { PRIVATE_PATHS, TRAINING_BOTS, robotsRules } from "./robots";
 import { sitemapEntries } from "./sitemap";
@@ -43,6 +46,8 @@ describe("JSON-LD", () => {
       "@type": "Organization",
       "@id": `${SITE}/#org`,
       url: `${SITE}/`,
+      logo: { url: `${SITE}/logo.png`, width: 512, height: 512 },
+      sameAs: ["https://www.instagram.com/tesera.sexshop/"],
     });
     expect(websiteLd(SITE)).toMatchObject({
       "@type": "WebSite",
@@ -98,13 +103,50 @@ describe("JSON-LD", () => {
         availability: "https://schema.org/OutOfStock",
       },
     });
-    const full = productLd(SITE, { ...p, description: "Neutro", image: "https://x/y.jpg" }, true);
+    const full = productLd(
+      SITE,
+      {
+        ...p,
+        description: "Neutro",
+        images: ["https://x/y.jpg", "https://x/z.jpg"],
+        brand: "Satisfyer",
+        category: "Succionadores",
+      },
+      true,
+    );
     expect(full).toMatchObject({
       description: "Neutro",
-      image: "https://x/y.jpg",
-      offers: { availability: "https://schema.org/InStock" },
+      image: ["https://x/y.jpg", "https://x/z.jpg"],
+      brand: { "@type": "Brand", name: "Satisfyer" },
+      category: "Succionadores",
+      offers: {
+        availability: "https://schema.org/InStock",
+        itemCondition: "https://schema.org/NewCondition",
+      },
     });
-    expect(productLd(SITE, p, true)).not.toHaveProperty("description");
+    const bare = productLd(SITE, { ...p, images: [] }, true);
+    for (const k of ["description", "image", "brand", "category"])
+      expect(bare).not.toHaveProperty(k);
+  });
+
+  it("catálogo: página de colección con los productos en orden (máx. 30)", () => {
+    const items = Array.from({ length: 35 }, (_, i) => ({ slug: `p${i}`, name: `P${i}` }));
+    const ld = itemListLd(SITE, "/sex-shop/lubricantes", "Lubricantes", items) as {
+      mainEntity: { numberOfItems: number; itemListElement: { position: number; url: string }[] };
+    };
+    expect(ld).toMatchObject({ "@type": "CollectionPage", url: `${SITE}/sex-shop/lubricantes` });
+    expect(ld.mainEntity.numberOfItems).toBe(35);
+    expect(ld.mainEntity.itemListElement).toHaveLength(30);
+    expect(ld.mainEntity.itemListElement[0]).toMatchObject({
+      position: 1,
+      url: `${SITE}/producto/p0`,
+    });
+  });
+
+  it("página informativa con fecha de revisión", () => {
+    expect(
+      webPageLd(SITE, { path: "/x", name: "X", description: "d", dateModified: "2026-12-09" }),
+    ).toMatchObject({ "@type": "WebPage", url: `${SITE}/x`, dateModified: "2026-12-09" });
   });
 
   it("serializa escapando < para no cerrar el script", () => {
@@ -144,6 +186,8 @@ describe("sitemap", () => {
         `${SITE}/blog`,
         `${SITE}/blog/categoria/lubricantes`,
         `${SITE}/blog/guia-lubricantes`,
+        `${SITE}/envios-discretos`,
+        `${SITE}/preguntas-frecuentes`,
       ]),
     );
     expect(list.some((u) => /carrito|checkout|pedido|panel/.test(u))).toBe(false);
@@ -167,5 +211,42 @@ describe("llms.txt", () => {
     expect(txt).toContain(`- [${post.title}](${SITE}/blog/guia-lubricantes): ${post.description}`);
     expect(txt).toContain(`${SITE}/blog/categoria/envios-y-discrecion`);
     expect(txt).toMatch(/Envío gratis desde \$\s?30\.000 en CABA/);
+    expect(txt).toContain(`- [Envíos discretos](${SITE}/envios-discretos): ${SHIPPING_ANSWER}`);
+    expect(txt).toContain(`${SITE}/preguntas-frecuentes`);
+  });
+});
+
+describe("páginas de ayuda", () => {
+  it("la respuesta corta tiene entre 40 y 60 palabras (GEO, docs/09)", () => {
+    const words = SHIPPING_ANSWER.split(/\s+/).length;
+    expect(words).toBeGreaterThanOrEqual(40);
+    expect(words).toBeLessThanOrEqual(60);
+    expect(SHIPPING_ANSWER).toContain("llega en 24 h");
+    expect(SHIPPING_ANSWER).toContain("TESERA");
+  });
+  it("plazos y envío gratis por zona salen de config", () => {
+    const [caba, gba, interior] = shippingTable();
+    expect(caba).toMatchObject({ zone: "CABA", delivery: "Llega en 24 h" });
+    expect(caba!.freeFrom).toMatch(/30\.000/);
+    expect(gba!.freeFrom).toMatch(/40\.000/);
+    expect(interior!.freeFrom).toBe("Se cotiza con tu CP");
+    expect(shippingTable({ CABA: 1, GBA: 2, INTERIOR: 90_000 })[2]!.freeFrom).toMatch(/90\.000/);
+  });
+  it("las preguntas usan los valores de config y no hablan de devoluciones", () => {
+    const text = ALL_FAQ.flatMap((g) => g.items.map((f) => `${f.q} ${f.a}`)).join(" ");
+    expect(text).toContain("10% OFF");
+    expect(text).toContain("24 horas");
+    expect(text).not.toMatch(/devoluci|reembols/i);
+    for (const g of ALL_FAQ) expect(g.items.length).toBeGreaterThan(0);
+  });
+  it("meta description ≤ 155, cortada en una palabra", () => {
+    expect(metaDescription("  corta   y   limpia ")).toBe("corta y limpia");
+    const long = `${"palabra ".repeat(40)}fin`;
+    const d = metaDescription(long);
+    expect(d.length).toBeLessThanOrEqual(155);
+    expect(d.endsWith("palabra…")).toBe(true);
+    // Sin espacios razonables: corta igual, sin pasarse.
+    expect(metaDescription("x".repeat(200))).toHaveLength(155);
+    expect(metaDescription("hola, ".repeat(40))).toMatch(/hola…$/);
   });
 });

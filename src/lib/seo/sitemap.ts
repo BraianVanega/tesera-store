@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { BLOG_CATEGORIES, type Post } from "../blog/schema";
 import { CATEGORIES } from "../catalog/categories";
+import { HELP_UPDATED } from "./help";
 
 /**
- * Entradas del sitemap (docs/09): home, catálogo, categorías, productos publicados, guías y temas.
+ * Entradas del sitemap (docs/09): home, catálogo, categorías, productos publicados, páginas de
+ * ayuda, guías y temas.
  * Nunca rutas sensibles (carrito, checkout, pedido, panel). Puro: lo usa `src/app/sitemap.ts`.
  */
 export function sitemapEntries(
@@ -29,6 +31,18 @@ export function sitemapEntries(
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
+    {
+      url: u("/envios-discretos"),
+      lastModified: HELP_UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
+      url: u("/preguntas-frecuentes"),
+      lastModified: HELP_UPDATED,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
     {
       url: u("/blog"),
       changeFrequency: "weekly",

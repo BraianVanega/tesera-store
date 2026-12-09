@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { JsonLd } from "@/components/seo/json-ld";
 import { CATEGORIES, categoryBySlug } from "@/lib/catalog/categories";
+import { env } from "@/lib/env";
+import { breadcrumbLd, itemListLd } from "@/lib/seo/jsonld";
 import { getCatalog, readZone } from "@/lib/shop/data";
 import { pluralize } from "@/lib/shop/format";
 import {
@@ -106,10 +109,23 @@ async function CatalogBody({
     href: hrefFor(base, { ...filters, price: filters.price === r.key ? undefined : r.key }),
   }));
 
+  const site = env().SITE_URL;
+  const catName = category ? categoryBySlug(category)?.name : undefined;
   return (
     <div
       className={`${wrap} pb-10 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:pt-6 lg:pb-20`}
     >
+      {/* Datos estructurados de la URL canónica (sin filtros), en el orden de la página. */}
+      <JsonLd
+        data={[
+          itemListLd(site, base, catName ?? "Sex shop online", stockFirst(inCategory)),
+          breadcrumbLd(site, [
+            { name: "Inicio", path: "/" },
+            { name: "Sex shop", path: "/sex-shop" },
+            ...(category && catName ? [{ name: catName, path: base }] : []),
+          ]),
+        ]}
+      />
       {/* Filtros: chips horizontales en mobile, columna en desktop */}
       <aside
         aria-label="Filtros"
