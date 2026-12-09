@@ -9,6 +9,7 @@ import {
   type QuotedOption,
 } from "../shop/checkout";
 import type { CartCookie, ShopZone } from "../shop/session";
+import { loadSmRecipes } from "../sm/recipes";
 import { orderCode, trackingToken } from "./code";
 
 /**
@@ -76,16 +77,12 @@ export async function createOrder(
     throw new CheckoutError("Elegí la sucursal donde vas a retirar.");
   }
 
-  // Costo al momento (para la liquidación): el de la oferta DROPSHIP de SM.
-  const offers = await db.supplierOffer.findMany({
-    where: {
-      productId: { in: checkout.lines.map((l) => l.productId) },
-      supplier: "SM",
-      mode: "DROPSHIP",
-    },
-    select: { productId: true, cost: true },
-  });
-  const cost = (productId: string) => offers.find((o) => o.productId === productId)?.cost ?? null;
+  // Costo al momento (para la liquidación): el de la oferta DROPSHIP de SM (combo: sus partes).
+  const { costs } = await loadSmRecipes(
+    db,
+    checkout.lines.map((l) => l.productId),
+  );
+  const cost = (productId: string) => costs.get(productId) ?? null;
 
   const due = paymentDueAt(input.method, now);
   const f = input.form;

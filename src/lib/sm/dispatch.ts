@@ -1,6 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
+import { expandSmLines } from "../domain/combo";
 import { orderTransitions, type OrderStatus } from "../orders/transitions";
 import type { SmClient } from "./client";
+import { loadSmRecipes } from "./recipes";
 import type { SmOrderRequest } from "./schemas";
 
 /**
@@ -99,28 +101,22 @@ export async function dispatchOrder(
 ): Promise<DispatchOutcome> {
   const order = await db.order.findUniqueOrThrow({
     where: { id: orderId },
-    include: {
-      items: {
-        where: { source: "DROPSHIP" },
-        include: {
-          product: { include: { offers: { where: { supplier: "SM", mode: "DROPSHIP" } } } },
-        },
-      },
-    },
+    include: { items: { where: { source: "DROPSHIP" } } },
   });
 
   if (!DISPATCHABLE.includes(order.status)) return { status: "skipped", reason: "not-paid" };
   if (order.items.length === 0) return { status: "skipped", reason: "no-dropship" };
   if (order.supplierOrderId != null) return { status: "skipped", reason: "already-dispatched" };
 
-  const lines = order.items.flatMap((i) => {
-    const sku = i.product.offers[0]?.supplierSku;
-    return sku ? [{ sku, quantity: i.quantity }] : [];
-  });
-  const built: BuildResult =
-    lines.length === order.items.length
-      ? buildSmOrder({ ...order, lines })
-      : { ok: false, missing: ["sku de SM"] };
+  // Los combos se desarman en sus partes (docs/03 "Combos").
+  const { recipes } = await loadSmRecipes(
+    db,
+    order.items.map((i) => i.productId),
+  );
+  const { lines, missing } = expandSmLines(order.items, recipes);
+  const built: BuildResult = missing.length
+    ? { ok: false, missing: ["sku de SM"] }
+    : buildSmOrder({ ...order, lines });
   if (!built.ok) {
     await db.order.update({
       where: { id: order.id },

@@ -217,6 +217,7 @@ describe("producto de catálogo", () => {
         syncedAt: now,
       },
     ],
+    components: [] as Parameters<typeof toCatalogProduct>[0]["components"],
   };
 
   it("arma la entrada de availability con las ofertas de SM (el stock propio no cuenta)", () => {
@@ -233,6 +234,59 @@ describe("producto de catálogo", () => {
     const p = toCatalogProduct(row, later);
     expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 0 }]);
     expect(p.lowStock).toBe(false);
+  });
+
+  it("combo: stock y fotos de los componentes; sin fotos propias usa las de ellos", () => {
+    const part = (id: string, stock: number, img: string) => ({
+      ...row,
+      id,
+      images: [{ id: `i-${id}`, productId: id, url: img, sourceUrl: null, position: 1 }],
+      offers: [{ ...row.offers[0]!, id: `o-${id}`, productId: id, supplierSku: id, stock }],
+    });
+    const combo = {
+      ...row,
+      id: "c1",
+      offers: [],
+      components: [
+        { comboId: "c1", productId: "a", quantity: 1, product: part("a", 5, "/a.jpg") },
+        { comboId: "c1", productId: "b", quantity: 2, product: part("b", 5, "/b.jpg") },
+      ],
+    };
+    const p = toCatalogProduct(combo, now);
+    expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 2 }]);
+    expect(p.lowStock).toBe(true);
+    expect(p.images).toEqual([
+      { url: "/a.jpg", position: 1 },
+      { url: "/b.jpg", position: 2 },
+    ]);
+
+    const own = toCatalogProduct(
+      {
+        ...combo,
+        images: [
+          {
+            id: "x",
+            productId: "c1",
+            url: "/c.jpg",
+            sourceUrl: null,
+            position: 1,
+          },
+        ],
+      },
+      now,
+    );
+    expect(own.images).toEqual([{ url: "/c.jpg", position: 1 }]);
+
+    const broken = toCatalogProduct(
+      {
+        ...combo,
+        components: [
+          { ...combo.components[0]!, product: { ...part("a", 5, "/a.jpg"), offers: [] } },
+        ],
+      },
+      now,
+    );
+    expect(broken.availabilityInput.offers).toEqual([]);
   });
 });
 

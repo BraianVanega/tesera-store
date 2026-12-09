@@ -1,6 +1,8 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { db } from "../db";
+import { expandSmLines } from "../domain/combo";
+import { loadSmRecipes } from "../sm/recipes";
 import { smClient, smQuoter } from "../sm/server";
 import { buildCheckout, needsQuote, type CheckoutPlan, type QuotedOption } from "./checkout";
 import { getCartProducts, readCart, readZone } from "./data";
@@ -18,7 +20,7 @@ export type CheckoutQuote = { quoteId: string | null; options: QuotedOption[]; a
 
 /**
  * Cotización de CHECKOUT (con calle y número, y sucursal si aplica): su `quoteId` es el que se
- * manda a SM al despachar (docs/04). Ítems = SKUs de SM de las líneas dropship.
+ * manda a SM al despachar (docs/04). Ítems = SKUs de SM de las líneas, con los combos desarmados.
  */
 export async function quoteForCheckout(
   c: CheckoutPlan,
@@ -33,17 +35,13 @@ export async function quoteForCheckout(
   if (!needsQuote(c)) return null;
   const quote = smQuoter();
   if (!quote) throw new Error("SM no está configurado");
-  const offers = await db().supplierOffer.findMany({
-    where: {
-      productId: { in: c.lines.map((l) => l.productId) },
-      supplier: "SM",
-      mode: "DROPSHIP",
-    },
-    select: { productId: true, supplierSku: true },
-  });
-  const sku = new Map(offers.map((o) => [o.productId, o.supplierSku]));
-  const items = c.lines.map((l) => ({ sku: sku.get(l.productId)!, cantidad: l.quantity }));
-  if (items.some((i) => !i.sku)) throw new Error("Producto sin SKU de SM");
+  const { recipes } = await loadSmRecipes(
+    db(),
+    c.lines.map((l) => l.productId),
+  );
+  const expanded = expandSmLines(c.lines, recipes);
+  if (expanded.missing.length) throw new Error("Producto sin SKU de SM");
+  const items = expanded.lines.map((l) => ({ sku: l.sku, cantidad: l.quantity }));
 
   const q = await quote(
     {
