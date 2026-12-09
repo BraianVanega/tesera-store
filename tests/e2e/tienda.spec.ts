@@ -98,6 +98,11 @@ test("modo discreto: persiste, título neutro y 'Salir ya' limpia y se va", asyn
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "discreto");
   await expect(page).toHaveTitle("Mi pedido");
+  // Favicon neutro (punto gris) desde el primer pintado.
+  for (const href of await page
+    .locator('link[rel~="icon"]')
+    .evaluateAll((ls) => ls.map((l) => l.getAttribute("href"))))
+    expect(href).toMatch(/^data:image\/svg\+xml/);
   await page.getByRole("link", { name: "Lubricantes" }).first().click();
   await expect(page).toHaveURL(/lubricantes/);
   await expect(page).toHaveTitle("Mi pedido");
@@ -113,9 +118,13 @@ test("apagar el modo discreto restaura el título real", async ({ page }) => {
   await page.goto("/sex-shop");
   const real = await page.title();
   const toggle = page.getByRole("switch", { name: "Modo discreto" });
+  const icon = page.locator('link[rel="icon"][type="image/svg+xml"]');
+  const realIcon = await icon.getAttribute("href");
   await toggle.click();
   await expect(page).toHaveTitle("Mi pedido");
+  await expect(icon).toHaveAttribute("href", /^data:/);
   await toggle.click();
   await expect(page).toHaveTitle(real);
+  await expect(icon).toHaveAttribute("href", realIcon!);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
 });
