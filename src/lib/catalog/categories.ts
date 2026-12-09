@@ -1,15 +1,20 @@
 /**
- * Categorías de la tienda (las del diseño aprobado, design/reference/Tienda-Home).
+ * Categorías de la tienda: las del diseño aprobado más el reparto de Brai (09/12), que agrupa las
+ * ~60 subcategorías de SM en 10. "kits" dejó de existir (sus productos pasaron a otras).
  * El slug va en la URL literal para SEO: /sex-shop/[categoria] (docs/01, docs/09).
  * `silhouette`: forma CSS que se muestra mientras el producto no tiene fotos reales (docs/02).
  */
 export const CATEGORIES = [
   { slug: "succionadores", name: "Succionadores", silhouette: "sh-glow" },
   { slug: "vibradores", name: "Vibradores", silhouette: "sh-night" },
-  { slug: "anal", name: "Anal", silhouette: "sh-skin" },
+  { slug: "dildos", name: "Dildos", silhouette: "sh-skin" },
+  { slug: "anal", name: "Anal", silhouette: "sh-night" },
+  { slug: "para-el", name: "Para él", silhouette: "sh-x" },
+  { slug: "parejas", name: "Parejas", silhouette: "sh-glow" },
+  { slug: "fetiche-bdsm", name: "Fetiche y BDSM", silhouette: "sh-kit" },
   { slug: "lubricantes", name: "Lubricantes", silhouette: "sh-bottle" },
+  { slug: "cuidado-y-bienestar", name: "Cuidado y bienestar", silhouette: "sh-jar" },
   { slug: "lenceria", name: "Lencería", silhouette: "sh-lace" },
-  { slug: "kits", name: "Kits", silhouette: "sh-kit" },
 ] as const;
 
 export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
