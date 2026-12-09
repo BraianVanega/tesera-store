@@ -9,6 +9,7 @@ import {
   filterCatalog,
   priceRange,
   productBadge,
+  stockFirst,
 } from "@/lib/shop/view";
 import { ProductCard, ProductGridSkeleton } from "./product";
 
@@ -90,7 +91,7 @@ async function CatalogBody({
   const all = await getCatalog();
   const filters = parseFilters(sp);
   const inCategory = category ? all.filter((p) => p.category === category) : all;
-  const products = filterCatalog(inCategory, filters);
+  const products = stockFirst(filterCatalog(inCategory, filters));
   const base = category ? `/sex-shop/${category}` : "/sex-shop";
 
   const categoryLinks = [{ slug: undefined, name: "Todo" }, ...CATEGORIES].map((c) => {

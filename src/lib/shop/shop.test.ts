@@ -16,7 +16,15 @@ import {
   zoneFromCp,
   zoneLabel,
 } from "./session";
-import { deliveryNote, filterCatalog, priceView, productBadge, shippingCopy } from "./view";
+import {
+  deliveryNote,
+  filterCatalog,
+  homePicks,
+  priceView,
+  productBadge,
+  shippingCopy,
+  stockFirst,
+} from "./view";
 
 const product = (p: Partial<CatalogProduct> & { sm?: number } = {}): CatalogProduct => ({
   id: p.id ?? "p1",
@@ -26,6 +34,7 @@ const product = (p: Partial<CatalogProduct> & { sm?: number } = {}): CatalogProd
   price: p.price ?? 54_900,
   category: "succionadores",
   brand: null,
+  featured: p.featured ?? false,
   images: [],
   silhouette: "sh-glow",
   lowStock: false,
@@ -172,6 +181,26 @@ describe("filtros del catálogo", () => {
   });
   it("sin filtro de precio → todo", () => {
     expect(filterCatalog(items, {})).toBe(items);
+  });
+});
+
+describe("orden del catálogo", () => {
+  const ids = (ps: CatalogProduct[]) => ps.map((p) => p.id);
+  const items = [
+    product({ id: "a", sm: 0 }),
+    product({ id: "b", sm: 3, featured: true }),
+    product({ id: "c", sm: 0, featured: true }),
+    product({ id: "d", sm: 1 }),
+    product({ id: "e", sm: 2, featured: true }),
+  ];
+
+  it("sin stock al final, sin cambiar el orden dentro de cada grupo", () => {
+    expect(ids(stockFirst(items))).toEqual(["b", "d", "e", "a", "c"]);
+  });
+  it("home: solo con stock, destacados primero y se completa con el resto", () => {
+    expect(ids(homePicks(items, 4))).toEqual(["b", "e", "d"]);
+    expect(ids(homePicks(items, 2))).toEqual(["b", "e"]);
+    expect(homePicks([product({ sm: 0, featured: true })], 4)).toEqual([]);
   });
 });
 

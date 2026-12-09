@@ -23,11 +23,15 @@ export type Availability =
  * DROPSHIP con stock. El plazo de AMBA es fijo; en el Interior es el de la cotización.
  */
 export function availability(p: ProductLike, zone: Zone): Availability {
-  const drop = p.offers.find((o) => o.mode === "DROPSHIP" && o.stock > 0);
-  if (!drop) return { available: false };
+  if (!inStock(p)) return { available: false };
   return {
     available: true,
     source: "DROPSHIP",
     delivery: zone === "AMBA" ? config.delivery.AMBA : config.delivery.INTERIOR,
   };
+}
+
+/** ¿Se puede vender en alguna zona? Hay una oferta DROPSHIP con stock (no depende de la zona). */
+export function inStock(p: ProductLike): boolean {
+  return p.offers.some((o) => o.mode === "DROPSHIP" && o.stock > 0);
 }

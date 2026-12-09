@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availability, type ProductLike } from "./availability";
+import { availability, inStock, type ProductLike } from "./availability";
 import {
   dropshipOrderCost,
   dropshipOrderMargin,
@@ -101,6 +101,11 @@ describe("dropship cost", () => {
 });
 
 describe("availability", () => {
+  it("inStock: hay oferta DROPSHIP con stock", () => {
+    expect(inStock({ offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 1 }] })).toBe(true);
+    expect(inStock({ offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 0 }] })).toBe(false);
+    expect(inStock({ offers: [{ supplier: "SM", mode: "STOCK", stock: 9 }] })).toBe(false);
+  });
   const base: ProductLike = { offers: [{ supplier: "SM", mode: "DROPSHIP", stock: 5 }] };
   it("todo el país por DROPSHIP, con plazos distintos", () => {
     expect(availability(base, "AMBA")).toEqual({
