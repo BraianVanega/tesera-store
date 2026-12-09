@@ -11,6 +11,7 @@ const p = (id: string, price: number, sm: number): CatalogProduct => ({
   price,
   category: "x",
   brand: null,
+  featured: false,
   images: [],
   silhouette: "sh-x",
   lowStock: false,

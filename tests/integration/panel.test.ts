@@ -104,6 +104,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     fixedPrice: null,
     isConsumable: true,
     published: true,
+    featured: false,
     ...over,
   });
 
@@ -211,6 +212,14 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
       price: 7_651, // 5.829 × 1,25 × 1,05
     });
     expect(await db.auditLog.count()).toBe(5);
+
+    const feat = await bulkApply(db, { action: "feature", ids: [gel.id, draft.id] }, user.id);
+    expect(feat.updated).toBe(2);
+    expect((await bulkApply(db, { action: "feature", ids: [gel.id] }, user.id)).updated).toBe(0);
+    const featured = await listAdminProducts(db, { ...parseCatalogFilters({}), dest: "si" });
+    expect(featured.rows.map((r) => r.featured)).toEqual([true, true]);
+    expect((await bulkApply(db, { action: "unfeature", ids: [draft.id] }, user.id)).updated).toBe(1);
+    expect((await listAdminProducts(db, { ...parseCatalogFilters({}), dest: "si" })).total).toBe(1);
   });
 
   it("márgenes: vista previa y aplicar sin tocar precios fijos", async () => {

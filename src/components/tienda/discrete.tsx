@@ -25,7 +25,13 @@ function writeCookie(name: string, value: string | null) {
       : `${name}=${value}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax${secure}`;
 }
 
-/** Ojo del header: prende/apaga el modo discreto. La cookie es propia y no sale del sitio. */
+/** Prende/apaga el modo discreto. La cookie es propia y no sale del sitio. */
+function setDiscrete(on: boolean) {
+  writeCookie(COOKIES.discrete, on ? "1" : null);
+  discreteGuard(on, DISCRETE.neutralTitle);
+}
+
+/** Ojo del header. */
 export function DiscreteToggle() {
   const on = useDiscrete();
   return (
@@ -36,12 +42,26 @@ export function DiscreteToggle() {
       aria-label="Modo discreto"
       title="Modo discreto"
       className="m-icon-btn"
-      onClick={() => {
-        writeCookie(COOKIES.discrete, on ? null : "1");
-        discreteGuard(!on, DISCRETE.neutralTitle);
-      }}
+      onClick={() => setDiscrete(!on)}
     >
       <EyeIcon slashed={on} />
+    </button>
+  );
+}
+
+/** Botón del banner de la home: invita a probar el modo discreto (o a salir, si ya está prendido). */
+export function DiscreteTry() {
+  const on = useDiscrete();
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className="m-pill self-start lg:self-end"
+      onClick={() => setDiscrete(!on)}
+    >
+      <EyeIcon size={20} slashed={on} />
+      {on ? "volver al modo normal" : "probar el modo discreto"}
     </button>
   );
 }

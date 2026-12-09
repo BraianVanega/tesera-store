@@ -19,6 +19,7 @@ export const catalogFiltersSchema = z.object({
   pub: z.enum(["", "si", "no"]).catch(""),
   stock: z.enum(["", "si"]).catch(""),
   costo: z.enum(["", "nuevo"]).catch(""),
+  dest: z.enum(["", "si"]).catch(""),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
 });
 
@@ -31,6 +32,7 @@ export function parseCatalogFilters(sp: Record<string, string | string[] | undef
     pub: first(sp.pub),
     stock: first(sp.stock),
     costo: first(sp.costo),
+    dest: first(sp.dest),
     page: first(sp.page) || 1,
   });
 }
@@ -68,6 +70,7 @@ export const productFormSchema = z
     fixedPrice: z.string().max(20).transform(parseFixedPrice),
     isConsumable: checkbox,
     published: checkbox,
+    featured: checkbox,
   })
   .superRefine((v, ctx) => {
     if (v.pricing === "margin" && v.marginPct === undefined) {
@@ -94,6 +97,7 @@ export const productFormSchema = z
       fixedPrice: fixed ?? null,
       isConsumable: v.isConsumable,
       published: v.published,
+      featured: v.featured,
     };
   });
 
@@ -111,6 +115,7 @@ export function readProductForm(form: FormData) {
     fixedPrice: get("fixedPrice") ?? "",
     isConsumable: form.get("isConsumable"),
     published: form.get("published"),
+    featured: form.get("featured"),
   });
 }
 
@@ -175,6 +180,14 @@ export const bulkSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("unpublish"),
+    ids: z.array(z.string().min(1).max(40)).min(1).max(100),
+  }),
+  z.object({
+    action: z.literal("feature"),
+    ids: z.array(z.string().min(1).max(40)).min(1).max(100),
+  }),
+  z.object({
+    action: z.literal("unfeature"),
     ids: z.array(z.string().min(1).max(40)).min(1).max(100),
   }),
   z.object({

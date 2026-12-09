@@ -784,3 +784,13 @@
     font-size: 32px;
   }
 }
+
+/* Carrusel (components/tienda/rail.tsx): en desktop se navega con flechas, sin barra. */
+@media (min-width: 1024px) {
+  .rail {
+    scrollbar-width: none;
+  }
+  .rail::-webkit-scrollbar {
+    display: none;
+  }
+}

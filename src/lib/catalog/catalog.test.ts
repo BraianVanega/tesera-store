@@ -196,6 +196,7 @@ describe("producto de catálogo", () => {
     brand: null,
     isConsumable: true,
     published: true,
+    featured: false,
     createdAt: now,
     updatedAt: now,
     images: [],

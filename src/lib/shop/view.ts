@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { availability } from "../domain/availability";
+import { availability, inStock } from "../domain/availability";
 import { transferPrice } from "../domain/pricing";
 import type { CatalogProduct } from "../catalog/queries";
 import { formatMoney } from "./format";
@@ -56,6 +56,28 @@ export function filterCatalog(
   const range = priceRange(filters.price);
   if (!range) return products;
   return products.filter((p) => p.price >= range.min && p.price < range.max);
+}
+
+// ── Orden ────────────────────────────────────────
+
+/** Con stock primero; dentro de cada grupo se respeta el orden que venía (estable). */
+export function stockFirst(products: CatalogProduct[]): CatalogProduct[] {
+  return [
+    ...products.filter((p) => inStock(p.availabilityInput)),
+    ...products.filter((p) => !inStock(p.availabilityInput)),
+  ];
+}
+
+/**
+ * "Lo más elegido" de la home: solo productos con stock; primero los destacados en el panel y,
+ * si no alcanzan, se completa con el resto (en el orden que venía: los últimos publicados).
+ */
+export function homePicks(products: CatalogProduct[], count: number): CatalogProduct[] {
+  const available = products.filter((p) => inStock(p.availabilityInput));
+  return [...available.filter((p) => p.featured), ...available.filter((p) => !p.featured)].slice(
+    0,
+    count,
+  );
 }
 
 // ── Textos de envío por zona ─────────────────────────

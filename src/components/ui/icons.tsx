@@ -57,3 +57,15 @@ export function CloseIcon({ size = 18, className }: P) {
     </svg>
   );
 }
+
+export function ChevronIcon({
+  size = 20,
+  dir = "right",
+  className,
+}: P & { dir?: "left" | "right" }) {
+  return (
+    <svg {...base(size)} strokeWidth={2} className={className}>
+      <path d={dir === "right" ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
+    </svg>
+  );
+}

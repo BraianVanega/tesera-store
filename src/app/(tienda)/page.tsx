@@ -5,13 +5,15 @@ import { Hero } from "@/components/tienda/hero";
 import { ProductCard, ProductGridSkeleton } from "@/components/tienda/product";
 import { Ticker } from "@/components/tienda/ticker";
 import { ZoneForm } from "@/components/tienda/zone";
+import { DiscreteTry } from "@/components/tienda/discrete";
+import { Rail } from "@/components/tienda/rail";
 import { PinIcon } from "@/components/ui/icons";
 import { CATEGORIES, isCategory } from "@/lib/catalog/categories";
 import { env } from "@/lib/env";
 import { organizationLd, websiteLd } from "@/lib/seo/jsonld";
 import { getCatalog, readZone } from "@/lib/shop/data";
 import { zoneLabel } from "@/lib/shop/session";
-import { productBadge, shippingCopy } from "@/lib/shop/view";
+import { homePicks, productBadge, shippingCopy } from "@/lib/shop/view";
 
 const CATEGORY_NOTES: Record<string, string> = {
   succionadores: "estimulación suave",
@@ -42,6 +44,9 @@ const DISCRETION = [
     text: "Con un toque en el ojo, la tienda se ve oscura y neutra, con fotos difuminadas.",
   },
 ];
+
+/** Tarjetas del carrusel "lo más elegido" (destacados primero, solo con stock). */
+const TOP_COUNT = 8;
 
 const wrap = "mx-auto w-full max-w-[1280px] px-5 lg:px-14";
 
@@ -75,6 +80,24 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Link href="/sex-shop" className="m-pill m-pill-ghost mt-6 w-full lg:hidden">
           ver todo el catálogo
         </Link>
+      </section>
+
+      <section aria-labelledby="h-modo" className="t-dark mt-10 bg-dark text-text lg:mt-[72px]">
+        <div
+          className={`${wrap} flex flex-col gap-3.5 py-10 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:py-16`}
+        >
+          <div className="flex flex-col gap-3.5 lg:gap-[18px]">
+            <p className="m-eyebrow">modo discreto</p>
+            <h2 id="h-modo" className="m-h2 !text-[40px] lg:!text-[56px]">
+              la tienda, a media luz.
+            </h2>
+            <p className="m-0 max-w-[44ch] text-base leading-normal text-text-2 lg:text-lg">
+              Con un toque, el sitio se pone oscuro y neutro y las fotos se difuminan. Te damos la
+              intimidad que necesitás, aunque alguien mire tu pantalla.
+            </p>
+          </div>
+          <DiscreteTry />
+        </div>
       </section>
 
       <section aria-labelledby="h-cat" className={`${wrap} pt-10 pb-2 lg:pt-[72px] lg:pb-6`}>
@@ -200,29 +223,30 @@ function Tabs({ active }: { active: string | undefined }) {
 async function TopProducts({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   const [sp, zone] = await Promise.all([searchParams, readZone()]);
   const tab = activeTab(sp);
-  // TODO(fase-6): "más elegidos" por ventas reales; hoy son los últimos publicados.
-  const products = (await getCatalog(tab)).slice(0, tab ? 8 : 4);
+  // Solo con stock; primero los destacados del panel, después los últimos publicados.
+  // TODO(fase-6): completar con los más vendidos en vez de los últimos publicados.
+  const products = homePicks(await getCatalog(tab), TOP_COUNT);
   if (products.length === 0) {
     return <p className="m-p">Pronto vas a encontrar productos acá.</p>;
   }
   return (
-    <>
-      <p className="m-p mb-4">
-        {zone
+    <Rail
+      note={
+        zone
           ? "Precio con transferencia: 10% off."
-          : "Elegí tu zona para ver disponibilidad y envío."}
-      </p>
-      <div className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:px-0">
-        {products.map((p) => (
-          <ProductCard
-            key={p.id}
-            product={p}
-            badge={productBadge(p, zone)}
-            className="w-[276px] flex-none snap-start lg:w-auto"
-          />
-        ))}
-      </div>
-    </>
+          : "Elegí tu zona para ver disponibilidad y envío."
+      }
+    >
+      {products.map((p) => (
+        <ProductCard
+          key={p.id}
+          product={p}
+          badge={productBadge(p, zone)}
+          sizes="(min-width: 1024px) 25vw, 276px"
+          className="w-[276px] flex-none snap-start lg:w-[calc((100%-48px)/4)]"
+        />
+      ))}
+    </Rail>
   );
 }
 

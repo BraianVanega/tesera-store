@@ -33,6 +33,8 @@ export type CatalogProduct = {
   price: number;
   category: string;
   brand: string | null;
+  /** Elegido en el panel para "lo más elegido" de la home. */
+  featured: boolean;
   images: { url: string; position: number }[];
   /** Forma CSS a mostrar si no hay fotos (docs/02). */
   silhouette: string;
@@ -76,6 +78,7 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     price: row.price,
     category: row.category,
     brand: row.brand,
+    featured: row.featured,
     images: images.map((i, n) => ({ url: i.url, position: n + 1 })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {

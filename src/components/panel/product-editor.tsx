@@ -17,6 +17,7 @@ type Props = {
     fixedPrice: number | null;
     isConsumable: boolean;
     published: boolean;
+    featured: boolean;
   };
   cost: number | null;
   minPrice: number | null;
@@ -227,6 +228,15 @@ export function ProductEditor({
             defaultChecked={p.published}
           />
           Publicado en la tienda
+        </label>
+        <label className="flex items-center gap-3">
+          <input
+            className="p-check"
+            type="checkbox"
+            name="featured"
+            defaultChecked={p.featured}
+          />
+          Destacado en la home (&ldquo;lo más elegido&rdquo;; solo se ve si tiene stock)
         </label>
         <label className="flex items-center gap-3">
           <input

@@ -68,6 +68,7 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
           {f.pub ? <input type="hidden" name="pub" value={f.pub} /> : null}
           {f.stock ? <input type="hidden" name="stock" value={f.stock} /> : null}
           {f.costo ? <input type="hidden" name="costo" value={f.costo} /> : null}
+          {f.dest ? <input type="hidden" name="dest" value={f.dest} /> : null}
           <button className="p-btn" type="submit">
             Buscar
           </button>
@@ -79,6 +80,7 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
         <Toggle f={f} k="pub" on="no" label="Borradores" />
         <Toggle f={f} k="stock" on="si" label="Con stock" />
         <Toggle f={f} k="costo" on="nuevo" label="Costo nuevo de SM" />
+        <Toggle f={f} k="dest" on="si" label="Destacados en la home" />
       </div>
 
       <p className="p-hint">{total === 1 ? "1 producto" : `${total} productos`}</p>
@@ -99,6 +101,8 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
             >
               <option value="publish">Publicar</option>
               <option value="unpublish">Despublicar</option>
+              <option value="feature">Destacar en la home</option>
+              <option value="unfeature">Quitar de destacados</option>
               <option value="suggested">Usar categoría sugerida</option>
               <option value="category">Cambiar categoría a…</option>
             </select>
@@ -161,7 +165,7 @@ function Toggle({
   label,
 }: {
   f: CatalogFilters;
-  k: "pub" | "stock" | "costo";
+  k: "pub" | "stock" | "costo" | "dest";
   on: string;
   label: string;
 }) {
@@ -209,6 +213,7 @@ function Row({ r }: { r: AdminRow }) {
           <span className={`p-badge ${r.published ? "on" : ""}`}>
             {r.published ? "publicado" : "borrador"}
           </span>
+          {r.featured ? <span className="p-badge on">destacado</span> : null}
           {r.stockState === "agotado" ? <span className="p-badge">agotado en SM</span> : null}
           {r.costChanged ? <span className="p-badge warn">costo nuevo</span> : null}
         </span>

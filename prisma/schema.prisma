@@ -86,6 +86,7 @@ model Product {
   brand        String?
   isConsumable Boolean  @default(false)         // geles, aceites, preservativos
   published    Boolean  @default(false)
+  featured     Boolean  @default(false)         // destacado en "lo más elegido" de la home (Brai, 09/12)
   images       ProductImage[]
   offers       SupplierOffer[]
   localStock   LocalStock?

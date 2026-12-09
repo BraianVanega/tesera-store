@@ -70,7 +70,7 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
   - Hero 3D: `three` por npm, cargado con `next/dynamic` solo en ≥ 1024 px con ≥ 4 núcleos y ≥ 4 GB; se quita sin WebGL, con renderer por software o con ≥ 20 frames lentos. Verificado con GPU real (Metal) y que no aparece en headless/software ni en modo discreto.
   - e2e (`tests/e2e/tienda.spec.ts`, 16 casos mobile + desktop) contra dev y contra `next start`: CP, consumibles fuera de MdP, carrito, tandas y "todo junto", modo discreto (persistencia, título, "Salir ya"). Necesitan `pnpm db:seed`. Otro puerto: `E2E_PORT=3100 pnpm test:e2e`.
   - ⏳ **Lighthouse no se midió** (falta correrlo; ver docs/11).
-  - Fuera de esta fase: el botón "Continuar con tus datos" queda deshabilitado hasta la Fase 5; los links de ayuda/legales del footer y el newsletter del diseño, Fase 8; "más elegidos" por ventas reales, Fase 6 (hoy son los últimos publicados).
+  - Fuera de esta fase: el botón "Continuar con tus datos" queda deshabilitado hasta la Fase 5; los links de ayuda/legales del footer y el newsletter del diseño, Fase 8; "más elegidos" por ventas reales, Fase 6 (hoy: los destacados del panel y, si no alcanzan, los últimos publicados; siempre solo con stock — Brai, 09/12).
 
 ## Fase 5 · Checkout y pagos
 - _Definido por Brai (26/11):_

@@ -113,6 +113,7 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
           fixedPrice: p.fixedPrice,
           isConsumable: p.isConsumable,
           published: p.published,
+          featured: p.featured,
         }}
         cost={cost}
         minPrice={data.minPrice}
