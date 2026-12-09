@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["gru1"],
-  "crons": [{ "path": "/api/cron/sm-sync-full", "schedule": "0 6 * * *" }]
+  "crons": [
+    { "path": "/api/cron/sm-sync-full", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/sm-sync-stock", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/orders-maintenance", "schedule": "0 10 * * *" },
+    { "path": "/api/cron/sm-poll-orders", "schedule": "0 21 * * *" }
+  ]
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { config } from "../config";
 import { smProductsPageSchema } from "../sm/schemas";
 import { CATEGORIES, categoryBySlug, isCategory, silhouetteFor } from "./categories";
 import { imagesToDownload, storagePath, syncImages } from "./images";
@@ -223,7 +224,7 @@ describe("producto de catálogo", () => {
   });
 
   it("oferta de SM vieja (sync caído) → sin stock y sin 'últimas unidades'", () => {
-    const later = new Date(now.getTime() + 7 * 3_600_000);
+    const later = new Date(now.getTime() + (config.sm.staleHours + 1) * 3_600_000);
     const p = toCatalogProduct(row, later);
     expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 0 }]);
     expect(p.lowStock).toBe(false);
