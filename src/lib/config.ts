@@ -75,8 +75,12 @@ export const config = {
   /** Integración con SexShopMayorista (docs/04). */
   sm: {
     baseUrl: "https://www.sexshopmayorista.com",
-    /** Oferta sin sincronizar hace más de esto = sin stock. TODO(brai): confirmar (propuesta 6 h). */
-    staleHours: 6,
+    /**
+     * Oferta sin sincronizar hace más de esto = sin stock. El stock se trae una vez por día de
+     * madrugada y queda fijo todo el día (Brai, 08/12; vercel.json). 30 h: si un día falla el
+     * sync de stock, el catálogo completo de la madrugada siguiente lo cubre.
+     */
+    staleHours: 30,
     /** Por debajo de este % del tope diario se frena el sync; cotizaciones y pedidos siguen. */
     syncBudgetFloorPct: 20,
     pageSize: 200, // máximo que acepta SM

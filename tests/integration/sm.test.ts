@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { listPublished } from "../../src/lib/catalog/queries";
+import { config } from "../../src/lib/config";
 import { createPrisma } from "../../src/lib/prisma";
 import type { SmClient, SmLogEntry } from "../../src/lib/sm/client";
 import { dispatchOrder } from "../../src/lib/sm/dispatch";
@@ -128,7 +129,7 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
 
   it("oferta vieja (sync caído) deja el producto sin stock en la tienda", async () => {
     const client = fakeClient();
-    await syncProducts({ db, client, log, now: new Date(Date.now() - 7 * 3_600_000) }, "full");
+    await syncProducts({ db, client, log, now: new Date(Date.now() - (config.sm.staleHours + 1) * 3_600_000) }, "full");
     await db.product.updateMany({ data: { published: true, category: "vibradores" } });
     const [p] = (await listPublished(db)).filter((x) => x.availabilityInput.offers.length);
     expect(p.availabilityInput.offers.every((o) => o.stock === 0)).toBe(true);

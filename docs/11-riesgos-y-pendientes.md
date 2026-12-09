@@ -32,7 +32,7 @@
 - [x] ~~**Regla de precio de lista**~~ (29/11): `costo × (1 + margen) × 1,05`. Margen por categoría en `config.listPrice` (25 % general, 50 % lubricantes) y propio por producto (`Product.marginPct`). Se cambia con `pnpm catalog:curate set|reprice`. Con transferencia, al 25 % el margen queda en ~18 % sobre el costo, antes del cargo de $2.300 de SM en dropship.
 - [ ] **Datos para los ≥ 50 productos reales** (Fase 2): un JSON de `/products` de SM (o la API key) o el CSV de Buttman/SM con su formato. Al curar: categoría, precio, si es consumible y publicar.
 - [x] Plazo de **Interior**: el badge dice "Envío a todo el país" y el plazo del transporte sale de la cotización en el checkout (02/12).
-- [ ] Valor de `config.sm.staleHours` (oferta vieja = sin stock): hoy **6 h**. ¿Va?
+- [x] Stock una vez por día (Brai, 08/12): se trae de SM a las 6 h (hora argentina) y queda fijo todo el día; `config.sm.staleHours` = 30. Riesgo: si SM se queda sin un producto durante el día, se puede vender igual; SM acepta el pedido con aviso y el panel lo marca para revisar.
 - [x] ~~**`SM_API_KEY` en `.env.local`**~~ (29/11). La API real manda `dimensionesCm` con valores `null`: el schema ya lo acepta.
 - [ ] Forma real de `GET /stock`: la doc no la muestra; se asumió `sku`/`stock`/`estado`.
 - [ ] Secrets del repo de GitHub `CRON_BASE_URL` y `CRON_SECRET` (el mismo de Vercel) para los crons frecuentes de SM. Alternativa: Vercel Pro y todo en `vercel.json`.
