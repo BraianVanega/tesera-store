@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ComponentsForm } from "@/components/panel/combo-forms";
 import { ProductEditor } from "@/components/panel/product-editor";
 import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { CATEGORIES } from "@/lib/catalog/categories";
@@ -27,8 +28,7 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
   const { id } = await params;
   const data = id.length <= 40 ? await getAdminProduct(db(), id) : null;
   if (!data) notFound();
-  const { product: p, rules, cost } = data;
-  const offer = p.offers[0];
+  const { product: p, rules, cost, offer } = data;
 
   return (
     <main className="p-main">
@@ -53,13 +53,38 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
         </div>
       </div>
 
+      {data.isCombo ? (
+        <section className="p-card" aria-label="Productos del combo">
+          <h2 className="p-eyebrow">productos del combo</h2>
+          {data.components.map((c) => (
+            <div className="m-row" key={c.id}>
+              <span className="m-row-k">
+                {c.quantity} × <Link href={`/panel/catalogo/${c.id}`}>{c.name}</Link>
+                <span className="p-hint"> · {c.sku ?? "sin SKU"}</span>
+              </span>
+              <span>
+                {c.cost != null ? formatMoney(c.cost * c.quantity) : "—"} · stock {c.stock}
+              </span>
+            </div>
+          ))}
+          <p className="p-hint">
+            Sin fotos propias, la tienda muestra las de estos productos. A SM se le piden por
+            separado, en el mismo envío.
+          </p>
+          <ComponentsForm
+            id={p.id}
+            value={data.components.map((c) => `${c.sku ?? "?"} ${c.quantity}`).join("\n")}
+          />
+        </section>
+      ) : null}
+
       <section className="p-card" aria-label="Proveedor">
         <div className="m-row">
-          <span className="m-row-k">Costo SM</span>
+          <span className="m-row-k">{data.isCombo ? "Costo SM (suma)" : "Costo SM"}</span>
           <strong>{cost != null ? formatMoney(cost) : "—"}</strong>
         </div>
         <div className="m-row">
-          <span className="m-row-k">Stock SM</span>
+          <span className="m-row-k">{data.isCombo ? "Combos disponibles" : "Stock SM"}</span>
           <span>
             {offer ? `${offer.stock} · ${offer.stockState ?? "sin dato"}` : "sin oferta de SM"}
           </span>

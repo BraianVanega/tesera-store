@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CATEGORIES, UNCATEGORIZED, type CategorySlug } from "../catalog/categories";
 import { DEFAULT_RULE, parseFixedPrice, parseMargin } from "../catalog/curate";
+import { parseComponents } from "../domain/combo";
 
 /**
  * Formularios y filtros del catálogo del panel (Fase 5.5). Puro: valida con Zod todo lo que
@@ -110,6 +111,48 @@ export function readProductForm(form: FormData) {
     fixedPrice: get("fixedPrice") ?? "",
     isConsumable: form.get("isConsumable"),
     published: form.get("published"),
+  });
+}
+
+// ── Combos ────────────────────────────────────────────────────────────
+
+/** Componentes escritos a mano, uno por línea: `SKU cantidad`. */
+const componentsField = z
+  .string()
+  .max(2000, "Máximo 2000 caracteres.")
+  .transform((text, ctx) => {
+    const r = parseComponents(text);
+    if (r.errors.length) ctx.addIssue({ code: "custom", message: r.errors.join(" · ") });
+    return r.items;
+  });
+
+export const comboFormSchema = z.object({
+  name: z.string().trim().min(2, "El nombre es muy corto.").max(120, "Máximo 120 caracteres."),
+  category: z.enum(SLUGS, { error: "Elegí una categoría." }),
+  components: componentsField,
+});
+
+export type ComboForm = z.output<typeof comboFormSchema>;
+
+export function readComboForm(form: FormData) {
+  return comboFormSchema.safeParse({
+    name: form.get("name") ?? undefined,
+    category: form.get("category") ?? undefined,
+    components: form.get("components") ?? "",
+  });
+}
+
+export const componentsFormSchema = z.object({
+  id: z.string().min(1).max(40),
+  components: componentsField,
+});
+
+export type ComponentsForm = z.output<typeof componentsFormSchema>;
+
+export function readComponentsForm(form: FormData) {
+  return componentsFormSchema.safeParse({
+    id: form.get("id") ?? undefined,
+    components: form.get("components") ?? "",
   });
 }
 

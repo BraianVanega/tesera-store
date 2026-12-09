@@ -1,12 +1,21 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { applyMargins, bulkApply, previewMargins, saveProduct } from "@/lib/panel/catalog";
+import {
+  applyMargins,
+  bulkApply,
+  createCombo,
+  previewMargins,
+  saveProduct,
+  setComboComponents,
+} from "@/lib/panel/catalog";
 import {
   fieldErrors,
   readBulkForm,
+  readComboForm,
+  readComponentsForm,
   readMarginsForm,
   readProductForm,
 } from "@/lib/panel/catalog-forms";
@@ -66,4 +75,37 @@ export async function marginsAction(_prev: MarginsState, form: FormData): Promis
   const applied = await applyMargins(db(), parsed.data, user.id);
   updateTag("catalog");
   return { applied };
+}
+
+export type ComboState = {
+  ok?: boolean;
+  errors?: Record<string, string>;
+  /** Lo escrito, para no perderlo: React vacía el formulario después de cada envío. */
+  values?: Record<string, string>;
+};
+
+const typed = (form: FormData, keys: string[]) =>
+  Object.fromEntries(keys.map((k) => [k, String(form.get(k) ?? "").slice(0, 2000)]));
+
+/** Alta de un combo: queda sin publicar y se sigue editando en su ficha. */
+export async function createComboAction(_prev: ComboState, form: FormData): Promise<ComboState> {
+  const user = await requirePanelAction("OWNER");
+  const values = typed(form, ["name", "category", "components"]);
+  const parsed = readComboForm(form);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  const r = await createCombo(db(), parsed.data, user.id);
+  if (!r.ok) return { errors: { components: r.error }, values };
+  redirect(`/panel/catalogo/${r.id}`);
+}
+
+export async function componentsAction(_prev: ComboState, form: FormData): Promise<ComboState> {
+  const user = await requirePanelAction("OWNER");
+  const values = typed(form, ["components"]);
+  const parsed = readComponentsForm(form);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
+  const r = await setComboComponents(db(), parsed.data, user.id);
+  if (!r.ok) return { errors: { components: r.error }, values };
+  updateTag("catalog");
+  revalidatePath(`/panel/catalogo/${r.id}`);
+  return { ok: true, values };
 }

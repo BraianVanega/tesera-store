@@ -14,6 +14,8 @@ import {
   filtersQuery,
   parseCatalogFilters,
   readBulkForm,
+  readComboForm,
+  readComponentsForm,
   readMarginsForm,
   readProductForm,
 } from "./catalog-forms";
@@ -109,7 +111,9 @@ describe("reglas de precio desde la base", () => {
     expect(suggestCategory("PRESERVATIVOS PRIME X3")).toBe("cuidado-y-bienestar");
     expect(suggestCategory("ACEITE PARA MASAJES VAINILLA 60ML")).toBe("cuidado-y-bienestar");
     expect(suggestCategory("MASSAGE CANDLE LATTE - 30 GR")).toBe("cuidado-y-bienestar");
-    expect(suggestCategory("MAGIC DUAL ACEITE SENSUAL PARA MASAJES Y LUBRICANTE")).toBe("lubricantes");
+    expect(suggestCategory("MAGIC DUAL ACEITE SENSUAL PARA MASAJES Y LUBRICANTE")).toBe(
+      "lubricantes",
+    );
     expect(suggestCategory("COCK RINGS SET VALTOR RINGS")).toBe("para-el");
     expect(suggestCategory("BOMBA ROBINETE")).toBe("para-el");
     expect(suggestCategory("REPUESTO FUELLE MEDIANO")).toBeNull();
@@ -260,6 +264,46 @@ describe("acciones en lote y márgenes", () => {
     expect(!bad.success && fieldErrors(bad.error)).toEqual({
       anal: "Sin decimales.",
       parejas: "Máximo 300 %.",
+    });
+  });
+});
+
+describe("combos", () => {
+  const form = (v: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, x] of Object.entries(v)) fd.set(k, x);
+    return fd;
+  };
+
+  it("alta: nombre, categoría y componentes", () => {
+    const r = readComboForm(
+      form({ name: " Combo noche ", category: "parejas", components: "A1 1\nB2 x2" }),
+    );
+    expect(r.data).toEqual({
+      name: "Combo noche",
+      category: "parejas",
+      components: [
+        { sku: "A1", quantity: 1 },
+        { sku: "B2", quantity: 2 },
+      ],
+    });
+    const bad = readComboForm(new FormData());
+    expect(!bad.success && fieldErrors(bad.error)).toEqual({
+      name: "Invalid input: expected string, received undefined",
+      category: "Elegí una categoría.",
+      components: "Agregá al menos un producto.",
+    });
+  });
+
+  it("componentes de un combo existente", () => {
+    expect(readComponentsForm(form({ id: "c1", components: "A1 3" })).data).toEqual({
+      id: "c1",
+      components: [{ sku: "A1", quantity: 3 }],
+    });
+    expect(readComponentsForm(new FormData()).success).toBe(false);
+    const bad = readComponentsForm(form({ id: "c1", components: "A1 0" }));
+    expect(!bad.success && fieldErrors(bad.error)).toEqual({
+      components: "línea 1: cantidad entre 1 y 20",
     });
   });
 });

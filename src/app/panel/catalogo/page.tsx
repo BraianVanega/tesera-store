@@ -34,7 +34,12 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
 
   return (
     <main className="p-main">
-      <h1 className="p-h1">catálogo</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="p-h1">catálogo</h1>
+        <Link className="p-chip" href="/panel/catalogo/combo">
+          + Nuevo combo
+        </Link>
+      </div>
       {msg ? (
         <p className="p-card" role="status">
           {msg}
