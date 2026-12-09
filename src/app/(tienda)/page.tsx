@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -49,6 +50,9 @@ const DISCRETION = [
 const TOP_COUNT = 8;
 
 const wrap = "mx-auto w-full max-w-[1280px] px-5 lg:px-14";
+
+// Título y descripción: los del layout. Canonical explícito sin los ?ver= de las pestañas.
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (

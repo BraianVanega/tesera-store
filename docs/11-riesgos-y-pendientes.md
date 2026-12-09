@@ -94,6 +94,8 @@
 - [ ] Todas las páginas sensibles con `noindex` y sin trackers de terceros.
 - [ ] Textos legales publicados y botón de arrepentimiento probado.
 - [ ] Search Console (propiedad de dominio, por DNS) y Bing Webmaster, con el sitemap enviado. Sitemap, robots y `llms.txt` ya están (08/12).
+- [x] Redes oficiales en `sameAs` de `Organization`: Instagram `tesera.sexshop` (09/12). Sumar otras redes en `ORG.sameAs` (`src/lib/seo/jsonld.ts`) cuando existan.
+- [ ] Páginas de E-E-A-T que faltan: quiénes somos, contacto, términos, privacidad y cambios y devoluciones (esperan los textos legales; las FAQ no hablan de devoluciones a propósito).
 - [ ] Backups de la base y plan de recuperación.
 - [ ] Alertas activas (sync SM, webhook MP, transferencias por vencer).
 - [ ] Eric capacitado en el panel con un día de simulación.

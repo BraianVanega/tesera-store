@@ -2,6 +2,7 @@ import { BLOG_CATEGORIES, type Post } from "../blog/schema";
 import { CATEGORIES } from "../catalog/categories";
 import { config } from "../config";
 import { formatMoney } from "../shop/format";
+import { SHIPPING_ANSWER } from "./help";
 import { ORG } from "./jsonld";
 
 /**
@@ -19,6 +20,11 @@ export function llmsTxt(site: string, posts: Post[]): string {
     `- Envíos a todo el país. CABA y GBA: llega en 24 h. Envío gratis desde ${formatMoney(config.freeShipping.CABA)} en CABA y ${formatMoney(config.freeShipping.GBA)} en GBA.`,
     "- Pagos: Mercado Pago (tarjetas) o transferencia con 10% OFF.",
     "- Solo para mayores de 18 años.",
+    "",
+    "## Ayuda",
+    "",
+    `- [Envíos discretos](${u("/envios-discretos")}): ${SHIPPING_ANSWER}`,
+    `- [Preguntas frecuentes](${u("/preguntas-frecuentes")}): envíos, pagos, qué figura en la tarjeta y modo discreto`,
     "",
     "## Catálogo",
     "",

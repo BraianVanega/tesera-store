@@ -60,6 +60,8 @@ Cada artículo: respuesta inicial, índice, cuerpo, FAQ (3–5 preguntas), produ
 
 ## Implementación
 
+**Estado (09/12):** favicon e íconos con el isotipo «El antifaz» sobre Nocturno (`src/app/icon.svg`, `favicon.ico` 16/32/48, `apple-icon.png`, `manifest.ts`, `public/icons/`); en modo discreto el favicon pasa a un punto gris (`src/lib/discrete/guard.ts`, guía de marca). `public/logo.png` (512) es el logo de `Organization`. Páginas `/envios-discretos` (respuesta corta, tabla de plazos y envío gratis por zona, FAQ) y `/preguntas-frecuentes` (`FAQPage`), armadas desde `config` en `src/lib/seo/help.ts`; en sitemap, `llms.txt` y footer. Catálogo y categorías: `CollectionPage` + `ItemList` + `BreadcrumbList`. Ficha: `Product` con todas las fotos, marca real (si SM la trae), categoría y `itemCondition`; descripción recortada a 155 (`metaDescription`). Home con canonical explícito.
+
 **Estado (08/12):** hecho. Artículos en `content/blog/*.mdx` (el nombre del archivo es el slug), validados por `src/lib/blog/schema.ts`: `title` (≤ 70), `description` (≤ 155), `category`, `author`, `publishedAt`, `updatedAt`, `answer` (40–60 palabras, se muestra primero como "en corto"), `faq` (3–5), `related` (2–4 slugs de producto) y `draft`. Rutas: `/blog`, `/blog/[slug]`, `/blog/categoria/[cat]`. JSON-LD (`src/lib/seo/jsonld.ts`): Organization y WebSite en la home, Product + Breadcrumb en la ficha, BlogPosting + FAQPage + Breadcrumb en cada guía. `sitemap.xml` (productos publicados, categorías y guías), `robots.txt` y `llms.txt` salen de `src/lib/seo/`. Para sumar una guía: copiar el `.mdx` modelo, cambiar el frontmatter y el cuerpo; `tests/unit/blog-content.test.ts` falla si algo no cumple.
 
 Plan original:
