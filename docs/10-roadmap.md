@@ -43,7 +43,7 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
     - `quote.ts`: diferencia la cotización de carrito (solo CP: su `quoteId` se descarta) de la de checkout (la que se guarda). Precio en pesos enteros, plazo + 1 día de preparación, cache de 10 min.
     - `dispatch.ts`: `externalOrderId = order.code`, sin email ni bloque `comprador`. Los warnings de SM → `needsAttention`. Si faltan datos, no inventa nada: marca el pedido para Eric. Si SM falla, el pedido sigue `PAID` para reintentar.
     - `status.ts`: guarda `fulfillmentStatus` crudo y loguea cada valor nuevo. Pasa a `SHIPPED` con tracking o con "despachado".
-  - **Oferta vieja = sin stock**: si una oferta no se sincronizó en `config.sm.staleHours` (6 h, ⏳ Brai), la tienda la muestra sin stock (`domain/supplier.ts`).
+  - **Oferta vieja = sin stock**: si una oferta no se sincronizó en `config.sm.staleHours` (30 h: stock diario, Brai 08/12), la tienda la muestra sin stock (`domain/supplier.ts`).
   - **La zona ahora sale de la cotización**: el chip de CP cotiza con SM y `moova-flex` = AMBA. Cierra "GBA cae en Interior" de la Fase 4. Sin key o con SM caído, vuelve a la detección por CP.
   - **Crons**: Vercel Hobby solo permite crons diarios. `vercel.json` corre el sync completo a las 03:00 (hora de Argentina); `.github/workflows/sm-cron.yml` dispara stock cada hora e incremental + seguimiento cada 2 h. Necesita los secrets `CRON_BASE_URL` y `CRON_SECRET`; sin ellos no hace nada. En Vercel Pro se puede pasar todo a `vercel.json`.
   - Tests:
