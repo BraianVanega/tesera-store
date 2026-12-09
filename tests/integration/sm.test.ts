@@ -12,6 +12,7 @@ import { config } from "../../src/lib/config";
 import { createPrisma } from "../../src/lib/prisma";
 import type { SmClient, SmLogEntry } from "../../src/lib/sm/client";
 import { dispatchOrder } from "../../src/lib/sm/dispatch";
+import { loadSmRecipes } from "../../src/lib/sm/recipes";
 import { smProductsDataSchema, smStockDataSchema, type SmProduct } from "../../src/lib/sm/schemas";
 import { pollOrderStatuses } from "../../src/lib/sm/status";
 import { PRODUCTS_CURSOR, syncProducts, syncStock } from "../../src/lib/sm/sync";
@@ -129,7 +130,10 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
 
   it("oferta vieja (sync caído) deja el producto sin stock en la tienda", async () => {
     const client = fakeClient();
-    await syncProducts({ db, client, log, now: new Date(Date.now() - (config.sm.staleHours + 1) * 3_600_000) }, "full");
+    await syncProducts(
+      { db, client, log, now: new Date(Date.now() - (config.sm.staleHours + 1) * 3_600_000) },
+      "full",
+    );
     await db.product.updateMany({ data: { published: true, category: "vibradores" } });
     const [p] = (await listPublished(db)).filter((x) => x.availabilityInput.offers.length);
     expect(p.availabilityInput.offers.every((o) => o.stock === 0)).toBe(true);
@@ -214,6 +218,65 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
       alreadyExisted: true,
     });
     expect(createOrder).toHaveBeenCalledTimes(2);
+  });
+
+  it("combo: a SM van sus partes, sumadas con el mismo producto suelto", async () => {
+    const o = await paidOrder();
+    const part = await db.supplierOffer.findFirstOrThrow({
+      where: { supplierSku: "ABC123", mode: "DROPSHIP" },
+    });
+    const combo = await db.product.create({
+      data: {
+        slug: "combo-x",
+        name: "Combo X",
+        price: 60_000,
+        category: "parejas",
+        components: { create: [{ productId: part.productId, quantity: 3 }] },
+      },
+    });
+    await db.orderItem.create({
+      data: {
+        orderId: o.id,
+        productId: combo.id,
+        quantity: 1,
+        unitPrice: 60_000,
+        source: "DROPSHIP",
+      },
+    });
+    const createOrder = vi.fn<SmClient["createOrder"]>().mockResolvedValue(created);
+    expect(await dispatchOrder(db, { createOrder }, o.id)).toMatchObject({ status: "dispatched" });
+    expect(createOrder.mock.calls[0][0].items).toEqual([{ sku: "ABC123", cantidad: 5 }]);
+
+    const { recipes, costs } = await loadSmRecipes(db, [combo.id, part.productId]);
+    expect(recipes.get(combo.id)).toEqual([{ sku: "ABC123", quantity: 3 }]);
+    expect(costs.get(combo.id)).toBe(part.cost * 3);
+    expect(costs.get(part.productId)).toBe(part.cost);
+  });
+
+  it("combo con un componente sin SKU de SM → needs-data", async () => {
+    const o = await paidOrder();
+    const lone = await db.product.create({
+      data: { slug: "suelto", name: "Suelto", price: 1, category: "parejas" },
+    });
+    const combo = await db.product.create({
+      data: {
+        slug: "combo-roto",
+        name: "Combo roto",
+        price: 1,
+        category: "parejas",
+        components: { create: [{ productId: lone.id, quantity: 1 }] },
+      },
+    });
+    await db.orderItem.create({
+      data: { orderId: o.id, productId: combo.id, quantity: 1, unitPrice: 1, source: "DROPSHIP" },
+    });
+    expect(await dispatchOrder(db, { createOrder: vi.fn() }, o.id)).toEqual({
+      status: "needs-data",
+      missing: ["sku de SM"],
+    });
+    const { costs } = await loadSmRecipes(db, [combo.id, lone.id]);
+    expect(costs.get(combo.id)).toBeNull();
+    expect(costs.get(lone.id)).toBeNull();
   });
 
   it("no despacha sin pago, sin líneas dropship o sin datos", async () => {

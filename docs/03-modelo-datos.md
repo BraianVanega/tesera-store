@@ -48,6 +48,16 @@ El titular de la cuenta que ve el cliente en su banco es el titular real, no el 
 `RestockStatus` (compras de stock propio): BORRADOR → ENVIADO → RECIBIDO.
 Transiciones válidas centralizadas en `src/lib/orders/transitions.ts` (nadie escribe `status` directo).
 
+## Combos
+
+Un combo (Brai, 09/12) es un `Product` con filas en `ComboItem` (componente + cantidad) y **sin ofertas propias**. El cliente lo compra como un producto; a SM se le piden sus partes.
+
+- **Stock**: combos completos que alcanzan con el stock DROPSHIP de cada componente (`comboOffer`, `src/lib/domain/combo.ts`). Un componente agotado o sin sincronizar agota el combo.
+- **Costo**: suma de costos × cantidad. Es el `unitCost` del `OrderItem` y la base del precio (margen de la categoría o precio fijo, mismo `priceFor`).
+- **SM**: la cotización del checkout, el costo del pedido y el despacho desarman el combo con `loadSmRecipes` (`src/lib/sm/recipes.ts`) y suman los SKUs repetidos en una sola línea.
+- **Fotos**: si el combo no tiene propias, la tienda muestra la primera de cada componente.
+- **Panel**: Catálogo → "+ Nuevo combo" (SKU y cantidad por línea). Se crea sin publicar; se edita en su ficha como cualquier producto, más sus productos. Un combo no puede llevar otro combo.
+
 ## Stock propio y ventas manuales
 
 Desde el 08/12 el stock propio no se vende en la tienda. Se controla en `/panel/stock` (entradas y conteos) y cada venta a conocidos se carga a mano (**Venta**, solo OWNER): crea un `ManualSale` (unidades, precio cobrado, último costo de entrada, nota sin PII) y un `StockMovement` SALE. Se ve aparte en `/panel/ventas` y no entra en el % del operador. Anularla borra la venta y devuelve las unidades (`RETURN`).

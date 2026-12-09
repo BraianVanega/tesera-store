@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { ProductLike } from "../domain/availability";
+import { comboOffer } from "../domain/combo";
 import { effectiveSupplierStock } from "../domain/supplier";
 import { isCategory, silhouetteFor } from "./categories";
 
@@ -11,6 +12,15 @@ import { isCategory, silhouetteFor } from "./categories";
 const catalogInclude = {
   images: { orderBy: { position: "asc" } },
   offers: true,
+  // Combo: stock y fotos salen de los componentes (docs/03 "Combos").
+  components: {
+    orderBy: { productId: "asc" },
+    include: {
+      product: {
+        include: { offers: true, images: { orderBy: { position: "asc" }, take: 1 } },
+      },
+    },
+  },
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof catalogInclude }>;
@@ -37,7 +47,27 @@ export type CatalogProduct = {
  * Una oferta de SM sin sincronizar hace más de `config.sm.staleHours` cuenta como sin stock.
  */
 export function toCatalogProduct(row: ProductRow, now: Date = new Date()): CatalogProduct {
-  const offers = row.offers.map((o) => ({ ...o, stock: effectiveSupplierStock(o, now) }));
+  const fresh = <T extends { stock: number; syncedAt: Date }>(o: T) => ({
+    ...o,
+    stock: effectiveSupplierStock(o, now),
+  });
+  let offers: {
+    supplier: string;
+    mode: "DROPSHIP" | "STOCK";
+    stock: number;
+    stockState: string | null;
+  }[] = row.offers.map(fresh);
+  let images = row.images;
+  if (row.components.length) {
+    const combo = comboOffer(
+      row.components.map((c) => ({
+        quantity: c.quantity,
+        offers: c.product.offers.filter((o) => o.supplier === "SM").map(fresh),
+      })),
+    );
+    offers = combo ? [combo] : [];
+    if (!images.length) images = row.components.flatMap((c) => c.product.images);
+  }
   return {
     id: row.id,
     slug: row.slug,
@@ -46,10 +76,14 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     price: row.price,
     category: row.category,
     brand: row.brand,
-    images: row.images.map((i) => ({ url: i.url, position: i.position })),
+    images: images.map((i, n) => ({ url: i.url, position: n + 1 })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {
-      offers: offers.map((o) => ({ supplier: o.supplier, mode: o.mode, stock: o.stock })),
+      offers: offers.map((o) => ({
+        supplier: o.supplier as "SM" | "BUTTMAN",
+        mode: o.mode,
+        stock: o.stock,
+      })),
     },
     lowStock: offers.some(
       (o) => o.mode === "DROPSHIP" && o.stock > 0 && o.stockState === "bajo_stock",

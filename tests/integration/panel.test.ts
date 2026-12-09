@@ -7,11 +7,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   applyMargins,
   bulkApply,
+  createCombo,
   getAdminProduct,
   listAdminProducts,
   previewMargins,
   saveProduct,
+  setComboComponents,
 } from "../../src/lib/panel/catalog";
+import { listPublishedByIds } from "../../src/lib/catalog/queries";
 import { parseCatalogFilters, type ProductForm } from "../../src/lib/panel/catalog-forms";
 import { createPrisma } from "../../src/lib/prisma";
 
@@ -38,7 +41,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
   });
   beforeEach(async () => {
     await db.$executeRawUnsafe(
-      'TRUNCATE "AuditLog", "Product", "SupplierOffer", "LocalStock", "PricingRule", "User" CASCADE',
+      'TRUNCATE "AuditLog", "ComboItem", "Product", "SupplierOffer", "LocalStock", "PricingRule", "User" CASCADE',
     );
     await db.pricingRule.createMany({
       data: Object.entries(margins).map(([category, marginPct]) => ({ category, marginPct })),
@@ -224,5 +227,107 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     const log = await db.auditLog.findFirstOrThrow({ where: { action: "pricing.rules" } });
     expect(log.meta).toMatchObject({ after: { lubricantes: 40 }, repriced: 2 });
     expect(await previewMargins(db, next)).toEqual({ total: 0, published: 0 });
+  });
+
+  it("combo: alta sin publicar, precio por margen, stock y costo de las partes", async () => {
+    const { user, gel } = await seed();
+    const bad = await createCombo(
+      db,
+      { name: "Combo", category: "parejas", components: [{ sku: "NOPE", quantity: 1 }] },
+      user.id,
+    );
+    expect(bad).toEqual({ ok: false, error: "No están en SM: NOPE." });
+
+    const r = await createCombo(
+      db,
+      {
+        name: "Combo noche",
+        category: "parejas",
+        components: [
+          { sku: "pr-gel", quantity: 2 },
+          { sku: "FT-570362", quantity: 1 },
+        ],
+      },
+      user.id,
+    );
+    if (!r.ok) throw new Error(r.error);
+    const cost = 5_829 * 2 + 6_662;
+    const admin = await getAdminProduct(db, r.id);
+    expect(admin).toMatchObject({ isCombo: true, cost, offer: { supplierSku: "COMBO", stock: 5 } });
+    expect(admin!.product).toMatchObject({
+      published: false,
+      slug: "combo-noche",
+      pricedCost: cost,
+    });
+    expect(admin!.components.map((c) => `${c.sku} ${c.quantity}`).sort()).toEqual([
+      "FT-570362 1",
+      "PR-GEL 2",
+    ]);
+    expect(admin!.product.price).toBeGreaterThan(cost);
+
+    // Mismo nombre → otro slug; dos SKUs del mismo producto, no.
+    const again = await createCombo(
+      db,
+      { name: "Combo noche", category: "parejas", components: [{ sku: "PR-GEL", quantity: 1 }] },
+      user.id,
+    );
+    expect(again.ok && (await db.product.findUnique({ where: { id: again.id } }))?.slug).toBe(
+      "combo-noche-combo",
+    );
+
+    // La lista del panel lo muestra como combo.
+    const list = await listAdminProducts(db, parseCatalogFilters({ q: "combo noche" }));
+    expect(list.rows[0]).toMatchObject({ sku: "COMBO", cost });
+
+    // En la tienda (publicado): stock del componente que menos alcanza.
+    await db.product.update({ where: { id: r.id }, data: { published: true } });
+    const [shop] = await listPublishedByIds(db, [r.id]);
+    expect(shop!.availabilityInput.offers).toEqual([
+      { supplier: "SM", mode: "DROPSHIP", stock: 5 },
+    ]);
+
+    // Cambiar componentes recalcula el precio por margen.
+    const before = admin!.product.price;
+    expect(
+      await setComboComponents(
+        db,
+        { id: r.id, components: [{ sku: "PR-GEL", quantity: 1 }] },
+        user.id,
+      ),
+    ).toEqual({ ok: true, id: r.id });
+    const after = await getAdminProduct(db, r.id);
+    expect(after!.cost).toBe(5_829);
+    expect(after!.product.price).toBeLessThan(before);
+
+    // Precio fijo por debajo del mínimo con los productos nuevos → no deja.
+    await saveProduct(
+      db,
+      form({
+        id: r.id,
+        name: "Combo noche",
+        category: "parejas",
+        fixedPrice: 10_000,
+        isConsumable: false,
+      }),
+      user.id,
+    );
+    expect(
+      await setComboComponents(
+        db,
+        { id: r.id, components: [{ sku: "FT-570362", quantity: 2 }] },
+        user.id,
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      await setComboComponents(
+        db,
+        { id: gel.id, components: [{ sku: "PR-GEL", quantity: 1 }] },
+        user.id,
+      ),
+    ).toEqual({ ok: false, error: "Ese combo ya no existe." });
+    expect(
+      await setComboComponents(db, { id: r.id, components: [{ sku: "X", quantity: 1 }] }, user.id),
+    ).toEqual({ ok: false, error: "No están en SM: X." });
+    expect(await db.auditLog.count({ where: { action: { startsWith: "combo." } } })).toBe(3);
   });
 });

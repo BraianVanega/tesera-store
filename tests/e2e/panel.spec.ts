@@ -119,6 +119,43 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await db.product.delete({ where: { slug } });
 });
 
+test("OWNER arma un combo, lo publica y la tienda lo vende como un producto", async ({
+  page,
+  context,
+}, testInfo) => {
+  test.slow();
+  const name = `Combo E2E ${testInfo.project.name} ${Date.now()}`;
+  await login(context, OWNER);
+  await page.goto("/panel/catalogo");
+  await page.getByRole("link", { name: "+ Nuevo combo" }).click();
+  await page.getByLabel("Nombre en la tienda").fill(name);
+  await page.getByLabel("Productos del combo").fill("DEMO-999 1");
+  await page.getByRole("button", { name: "Crear combo" }).click();
+  await expect(page.getByText("No están en SM: DEMO-999.")).toBeVisible();
+  await expect(page.getByLabel("Nombre en la tienda")).toHaveValue(name); // no se pierde lo escrito
+
+  await page.getByLabel("Productos del combo").fill("demo-001 1\nDEMO-003 x2");
+  await page.getByRole("button", { name: "Crear combo" }).click();
+  // Navegación del lado del cliente (redirect de la action): se espera la ficha, no un "load".
+  await expect(page.getByRole("heading", { name: "productos del combo" })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText("Costo SM (suma)")).toBeVisible();
+  await expect(page.getByText("COMBO", { exact: true })).toBeVisible();
+
+  const editor = page.locator("form").filter({ has: page.getByLabel("Publicado en la tienda") });
+  await editor.getByLabel("Publicado en la tienda").check();
+  await editor.getByRole("button", { name: "Guardar" }).click();
+  await expect(editor.getByText(/Guardado\. Precio:/)).toBeVisible();
+
+  const combo = await db.product.findFirstOrThrow({ where: { name } });
+  expect(combo.published).toBe(true);
+  await page.goto(`/producto/${combo.slug}`);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page.getByRole("button", { name: /agregar/i }).first()).toBeEnabled();
+  await db.product.delete({ where: { id: combo.id } });
+});
+
 test("OWNER ve Ventas y Stock; sin operador no hay fila de su %", async ({ page, context }) => {
   test.slow();
   await login(context, OWNER);

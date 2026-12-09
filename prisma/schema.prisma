@@ -91,10 +91,24 @@ model Product {
   localStock   LocalStock?
   orderItems   OrderItem[]
   manualSales  ManualSale[]
+  components   ComboItem[] @relation("ComboComponents") // si tiene, es un combo (sin ofertas propias)
+  componentOf  ComboItem[] @relation("ComboComponent")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([category, published])
+}
+
+/// Componente de un combo (Brai, 09/12): el cliente compra 1 producto, a SM se piden sus partes.
+model ComboItem {
+  comboId   String
+  combo     Product @relation("ComboComponents", fields: [comboId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation("ComboComponent", fields: [productId], references: [id])
+  quantity  Int
+
+  @@id([comboId, productId])
+  @@index([productId])
 }
 
 /// Margen (%) por categoría, editable desde el panel. `_default` = el general. Sin fila → config.listPrice.
