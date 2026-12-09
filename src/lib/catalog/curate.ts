@@ -77,7 +77,7 @@ export function parseFixedPrice(value: string): number | null | undefined {
 
 /** Los consumibles (geles, aceites) van en lubricantes; se sugieren como complemento en la ficha. */
 export function isConsumableCategory(category: string): boolean {
-  return category === "lubricantes";
+  return category === "lubricantes" || category === "cuidado-y-bienestar";
 }
 
 /** Costo de referencia: el menor entre las ofertas de SM (dropship y stock usan la misma lista). */
@@ -129,22 +129,29 @@ export function profitBreakdown(price: number, offers: { cost: number }[]) {
  * Categoría sugerida por palabras del nombre de SM (SM no manda categoría). Es una ayuda para
  * curar: siempre la confirma una persona. `null` si no hay pista clara.
  */
+// El orden importa: gana la primera que coincide (un "anillo vibrador" va a Para él, no a
+// Vibradores; un "kit bondage", a Fetiche y no a Parejas).
 const SUGGESTIONS: [RegExp, CategorySlug][] = [
   [/SUCCION|SUXX|AIR ?PULSE|SUCCI[OÓ]N/, "succionadores"],
-  [/\bGEL\b|LUBRIC|ACEITE|SACHET|LIMPIADOR|TOY CLEANER|SEDANAL|MISS V|ESENCIA/, "lubricantes"],
+  [
+    /LIMPIADOR|TOY CLEANER|PRESERVATIV|PROFIL[AÁ]CTIC|\bVELAS?\b|CANDLE|ACEITE (PARA )?MASAJE|MASAJE CORPORAL|\bPILAS?\b|BATER[IÍ]A|JAB[OÓ]N|KEGEL|BOLAS CHINAS/,
+    "cuidado-y-bienestar",
+  ],
+  [/\bGEL\b|LUBRIC|ACEITE|SACHET|SEDANAL|MISS V|ESENCIA|COMESTIBLE/, "lubricantes"],
   [/\bPLUG\b|\bANAL\b|DUCHA|ENEMA|PROSTAT/, "anal"],
   [
-    /CONJUNTO|\bBODY\b|BABY ?DOLL|CAMISOL|PORTALIGA|MEDIAS|CORSET|TANGA|COLALESS|LENCER|CULOTTE|PEZONERA/,
+    /ESPOSA|ANTIFAZ|BONDAGE|L[AÁ]TIGO|PALMETA|FUSTA|MORDAZA|COLLAR|SOGA|INMOVILIZ|PEZONERA|ARN[EÉ]S|M[AÁ]SCARA|BDSM/,
+    "fetiche-bdsm",
+  ],
+  [
+    /CONJUNTO|\bBODY\b|BABY ?DOLL|CAMISOL|PORTALIGA|MEDIAS|CORSET|TANGA|COLALESS|LENCER|CULOTTE|BOXER|DISFRAZ/,
     "lenceria",
   ],
-  [
-    /VIBRAD|VIBRO|\bBALA\b|BULLET|RABBIT|CONEJ|WAND|MASAJEADOR|G-SPOT|PUNTO G|REALIST|CONSOLADOR|DILDO/,
-    "vibradores",
-  ],
-  [
-    /\bKIT\b|\bSET\b|ESPOSA|ANTIFAZ|BONDAGE|L[AÁ]TIGO|JUEGO|DADOS|MASTURBA|ANILLO|ARN[EÉ]S|KEGEL/,
-    "kits",
-  ],
+  [/MASTURBA|ANILLO|COCK ?RING|\bPENE\b|\bVAGINA\b|EXTENSOR|\bBOMBA\b|DESARROLLADOR/, "para-el"],
+  [/CINTUR[OÓ]N|STRAP|PAREJA/, "parejas"],
+  [/VIBRAD|VIBRO|\bBALA\b|BULLET|RABBIT|CONEJ|WAND|MASAJEADOR|G-SPOT|PUNTO G/, "vibradores"],
+  [/REALIST|CONSOLADOR|DILDO|MACIZO|VIDRIO|CRISTAL/, "dildos"],
+  [/\bKIT\b|\bSET\b|JUEGO|DADOS|NAIPES|CARTAS|RULETA/, "parejas"],
 ];
 
 export function suggestCategory(name: string): CategorySlug | null {

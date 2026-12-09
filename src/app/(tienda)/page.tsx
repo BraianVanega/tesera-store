@@ -16,10 +16,14 @@ import { productBadge, shippingCopy } from "@/lib/shop/view";
 const CATEGORY_NOTES: Record<string, string> = {
   succionadores: "estimulación suave",
   vibradores: "para vos o en compañía",
+  dildos: "realísticos, de vidrio y más",
   anal: "para empezar con calma",
+  "para-el": "masturbadores y anillos",
+  parejas: "para jugar de a dos",
+  "fetiche-bdsm": "esposas, antifaces y más",
   lubricantes: "base agua, silicona y más",
+  "cuidado-y-bienestar": "limpieza, cuidado y masajes",
   lenceria: "cómoda y linda",
-  kits: "todo en una caja",
 };
 
 const TABS = [
@@ -27,7 +31,7 @@ const TABS = [
   { key: "succionadores", label: "succionadores" },
   { key: "vibradores", label: "vibradores" },
   { key: "lubricantes", label: "lubricantes" },
-  { key: "kits", label: "kits" },
+  { key: "parejas", label: "parejas" },
 ] as const;
 
 const DISCRETION = [
@@ -77,17 +81,17 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <h2 id="h-cat" className="m-h2 mb-5 lg:mb-9 lg:!text-[56px]">
           elegí por categoría
         </h2>
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-4">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5 lg:gap-4">
           {CATEGORIES.map((c) => (
             <Link
               key={c.slug}
               href={`/sex-shop/${c.slug}`}
-              className={`${c.silhouette} block text-[#f7efe6] no-underline`}
+              className={`${c.silhouette} block rounded-[22px] text-[#f7efe6] no-underline`}
             >
-              <div className="m-ph aspect-[4/5] lg:aspect-[4/3]">
+              <div className="m-ph aspect-square lg:aspect-[4/5]">
                 <div className="m-ph-in" />
                 <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-b from-transparent to-[rgba(20,10,8,0.8)] px-3.5 pt-10 pb-3.5 lg:px-6 lg:pt-14 lg:pb-[22px]">
-                  <span className="text-xl font-medium tracking-[-0.02em] lowercase lg:text-[28px]">
+                  <span className="text-xl font-medium tracking-[-0.02em] lowercase lg:text-2xl">
                     {c.name}
                   </span>
                   <span className="text-xs opacity-90 lg:text-sm">{CATEGORY_NOTES[c.slug]}</span>

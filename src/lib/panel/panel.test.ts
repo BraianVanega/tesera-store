@@ -99,7 +99,19 @@ describe("reglas de precio desde la base", () => {
     expect(suggestCategory("ANAL PLUG LUNA METAL SMALL GOLDEN")).toBe("anal");
     expect(suggestCategory("BODY DE ENCAJE CRUZADO TALLE UNICO NEGRO")).toBe("lenceria");
     expect(suggestCategory("RABBIT VIBRATOR ECLIPSE")).toBe("vibradores");
-    expect(suggestCategory("BONDAGE KIT NEGRO / C9018")).toBe("kits");
+    expect(suggestCategory("BONDAGE KIT NEGRO / C9018")).toBe("fetiche-bdsm");
+    expect(suggestCategory("ANILLO VIBRADOR RECARGABLE")).toBe("para-el");
+    expect(suggestCategory("MASTURBADOR VAGINA REALISTICA")).toBe("para-el");
+    expect(suggestCategory("DILDO REALISTICO 18 CM")).toBe("dildos");
+    expect(suggestCategory("CINTURON CON DILDO")).toBe("parejas");
+    expect(suggestCategory("JUEGO DE DADOS EROTICOS")).toBe("parejas");
+    expect(suggestCategory("TOY CLEANER 100 ML")).toBe("cuidado-y-bienestar");
+    expect(suggestCategory("PRESERVATIVOS PRIME X3")).toBe("cuidado-y-bienestar");
+    expect(suggestCategory("ACEITE PARA MASAJES VAINILLA 60ML")).toBe("cuidado-y-bienestar");
+    expect(suggestCategory("MASSAGE CANDLE LATTE - 30 GR")).toBe("cuidado-y-bienestar");
+    expect(suggestCategory("MAGIC DUAL ACEITE SENSUAL PARA MASAJES Y LUBRICANTE")).toBe("lubricantes");
+    expect(suggestCategory("COCK RINGS SET VALTOR RINGS")).toBe("para-el");
+    expect(suggestCategory("BOMBA ROBINETE")).toBe("para-el");
     expect(suggestCategory("REPUESTO FUELLE MEDIANO")).toBeNull();
   });
 });
@@ -237,17 +249,17 @@ describe("acciones en lote y márgenes", () => {
       "anal",
       "lubricantes",
       "lenceria",
-      "kits",
+      "parejas",
     ]) {
       fd.set(k, "25");
     }
     expect(readMarginsForm(fd).data?.lubricantes).toBe(25);
-    fd.set("kits", "301");
+    fd.set("parejas", "301");
     fd.set("anal", "2.5");
     const bad = readMarginsForm(fd);
     expect(!bad.success && fieldErrors(bad.error)).toEqual({
       anal: "Sin decimales.",
-      kits: "Máximo 300 %.",
+      parejas: "Máximo 300 %.",
     });
   });
 });

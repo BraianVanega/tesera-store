@@ -109,16 +109,21 @@ describe("slugs", () => {
 });
 
 describe("categorías", () => {
-  it("las seis del diseño, con silueta", () => {
+  it("las diez de Brai (09/12), con silueta", () => {
     expect(CATEGORIES.map((c) => c.slug)).toEqual([
       "succionadores",
       "vibradores",
+      "dildos",
       "anal",
+      "para-el",
+      "parejas",
+      "fetiche-bdsm",
       "lubricantes",
+      "cuidado-y-bienestar",
       "lenceria",
-      "kits",
     ]);
-    expect(isCategory("kits")).toBe(true);
+    expect(isCategory("parejas")).toBe(true);
+    expect(isCategory("kits")).toBe(false);
     expect(isCategory("sin-categoria")).toBe(false);
     expect(categoryBySlug("lenceria")?.name).toBe("Lencería");
     expect(silhouetteFor("lubricantes")).toBe("sh-bottle");
@@ -234,19 +239,19 @@ describe("producto de catálogo", () => {
 describe("curado del catálogo", () => {
   it("lee la selección copiada (tab, ; o ,) con margen opcional", () => {
     const { lines, errors } = parseSelection(
-      "# comentario\nA1\tvibradores\nB2;lubricantes;40%\n\nC3,anal,default\nD4    kits    \n",
+      "# comentario\nA1\tvibradores\nB2;lubricantes;40%\n\nC3,anal,default\nD4    parejas    \n",
     );
     expect(errors).toEqual([]);
     expect(lines).toEqual([
       { sku: "A1", category: "vibradores", marginPct: null },
       { sku: "B2", category: "lubricantes", marginPct: 40 },
       { sku: "C3", category: "anal", marginPct: null },
-      { sku: "D4", category: "kits", marginPct: null },
+      { sku: "D4", category: "parejas", marginPct: null },
     ]);
   });
   it("informa líneas inválidas sin cortar", () => {
     const { lines, errors } = parseSelection(
-      "\tanal\nA1\tjuguetes\nA2\tanal\tmucho\nA3\tanal\nA3\tkits",
+      "\tanal\nA1\tjuguetes\nA2\tanal\tmucho\nA3\tanal\nA3\tparejas",
     );
     expect(lines.map((l) => l.sku)).toEqual(["A3"]);
     expect(errors).toEqual([
@@ -295,6 +300,7 @@ describe("curado del catálogo", () => {
   });
   it("solo lubricantes es consumible", () => {
     expect(isConsumableCategory("lubricantes")).toBe(true);
-    expect(isConsumableCategory("kits")).toBe(false);
+    expect(isConsumableCategory("cuidado-y-bienestar")).toBe(true);
+    expect(isConsumableCategory("parejas")).toBe(false);
   });
 });

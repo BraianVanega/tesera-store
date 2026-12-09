@@ -27,7 +27,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     anal: 25,
     lubricantes: 50,
     lenceria: 25,
-    kits: 25,
+    parejas: 25,
   };
 
   beforeAll(() => {
@@ -198,12 +198,12 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect(off.updated).toBe(2);
     const moved = await bulkApply(
       db,
-      { action: "category", ids: [gel.id], category: "kits" },
+      { action: "category", ids: [gel.id], category: "parejas" },
       user.id,
     );
     expect(moved.updated).toBe(1);
     expect(await db.product.findUniqueOrThrow({ where: { id: gel.id } })).toMatchObject({
-      category: "kits",
+      category: "parejas",
       isConsumable: false,
       price: 7_651, // 5.829 × 1,25 × 1,05
     });
