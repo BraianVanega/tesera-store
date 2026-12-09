@@ -8,7 +8,9 @@ import { cartUnits, zoneLabel } from "@/lib/shop/session";
 import { DiscreteToggle } from "./discrete";
 import { ZonePopover } from "./zone";
 
-export const NAV = CATEGORIES.filter((c) => c.slug !== "anal");
+/** El menú de escritorio muestra las más buscadas; el resto está en "catálogo" y en la home. */
+const NAV_SLUGS = ["succionadores", "vibradores", "dildos", "lubricantes", "lenceria"];
+export const NAV = CATEGORIES.filter((c) => NAV_SLUGS.includes(c.slug));
 
 export function Brand({ className = "" }: { className?: string }) {
   return (

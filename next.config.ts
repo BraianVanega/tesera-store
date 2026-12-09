@@ -33,6 +33,10 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // "kits" dejó de ser categoría (Brai, 09/12): sus productos se repartieron entre otras.
+  async redirects() {
+    return [{ source: "/sex-shop/kits", destination: "/sex-shop", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
