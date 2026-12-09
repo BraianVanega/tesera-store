@@ -28,7 +28,7 @@ Paleta de marca: nocturno `#14100E`, borra `#251917`, vino `#5C1A2C`, oro rosa `
 
 | Pantalla | Ref | Notas |
 |---|---|---|
-| Home | `Tienda-Home`, `Desktop` | Hero, ticker, carrusel, categorías, banda de envíos, bloque de privacidad, footer. Variantes: sin CP, MdP, AMBA, Interior, Discreto |
+| Home | `Tienda-Home`, `Desktop` | Hero, ticker, carrusel "lo más elegido" (destacados con stock, hasta 8; flechas en desktop, Brai 09/12), banda oscura "modo discreto" con botón para probarlo (Brai 09/12), categorías, banda de envíos, bloque de privacidad, footer. Variantes: sin CP, MdP, AMBA, Interior, Discreto |
 | Catálogo | `Tienda-Catalogo` | Filtros: "Hoy en MdP", categoría, precio |
 | Ficha | `Tienda-Ficha` | Badge de disponibilidad por zona, doble precio, add-ons solo MdP |
 | Carrito | `Tienda-Carrito` | Barra de envío gratis, tandas "Llega mañana" / "Llega en 5 a 10 días" (nunca "encargo" de cara al cliente), "Prefiero recibir todo junto" |
