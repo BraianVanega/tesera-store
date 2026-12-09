@@ -100,6 +100,7 @@ export async function listAdminProducts(db: PrismaClient, f: CatalogFilters) {
       ],
     });
   }
+  if (f.dest) and.push({ featured: true });
   if (f.costo) and.push({ id: { in: await costChangedIds(db) } });
   const where: Prisma.ProductWhereInput = and.length ? { AND: and } : {};
 
@@ -130,6 +131,7 @@ export async function listAdminProducts(db: PrismaClient, f: CatalogFilters) {
         category: p.category,
         price: p.price,
         published: p.published,
+        featured: p.featured,
         fixed: p.fixedPrice != null,
         cost: referenceCost(offers),
         profit: profitBreakdown(p.price, offers)?.card ?? null,
@@ -243,6 +245,7 @@ export async function saveProduct(
     fixedPrice: input.fixedPrice,
     isConsumable: input.isConsumable,
     published: input.published,
+    featured: input.featured,
     price,
     pricedCost: referenceCost(offers),
   };
@@ -292,6 +295,10 @@ export async function bulkApply(
       }
       if (p.published === published) continue;
       data = { published };
+    } else if (input.action === "feature" || input.action === "unfeature") {
+      const featured = input.action === "feature";
+      if (p.featured === featured) continue;
+      data = { featured };
     } else {
       const category = input.action === "category" ? input.category : suggestCategory(p.name);
       if (!category) {

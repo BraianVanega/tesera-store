@@ -129,15 +129,25 @@ describe("filtros de la lista", () => {
         pub: "si",
         stock: "si",
         costo: "nuevo",
+        dest: "si",
         page: "3",
       }),
-    ).toEqual({ q: "gel", cat: "lubricantes", pub: "si", stock: "si", costo: "nuevo", page: 3 });
+    ).toEqual({
+      q: "gel",
+      cat: "lubricantes",
+      pub: "si",
+      stock: "si",
+      costo: "nuevo",
+      dest: "si",
+      page: 3,
+    });
     expect(parseCatalogFilters({ cat: "otra", pub: "x", page: "-1", q: ["a", "b"] })).toEqual({
       q: "a",
       cat: "",
       pub: "",
       stock: "",
       costo: "",
+      dest: "",
       page: 1,
     });
   });
@@ -179,16 +189,24 @@ describe("ficha del producto", () => {
       fixedPrice: null,
       isConsumable: true,
       published: false,
+      featured: false,
     });
   });
   it("precio fijo", () => {
     const r = readProductForm(
-      productForm({ pricing: "fixed", fixedPrice: "$ 8.990", marginPct: "40", published: "on" }),
+      productForm({
+        pricing: "fixed",
+        fixedPrice: "$ 8.990",
+        marginPct: "40",
+        published: "on",
+        featured: "on",
+      }),
     );
     expect(r.success && r.data).toMatchObject({
       fixedPrice: 8_990,
       marginPct: null,
       published: true,
+      featured: true,
     });
   });
   it("margen propio", () => {
@@ -240,6 +258,8 @@ describe("acciones en lote y márgenes", () => {
     });
     fd.set("action", "publish");
     expect(readBulkForm(fd).data).toEqual({ action: "publish", ids: ["a", "b"] });
+    fd.set("action", "feature");
+    expect(readBulkForm(fd).data).toEqual({ action: "feature", ids: ["a", "b"] });
     const empty = new FormData();
     empty.set("action", "publish");
     expect(readBulkForm(empty).success).toBe(false);
