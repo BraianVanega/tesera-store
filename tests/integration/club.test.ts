@@ -13,7 +13,6 @@ import {
   deleteCustomer,
   deleteSession,
   hasStockAlert,
-  isWelcomeEligible,
   issueVerifyToken,
   listCustomerOrders,
   listStockAlerts,
@@ -23,6 +22,7 @@ import {
   removeStockAlert,
   requestPasswordReset,
   resetPassword,
+  saveDiscreetPref,
   saveProfile,
   sessionCustomer,
   verifyEmail,
@@ -253,20 +253,17 @@ describe.skipIf(!url)("Club Tésera (integración)", () => {
     ...over,
   });
 
-  it("primera compra con MP: 10 % OFF, vinculada a la cuenta y con datos guardados", async () => {
+  it("pedido con cuenta: precio normal (sin descuentos), vinculado y con datos guardados", async () => {
     const vib = await seedProduct();
     const c = await newCustomer();
-    expect(await isWelcomeEligible(db, c)).toBe(true);
     const o = await createOrder(db, input(vib.id, { customer: c, saveToAccount: true }));
-    const row = await db.order.findUniqueOrThrow({ where: { id: o.id } });
-    // 42.500 ≥ 40.000 (GBA): envío gratis · 10 % de bienvenida
-    expect(row).toMatchObject({
+    // 42.500 ≥ 40.000 (GBA): envío gratis · MP sin descuento
+    expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
       customerId: c.id,
-      benefit: "WELCOME_DISCOUNT",
       subtotal: 42_500,
-      discount: 4_250,
+      discount: 0,
       shippingCharged: 0,
-      total: 38_250,
+      total: 42_500,
     });
     expect(await db.customer.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({
       name: "Ana Pérez",
@@ -275,82 +272,51 @@ describe.skipIf(!url)("Club Tésera (integración)", () => {
       streetNumber: "1234",
       postalCode: "1824",
     });
-    // Otro pedido mientras el primero está pendiente: ya no hay bienvenida.
-    const o2 = await createOrder(db, input(vib.id, { customer: c }));
+    // Sin "guardar": el pedido se vincula igual y los datos no cambian.
+    const o2 = await createOrder(
+      db,
+      input(vib.id, { customer: c, form: { ...form, street: "Otra" }, method: "TRANSFER" }),
+    );
     expect(await db.order.findUniqueOrThrow({ where: { id: o2.id } })).toMatchObject({
-      benefit: null,
-      discount: 0,
-      total: 42_500,
+      customerId: c.id,
+      discount: 4_250, // el 10 % de transferencia de siempre
     });
+    expect((await db.customer.findUniqueOrThrow({ where: { id: c.id } })).street).toBe("Colón");
     expect((await listCustomerOrders(db, c.id)).map((x) => x.code).sort()).toEqual(
       [o.code, o2.code].sort(),
     );
   });
 
-  it("sin email verificado, con compra previa (aun como invitado) o sin cuenta: sin bienvenida", async () => {
-    const vib = await seedProduct();
-    const unverified = await newCustomer("ana@example.com", false);
-    const o = await createOrder(db, input(vib.id, { customer: unverified }));
-    expect((await db.order.findUniqueOrThrow({ where: { id: o.id } })).benefit).toBeNull();
-
-    const guest = await createOrder(
-      db,
-      input(vib.id, { form: { ...form, email: "bea@example.com", phone: "1144445555" } }),
-    );
-    await db.order.update({ where: { id: guest.id }, data: { status: "PAID" } });
-    const bea = await newCustomer("bea@example.com");
-    expect(await isWelcomeEligible(db, bea)).toBe(false);
-    // Mismo teléfono que una compra previa, con otro email.
-    const cami = await newCustomer("cami@example.com");
-    expect(await isWelcomeEligible(db, cami, { phone: "1144445555" })).toBe(false);
-    expect(await isWelcomeEligible(db, cami, { email: "bea@example.com" })).toBe(false);
-    await saveProfile(db, cami.id, {
-      name: null,
-      phone: "1144445555",
-      street: null,
-      streetNumber: null,
-      floor: null,
-      locality: null,
-      postalCode: null,
-      province: null,
-      provinceId: null,
-      deliveryNotes: null,
-    });
-    expect(await isWelcomeEligible(db, { ...cami, phone: "1144445555" })).toBe(false);
+  it("modo discreto guardado en la cuenta y en la sesión", async () => {
+    const c = await newCustomer();
+    expect(c.discreet).toBe(false);
+    await saveDiscreetPref(db, c.id, true);
+    const s = await createSession(db, c.id, now);
+    expect((await sessionCustomer(db, s.token, now))?.discreet).toBe(true);
+    await saveDiscreetPref(db, c.id, false);
+    expect((await db.customer.findUniqueOrThrow({ where: { id: c.id } })).discreet).toBe(false);
   });
 
-  it("transferencia: envío gratis de bienvenida solo si el pedido banca el piso", async () => {
-    const vib = await seedProduct();
+  it("datos de entrega desde /cuenta", async () => {
     const c = await newCustomer();
-    // Interior, con envío cobrado: la bienvenida lo vuelve gratis.
-    const o = await createOrder(
-      db,
-      input(vib.id, {
-        customer: c,
-        method: "TRANSFER",
-        zone: { zone: "INTERIOR", cp: "5000" },
-        quote: {
-          quoteId: "q_2",
-          options: [
-            {
-              code: "ca-cp-dom",
-              label: "Dom",
-              toAgency: false,
-              price: 5_000,
-              minDays: 3,
-              maxDays: 6,
-            },
-          ],
-        },
-        shippingCode: "ca-cp-dom",
-      }),
-    );
-    expect(await db.order.findUniqueOrThrow({ where: { id: o.id } })).toMatchObject({
-      benefit: "WELCOME_FREE_SHIPPING",
-      discount: 4_250,
-      shippingCharged: 0,
-      shippingCost: 5_000,
-      total: 38_250,
+    await saveProfile(db, c.id, {
+      name: "Ana",
+      phone: "2235551234",
+      street: "Colón",
+      streetNumber: "1234",
+      floor: null,
+      locality: "Mar del Plata",
+      postalCode: "7600",
+      province: "Buenos Aires",
+      provinceId: 1,
+      deliveryNotes: null,
+    });
+    expect(await db.customer.findUniqueOrThrow({ where: { id: c.id } })).toMatchObject({
+      name: "Ana",
+      locality: "Mar del Plata",
+      postalCode: "7600",
+      provinceId: 1,
+      floor: null,
     });
   });
 

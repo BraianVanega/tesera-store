@@ -5,7 +5,7 @@ import { CATEGORIES } from "@/lib/catalog/categories";
 import { config } from "@/lib/config";
 import { readCart, readZone } from "@/lib/shop/data";
 import { cartUnits, zoneLabel } from "@/lib/shop/session";
-import { DiscreteToggle } from "./discrete";
+import { DiscreteSync, DiscreteToggle } from "./discrete";
 import { ZonePopover } from "./zone";
 
 /** El menú de escritorio muestra las más buscadas; el resto está en "catálogo" y en la home. */
@@ -57,6 +57,9 @@ export function Header() {
             <ZoneChip />
           </Suspense>
           <DiscreteToggle />
+          <Suspense fallback={null}>
+            <DiscreteSync />
+          </Suspense>
           <Link href="/cuenta" className="m-icon-btn" aria-label="Mi cuenta" title="Mi cuenta">
             <UserIcon />
           </Link>

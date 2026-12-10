@@ -277,10 +277,9 @@ model Order {
   trackingCode    String?
   dispatchedAt    DateTime?
 
-  // Club Tésera (Brai, 09/12): cuenta del cliente (opcional) y beneficio aplicado
+  // Club Tésera (Brai, 09/12): cuenta del cliente (opcional)
   customerId      String?
   customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  benefit         Benefit?
 
   needsAttention  Boolean       @default(false)
   attentionNote   String?
@@ -296,18 +295,13 @@ model Order {
   @@index([customerId])
 }
 
-/// Beneficio del Club Tésera aplicado al pedido (no acumulable con otros descuentos).
-enum Benefit {
-  WELCOME_DISCOUNT        // 10 % en la primera compra pagando con MP
-  WELCOME_FREE_SHIPPING   // envío gratis en la primera compra pagando por transferencia
-}
-
-/// Cuenta del Club Tésera (Brai, 09/12). Opcional: se puede comprar sin cuenta.
+/// Cuenta del Club Tésera (Brai, 09/12). Opcional: se puede comprar sin cuenta. Sin descuentos
+/// (Brai, 10/12): guarda datos de entrega y el modo discreto, historial y avisos de stock.
 model Customer {
   id              String    @id @default(cuid())
   email           String    @unique                  // en minúsculas
   passwordHash    String                             // scrypt (src/lib/account/password.ts)
-  emailVerifiedAt DateTime?                          // los beneficios piden el email verificado
+  emailVerifiedAt DateTime?                          // los avisos por email piden el email verificado
   name            String?
   phone           String?
   // Datos de entrega guardados (opcionales)
@@ -319,6 +313,7 @@ model Customer {
   provinceId      Int?
   province        String?
   deliveryNotes   String?
+  discreet        Boolean   @default(false)          // modo discreto guardado en la cuenta
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

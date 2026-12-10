@@ -32,17 +32,13 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 ## Club Tésera (cuentas de clientes, Brai 09/12)
 
 - Cuenta **opcional** (nunca obligatoria para comprar): email + contraseña (scrypt), sesión propia en la cookie httpOnly `tsr_cuenta` (tabla `CustomerSession`, se guarda el hash del token), separada del login del panel.
-- **Bienvenida, una sola vez y nunca acumulable** (`src/lib/domain/club.ts`):
-  - Con Mercado Pago: **10 % OFF** (`config.club.welcomeDiscountPct`) sobre el subtotal a lista → `Order.benefit = WELCOME_DISCOUNT`.
-  - Con transferencia: el 10 % de siempre **más envío gratis** → `WELCOME_FREE_SHIPPING`. Si el envío ya era gratis, no hay nada extra.
-  - Requisitos: email confirmado y ninguna compra previa (pagada, en curso o pendiente con beneficio) de la cuenta **ni de su email o teléfono** como invitado.
-  - **Piso de margen:** el beneficio solo se aplica si el pedido deja ≥ `config.minDropshipMarginPct` (15 %) de ganancia sobre lo cobrado por productos (`meetsMarginFloor`, con `orderProfit`). Si no llega, el pedido sale sin beneficio. Para que la bienvenida entre, Brai **sube los márgenes desde el panel**; no se toca en código.
-  - Se recalcula siempre en el servidor (`createOrder`); el checkout solo lo muestra.
+- **Sin descuentos** (Brai, 10/12): se sacó la bienvenida (10 % OFF con MP / envío gratis con transferencia) que había entrado el 09/12. El diferencial de la cuenta es la comodidad: datos y preferencias guardados, historial y avisos. El pedido con cuenta cobra lo mismo que sin cuenta.
+- **Modo discreto guardado en la cuenta** (`Customer.discreet`): al prenderlo o apagarlo con sesión (ojo del header, banner o `/cuenta`) se guarda; al entrar, si la cuenta lo tiene, se prende en ese dispositivo (y si estaba prendido en el dispositivo, se guarda en la cuenta: gana "prendido").
 - Datos de entrega guardados (opcional, "Guardar estos datos en mi cuenta") para completar el checkout.
 - Historial de pedidos con "volver a pedir" (suma al carrito lo que sigue publicado).
 - **Avisos de stock** (`StockAlert`): "Avisame cuando vuelva" en la ficha; el cron horario `orders-maintenance` manda un email neutro por persona cuando vuelve y marca `notifiedAt`.
 - Borrar la cuenta borra datos, sesiones y avisos; los pedidos quedan como registro de venta, sin vínculo (`customerId` → null).
-- Fuera de esta fase: motor de promos del club en el panel y recordatorio de reposición.
+- Fuera de esta fase: recordatorio de reposición.
 
 ## Flujo al confirmar una venta (`PAID`)
 

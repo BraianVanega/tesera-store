@@ -51,7 +51,6 @@ async function Checkout() {
   const { checkout, zone } = loaded;
   const [provinces, customer] = await Promise.all([getProvinces(), currentCustomer()]);
   const account: CheckoutAccount | null = customer && {
-    verified: !!customer.emailVerifiedAt,
     defaults: {
       name: customer.name ?? undefined,
       email: customer.email,

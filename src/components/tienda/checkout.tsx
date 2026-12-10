@@ -30,7 +30,6 @@ export type CheckoutProps = {
 };
 
 export type CheckoutAccount = {
-  verified: boolean;
   defaults: Partial<
     Record<
       "name" | "email" | "phone" | "locality" | "street" | "number" | "floor" | "notes",
@@ -59,11 +58,6 @@ export function CheckoutFlow(p: CheckoutProps) {
   const selected = choices.find((c) => c.code === ship) ?? null;
   const allErrors = { ...errors, ...placed.errors };
   const d = p.account?.defaults ?? {};
-  const welcome = selected
-    ? method === "TRANSFER"
-      ? selected.welcomeTransfer
-      : selected.welcomeMp
-    : null;
 
   function fetchOptions(agencyId?: string) {
     const fd = new FormData(formRef.current!);
@@ -140,11 +134,7 @@ export function CheckoutFlow(p: CheckoutProps) {
             >
               Entrá
             </a>{" "}
-            y usá tus datos guardados. Si es tu primera compra, tenés un beneficio de bienvenida.
-          </p>
-        ) : !p.account.verified ? (
-          <p className="m-box m-0 text-[15px]">
-            Confirmá tu email con el link que te mandamos para usar el beneficio de bienvenida.
+            y completamos tus datos por vos.
           </p>
         ) : null}
         <Field
@@ -297,7 +287,6 @@ export function CheckoutFlow(p: CheckoutProps) {
                 price: selected?.totalTransfer,
                 note: "Tenés 24 h para pagar. Te mostramos los datos al confirmar.",
                 off: true,
-                club: selected?.welcomeTransfer ?? null,
               },
               {
                 id: "MP",
@@ -305,7 +294,6 @@ export function CheckoutFlow(p: CheckoutProps) {
                 price: selected?.totalMp,
                 note: "Tarjeta de crédito o débito, dinero en cuenta o efectivo (Rapipago / Pago Fácil).",
                 off: false,
-                club: selected?.welcomeMp ?? null,
               },
             ] as const
           ).map((o) => (
@@ -324,12 +312,7 @@ export function CheckoutFlow(p: CheckoutProps) {
                   <span className="whitespace-nowrap">{o.price}</span>
                 </span>
                 <span className="text-sm text-text-2">{o.note}</span>
-                {(o.off || o.club) && (
-                  <span className="flex flex-wrap gap-1.5">
-                    {o.off && <span className="pr-off">10% OFF</span>}
-                    {o.club && <span className="pr-off">{o.club}</span>}
-                  </span>
-                )}
+                {o.off && <span className="pr-off self-start">10% OFF</span>}
               </span>
             </button>
           ))}
@@ -369,22 +352,8 @@ export function CheckoutFlow(p: CheckoutProps) {
         </div>
         <div className="m-row">
           <span className="m-row-k">Envío</span>
-          <span>
-            {selected
-              ? step === 3 && method === "TRANSFER"
-                ? selected.chargedTransfer
-                : selected.charged
-              : "En el paso de envío"}
-          </span>
+          <span>{selected ? selected.charged : "En el paso de envío"}</span>
         </div>
-        {step === 3 && welcome ? (
-          <div className="m-row">
-            <span className="m-row-k">{welcome}</span>
-            <span>
-              {method === "MP" && selected?.discountMp ? `− ${selected.discountMp}` : "Aplicada"}
-            </span>
-          </div>
-        ) : null}
         <div className="m-row">
           <span className="m-row-k">Transferencia 10% OFF</span>
           <span>

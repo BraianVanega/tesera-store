@@ -1,6 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useSyncExternalStore } from "react";
+import { syncDiscreetAction } from "@/app/(tienda)/cuenta/actions";
 import { CloseIcon, EyeIcon } from "@/components/ui/icons";
 import { discreteGuard } from "@/lib/discrete/guard";
 import { COOKIES, COOKIE_MAX_AGE, DISCRETE } from "@/lib/shop/constants";
@@ -25,10 +27,30 @@ function writeCookie(name: string, value: string | null) {
       : `${name}=${value}; path=/; max-age=${COOKIE_MAX_AGE}; samesite=lax${secure}`;
 }
 
-/** Prende/apaga el modo discreto. La cookie es propia y no sale del sitio. */
-function setDiscrete(on: boolean) {
+/**
+ * Prende/apaga el modo discreto. La cookie es propia y no sale del sitio. Con sesión del club,
+ * además queda guardado en la cuenta (sin sesión, la acción no hace nada).
+ */
+export function setDiscrete(on: boolean) {
   writeCookie(COOKIES.discrete, on ? "1" : null);
   discreteGuard(on, DISCRETE.neutralTitle);
+  syncDiscreetAction(on).catch(() => {});
+}
+
+const cookieOn = () => document.cookie.split("; ").some((c) => c === `${COOKIES.discrete}=1`);
+
+/**
+ * El script inline solo corre en la carga completa. Si el servidor cambió la cookie (por ejemplo
+ * al entrar a una cuenta que tiene guardado el modo discreto), se aplica en cada navegación.
+ * Va dentro de <Suspense> (lee la URL).
+ */
+export function DiscreteSync() {
+  const pathname = usePathname();
+  useEffect(() => {
+    const want = cookieOn();
+    if (want !== isDiscrete()) discreteGuard(want, DISCRETE.neutralTitle);
+  }, [pathname]);
+  return null;
 }
 
 /** Ojo del header. */

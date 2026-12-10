@@ -1,13 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { createPrisma } from "../../src/lib/prisma";
 
 /**
- * Club Tésera: crear cuenta, confirmar el email, primera compra con la bienvenida (MP falso),
- * historial, volver a pedir, datos guardados, salir y entrar. Emails @tesera.test (el globalSetup
- * los borra). La confirmación del email se simula en la base: en el e2e no se mandan emails.
+ * Club Tésera (sin descuentos, Brai 10/12): crear cuenta, primera compra con MP falso a precio
+ * normal, historial, volver a pedir, datos guardados, modo discreto guardado en la cuenta, salir y
+ * entrar. Emails @tesera.test (el globalSetup los borra).
  */
 
-test("club: cuenta, bienvenida en la primera compra, historial y datos guardados", async ({
+test("club: cuenta, compra, historial, volver a pedir y datos guardados", async ({
   page,
   context,
 }) => {
@@ -18,6 +17,7 @@ test("club: cuenta, bienvenida en la primera compra, historial y datos guardados
   await page.goto("/cuenta/crear");
   await expect(page).toHaveTitle("Mi cuenta");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.getByRole("main").getByText(/% OFF|bienvenida/i)).toHaveCount(0);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("corta");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
@@ -26,18 +26,9 @@ test("club: cuenta, bienvenida en la primera compra, historial y datos guardados
   await page.getByLabel("Contraseña").fill("una-clave-larga");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
-  await expect(page.getByText(/Confirmá tu email para activar la bienvenida/)).toBeVisible();
+  await expect(page.getByText(/Confirmá tu email/)).toBeVisible();
 
-  const db = createPrisma(process.env.DATABASE_URL!);
-  try {
-    await db.customer.update({ where: { email }, data: { emailVerifiedAt: new Date() } });
-  } finally {
-    await db.$disconnect();
-  }
-  await page.reload();
-  await expect(page.getByText(/Tenés la bienvenida disponible/)).toBeVisible();
-
-  // Primera compra con Mercado Pago: 10 % OFF de bienvenida.
+  // Compra con Mercado Pago a precio normal (sin descuento de bienvenida).
   await page.goto("/producto/vibrador-nocturno");
   await page.getByRole("button", { name: "agregar al carrito" }).click();
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
@@ -54,20 +45,16 @@ test("club: cuenta, bienvenida en la primera compra, historial y datos guardados
   await page.getByRole("radio", { name: /Correo a domicilio/ }).click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
   const mp = page.getByRole("radio", { name: /Mercado Pago/ });
-  await expect(mp).toContainText("Bienvenida al Club Tésera: 10% OFF");
-  await expect(mp).toContainText("$ 51.553"); // 42.500 − 4.250 + 13.303
+  await expect(mp).toContainText("$ 55.803"); // 42.500 + 13.303
   await mp.click();
-  await expect(page.getByText("− $ 4.250").first()).toBeVisible();
   await page.getByRole("button", { name: "Confirmar y pagar con Mercado Pago" }).click();
   await expect(page).toHaveTitle("MP falso");
   await page.getByRole("button", { name: "Pagar" }).click();
   await expect(page).toHaveURL(/\/pedido\/TS-/);
-  await expect(page.getByText("Bienvenida Club Tésera")).toBeVisible();
 
-  // Historial y volver a pedir; la bienvenida ya se usó.
+  // Historial y volver a pedir.
   await page.goto("/cuenta");
   await expect(page.getByText(/^TS-/)).toHaveCount(1);
-  await expect(page.getByText(/Tenés la bienvenida disponible/)).toHaveCount(0);
   await page.getByRole("button", { name: "Volver a pedir" }).click();
   await expect(page).toHaveURL(/\/carrito$/);
   await expect(page.getByText("Vibrador Nocturno").first()).toBeVisible();
@@ -90,6 +77,39 @@ test("club: cuenta, bienvenida en la primera compra, historial y datos guardados
   await page.getByLabel("Contraseña").fill("una-clave-larga");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
+});
+
+test("modo discreto guardado en la cuenta: se prende al entrar desde otro dispositivo", async ({
+  page,
+  browser,
+}) => {
+  const email = `discreto-${Date.now()}@tesera.test`;
+  await page.goto("/cuenta/crear");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill("una-clave-larga");
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  const html = page.locator("html");
+  await page.getByRole("switch", { name: "Modo discreto apagado" }).click();
+  await expect(html).toHaveAttribute("data-theme", "discreto");
+  await expect(page.getByRole("switch", { name: "Modo discreto prendido" })).toBeVisible();
+
+  // "Otro dispositivo": contexto nuevo, sin la cookie del modo discreto.
+  const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const p2 = await other.newPage();
+  await p2.goto("/cuenta/entrar");
+  await expect(p2.locator("html")).not.toHaveAttribute("data-theme", "discreto");
+  await p2.getByLabel("Email").fill(email);
+  await p2.getByLabel("Contraseña").fill("una-clave-larga");
+  await p2.getByRole("button", { name: "Entrar" }).click();
+  await expect(p2).toHaveURL(/\/cuenta$/);
+  await expect(p2.locator("html")).toHaveAttribute("data-theme", "discreto");
+
+  // Apagarlo allá también lo apaga en la cuenta.
+  await p2.getByRole("switch", { name: "Modo discreto prendido" }).click();
+  await expect(p2.locator("html")).not.toHaveAttribute("data-theme", "discreto");
+  await other.close();
 });
 
 test("avisame cuando vuelva: sin cuenta pide entrar y vuelve a la ficha", async ({ page }) => {

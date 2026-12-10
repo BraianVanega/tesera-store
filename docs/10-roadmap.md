@@ -139,11 +139,12 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 
 ## Fase 11 · Club Tésera (cuentas de clientes, Brai 09/12)
 - [x] Cuenta opcional con email + contraseña que el navegador puede guardar; sesión propia separada del panel; confirmar email; olvidé/restablecer; borrar cuenta (09/12, rama `users`).
-- [x] Bienvenida: 10 % OFF con MP o envío gratis con transferencia en la primera compra, no acumulable, con piso de margen del 15 % (09/12).
+- [x] ~~Bienvenida: 10 % OFF con MP o envío gratis con transferencia~~ (09/12): **sacada el 10/12** (Brai: el club no lleva descuentos).
+- [x] Modo discreto guardado en la cuenta y aplicado al entrar desde otro dispositivo (10/12).
 - [x] Datos de entrega guardados en el checkout, historial con "volver a pedir" y avisos de stock por email (09/12).
-- [ ] Motor de descuentos y promociones del club desde el panel.
+- [x] ~~Motor de descuentos y promociones del club~~: descartado (10/12, el club no lleva descuentos).
 - [ ] Recordatorio de reposición de consumibles.
-- **Aceptación:** e2e de cuenta → confirmación → primera compra con bienvenida → historial → volver a pedir; integración del servicio y de `createOrder` con beneficio. 🛑
+- **Aceptación:** e2e de cuenta → compra → historial → volver a pedir → datos guardados → modo discreto en otro dispositivo; integración del servicio y de `createOrder` con cuenta. 🛑
 
 ## Fase 10 · Endurecimiento y lanzamiento
 - [x] Headers (CSP sin nonce, HSTS, `Referrer-Policy: same-origin`, `X-Frame-Options`) y tope de 3 pedidos sin pagar por email o teléfono en 24 h (02/12).
