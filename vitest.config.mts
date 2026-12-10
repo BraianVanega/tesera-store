@@ -33,6 +33,7 @@ export default defineConfig({
         "src/lib/panel/costs-forms.ts",
         "src/lib/prelaunch.ts",
         "src/lib/analytics.ts",
+        "src/lib/blog/care.ts",
         "src/lib/blog/parse.ts",
         "src/lib/blog/schema.ts",
         "src/lib/seo/**",
