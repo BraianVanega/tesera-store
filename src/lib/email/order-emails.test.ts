@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderEmail } from "./order-emails";
+import { accountEmail, orderEmail } from "./order-emails";
 
 const base = {
   code: "TS-7K3QX9",
@@ -35,6 +35,23 @@ describe("emails de pedido", () => {
     for (const k of ["transfer", "paid", "shipped"] as const) {
       const m = orderEmail(k, base);
       expect(`${m.subject} ${m.text} ${m.html}`).not.toMatch(/sex|íntim|juguete|lubric|vibr/i);
+    }
+  });
+});
+
+describe("emails de la cuenta", () => {
+  const url = "https://tesera.com.ar/cuenta/x?t=abc";
+  it("asuntos neutros y el link en texto y html", () => {
+    for (const [kind, subject] of [
+      ["verify", "Confirmá tu email"],
+      ["reset", "Tu acceso"],
+      ["stock", "Novedades de tu cuenta"],
+    ] as const) {
+      const m = accountEmail(kind, url);
+      expect(m.subject).toBe(subject);
+      expect(m.text).toContain(url);
+      expect(m.html).toContain(url);
+      expect(`${m.subject} ${m.text}`).not.toMatch(/sex|vibrador|lubricante/i);
     }
   });
 });

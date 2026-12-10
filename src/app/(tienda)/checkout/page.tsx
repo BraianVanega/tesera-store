@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CheckoutFlow } from "@/components/tienda/checkout";
+import { type CheckoutAccount, CheckoutFlow } from "@/components/tienda/checkout";
+import { currentCustomer } from "@/lib/account/session";
 import { shipmentLines } from "@/lib/shop/checkout";
 import { getProvinces, loadCheckout } from "@/lib/shop/checkout-server";
 import { DISCRETE } from "@/lib/shop/constants";
@@ -48,7 +49,21 @@ async function Checkout() {
   const loaded = await loadCheckout();
   if (!loaded || loaded.checkout.lines.length === 0) redirect("/carrito");
   const { checkout, zone } = loaded;
-  const provinces = await getProvinces();
+  const [provinces, customer] = await Promise.all([getProvinces(), currentCustomer()]);
+  const account: CheckoutAccount | null = customer && {
+    verified: !!customer.emailVerifiedAt,
+    defaults: {
+      name: customer.name ?? undefined,
+      email: customer.email,
+      phone: customer.phone ?? undefined,
+      locality: customer.locality ?? undefined,
+      street: customer.street ?? undefined,
+      number: customer.streetNumber ?? undefined,
+      floor: customer.floor ?? undefined,
+      notes: customer.deliveryNotes ?? undefined,
+      provinceId: customer.provinceId ?? undefined,
+    },
+  };
 
   if (provinces.length === 0) {
     return (
@@ -67,6 +82,7 @@ async function Checkout() {
       subtotal={formatMoney(checkout.subtotal)}
       lines={shipmentLines(checkout)}
       leftOut={checkout.leftOut}
+      account={account}
     />
   );
 }

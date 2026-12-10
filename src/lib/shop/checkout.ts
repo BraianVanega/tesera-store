@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CatalogProduct } from "../catalog/queries";
 import { type CartPlan, planCart } from "../domain/cart";
+import { applyWelcome, type Benefit } from "../domain/club";
 import { freeShippingStatus, listSubtotal, orderTotals, type OrderTotals } from "../domain/pricing";
 import { quotedShippingChoices } from "../domain/shipping";
 import { pluralize } from "./format";
@@ -148,18 +149,45 @@ export function needsQuote(c: Pick<CheckoutPlan, "lines">): boolean {
   return c.lines.length > 0;
 }
 
-export type CheckoutTotals = OrderTotals & { shippingCost: number; choice: ShippingChoice };
+export type CheckoutTotals = OrderTotals & {
+  shippingCost: number;
+  choice: ShippingChoice;
+  /** Beneficio del Club Tésera aplicado (null: ninguno). */
+  benefit: Benefit | null;
+};
 
-/** Totales para una opción de envío y un medio de pago. `null` si la opción no existe. */
+/** Cliente con cuenta: si le toca la bienvenida y el costo de cada producto (para el piso). */
+export type ClubContext = { eligible: boolean; costs: Map<string, number | null> };
+
+/**
+ * Totales para una opción de envío y un medio de pago. `null` si la opción no existe.
+ * Con `club`, aplica la bienvenida si corresponde y el pedido la banca (`domain/club.ts`).
+ */
 export function checkoutTotals(
   c: CheckoutPlan,
   shippingCode: string,
   method: PaymentMethod,
+  club?: ClubContext,
 ): CheckoutTotals | null {
   const choice = c.choices.find((o) => o.code === shippingCode);
   if (!choice || c.lines.length === 0) return null;
-  const t = orderTotals({ lines: c.lines, paymentMethod: method, shippingCharged: choice.charged });
-  return { ...t, shippingCost: choice.cost, choice };
+  const extra = { shippingCost: choice.cost, choice };
+  if (!club) {
+    const t = orderTotals({
+      lines: c.lines,
+      paymentMethod: method,
+      shippingCharged: choice.charged,
+    });
+    return { ...t, ...extra, benefit: null };
+  }
+  const r = applyWelcome({
+    eligible: club.eligible,
+    lines: c.lines.map((l) => ({ ...l, unitCost: club.costs.get(l.productId) ?? null })),
+    paymentMethod: method,
+    shippingCharged: choice.charged,
+    shippingCost: choice.cost,
+  });
+  return { ...r.totals, ...extra, benefit: r.benefit };
 }
 
 /** Para la UI: lo que entra en el envío, "Nombre × cantidad". */

@@ -1,4 +1,5 @@
 import { ORDER_STATUS_LABEL, type OrderStatus } from "../orders/transitions";
+import { config } from "../config";
 import { shippingLabel } from "./checkout";
 import { formatMoney, pluralize } from "./format";
 
@@ -22,6 +23,8 @@ export type OrderForView = {
   items: { name: string; quantity: number }[];
   /** Último estado de pago informado por MP (si hay). */
   lastMpStatus: string | null;
+  /** Beneficio del Club Tésera aplicado (si hay). */
+  benefit?: "WELCOME_DISCOUNT" | "WELCOME_FREE_SHIPPING" | null;
 };
 
 export type Step = { label: string; note: string; state: "done" | "now" | "todo" };
@@ -126,8 +129,21 @@ export function buildOrderView(o: OrderForView): OrderView {
 
   const totals = [
     { k: "Subtotal", v: formatMoney(o.subtotal) },
-    ...(o.discount ? [{ k: "Transferencia 10% OFF", v: formatMoney(-o.discount) }] : []),
-    { k: "Envío", v: o.shippingCharged ? formatMoney(o.shippingCharged) : "Gratis" },
+    ...(o.discount
+      ? [
+          {
+            k:
+              o.benefit === "WELCOME_DISCOUNT"
+                ? "Bienvenida Club Tésera"
+                : `Transferencia ${config.transferDiscountPct}% OFF`,
+            v: formatMoney(-o.discount),
+          },
+        ]
+      : []),
+    {
+      k: o.benefit === "WELCOME_FREE_SHIPPING" ? "Envío (bienvenida Club Tésera)" : "Envío",
+      v: o.shippingCharged ? formatMoney(o.shippingCharged) : "Gratis",
+    },
   ];
 
   return {

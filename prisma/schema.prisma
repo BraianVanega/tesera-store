@@ -92,6 +92,7 @@ model Product {
   localStock   LocalStock?
   orderItems   OrderItem[]
   manualSales  ManualSale[]
+  stockAlerts  StockAlert[]
   components   ComboItem[] @relation("ComboComponents") // si tiene, es un combo (sin ofertas propias)
   componentOf  ComboItem[] @relation("ComboComponent")
   createdAt    DateTime @default(now())
@@ -276,6 +277,11 @@ model Order {
   trackingCode    String?
   dispatchedAt    DateTime?
 
+  // Club Tésera (Brai, 09/12): cuenta del cliente (opcional) y beneficio aplicado
+  customerId      String?
+  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  benefit         Benefit?
+
   needsAttention  Boolean       @default(false)
   attentionNote   String?
   trackingToken   String        @unique            // para /pedido/[code]?t=
@@ -287,6 +293,93 @@ model Order {
 
   @@index([status, createdAt])
   @@index([paymentDueAt])
+  @@index([customerId])
+}
+
+/// Beneficio del Club Tésera aplicado al pedido (no acumulable con otros descuentos).
+enum Benefit {
+  WELCOME_DISCOUNT        // 10 % en la primera compra pagando con MP
+  WELCOME_FREE_SHIPPING   // envío gratis en la primera compra pagando por transferencia
+}
+
+/// Cuenta del Club Tésera (Brai, 09/12). Opcional: se puede comprar sin cuenta.
+model Customer {
+  id              String    @id @default(cuid())
+  email           String    @unique                  // en minúsculas
+  passwordHash    String                             // scrypt (src/lib/account/password.ts)
+  emailVerifiedAt DateTime?                          // los beneficios piden el email verificado
+  name            String?
+  phone           String?
+  // Datos de entrega guardados (opcionales)
+  street          String?
+  streetNumber    String?
+  floor           String?
+  locality        String?
+  postalCode      String?
+  provinceId      Int?
+  province        String?
+  deliveryNotes   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  orders          Order[]
+  sessions        CustomerSession[]
+  tokens          CustomerToken[]
+  stockAlerts     StockAlert[]
+}
+
+/// Sesión de cliente: la cookie lleva un token aleatorio; acá solo su sha256.
+model CustomerSession {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+}
+
+enum CustomerTokenKind {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// Link de un solo uso (verificar email, restablecer contraseña). Solo el sha256.
+model CustomerToken {
+  id         String            @id @default(cuid())
+  customerId String
+  customer   Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  kind       CustomerTokenKind
+  tokenHash  String            @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime          @default(now())
+
+  @@index([customerId, kind])
+}
+
+/// Intentos fallidos de login y pedidos de restablecer (límite por email e IP). Claves hasheadas.
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  key       String                                   // sha256 de "email:…" o "ip:…"
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+/// "Avisame cuando vuelva": se avisa una vez, cuando el producto vuelve a tener stock.
+model StockAlert {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([customerId, productId])
+  @@index([notifiedAt])
 }
 
 model OrderItem {

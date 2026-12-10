@@ -68,6 +68,9 @@
 - [ ] Diseño del blog (próximo paso de diseño). Bots de IA: se bloquean solo los de entrenamiento (GPTBot, ClaudeBot, CCBot, Bytespider, meta-externalagent, Applebot-Extended); los que buscan y citan quedan permitidos (`src/lib/seo/robots.ts`, 08/12).
 - [ ] Quién firma las guías (hoy "Equipo Tésera") y si un/a profesional revisa los artículos de salud (`AUTHORS` en `src/lib/blog/schema.ts`).
 - [ ] Activar **Web Analytics** y **Speed Insights** en el dashboard de Vercel (el código ya los carga).
+- [ ] **Club Tésera, márgenes para la bienvenida** (09/12): el beneficio solo se aplica si el pedido deja ≥ 15 % de ganancia. Con un producto de costo $ 30.000, el 10 % OFF con MP pide un margen de alrededor del 45 % en Panel → Catálogo → Márgenes, y el envío gratis con transferencia (envío de ~$ 5.000) alrededor del 60 %. Con márgenes más bajos, el pedido sale sin beneficio (no se rompe nada, pero el cliente no lo ve).
+- [ ] **Club Tésera, emails:** la verificación, el restablecer y los avisos de stock necesitan `RESEND_API_KEY` y `EMAIL_FROM`. Sin eso, nadie puede confirmar su email y la bienvenida no se activa.
+- [ ] Migración `20261210120000_club_customers` (tablas nuevas, aditiva): aplicarla en Supabase antes de desplegar la rama.
 
 ## Riesgos
 

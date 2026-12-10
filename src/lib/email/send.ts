@@ -1,7 +1,15 @@
 import "server-only";
 import type { PrismaClient } from "@prisma/client";
 import { env } from "../env";
-import { orderEmail, type OrderEmailKind } from "./order-emails";
+import {
+  type AccountEmailKind,
+  accountEmail,
+  orderEmail,
+  type OrderEmailKind,
+} from "./order-emails";
+
+/** Los errores del proveedor pueden repetir la dirección: nunca llega al log (docs/07). */
+const noEmails = (s: string) => s.replace(/[^\s@"'<>]+@[^\s@"'<>]+/g, "[email]").slice(0, 300);
 
 /**
  * Manda un email de pedido con Resend (API REST: POST /emails). Sin `RESEND_API_KEY` o
@@ -45,7 +53,7 @@ export async function sendOrderEmail(
         ok: res.ok,
         httpStatus: res.status,
         orderCode: code,
-        message: res.ok ? null : (await res.text()).slice(0, 300),
+        message: res.ok ? null : noEmails(await res.text()),
       },
     });
   } catch (e) {
@@ -56,7 +64,49 @@ export async function sendOrderEmail(
           action: kind,
           ok: false,
           orderCode: code ?? null,
-          message: (e instanceof Error ? e.message : String(e)).slice(0, 300),
+          message: noEmails(e instanceof Error ? e.message : String(e)),
+        },
+      })
+      .catch(() => {});
+  }
+}
+
+/**
+ * Email de la cuenta (verificar, restablecer, aviso de stock). Misma política: sin claves no hace
+ * nada, nunca tira y el log no lleva el email.
+ */
+export async function sendAccountEmail(
+  db: PrismaClient,
+  to: string,
+  kind: AccountEmailKind,
+  url: string,
+): Promise<void> {
+  const { RESEND_API_KEY, EMAIL_FROM } = env();
+  if (!RESEND_API_KEY || !EMAIL_FROM) return;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [to], ...accountEmail(kind, url) }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    await db.integrationLog.create({
+      data: {
+        service: "EMAIL",
+        action: `account.${kind}`,
+        ok: res.ok,
+        httpStatus: res.status,
+        message: res.ok ? null : noEmails(await res.text()),
+      },
+    });
+  } catch (e) {
+    await db.integrationLog
+      .create({
+        data: {
+          service: "EMAIL",
+          action: `account.${kind}`,
+          ok: false,
+          message: noEmails(e instanceof Error ? e.message : String(e)),
         },
       })
       .catch(() => {});

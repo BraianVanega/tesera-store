@@ -123,30 +123,8 @@ export function timeLeft(due: Date | null, now: Date): { text: string; urgent: b
 
 // ── Ganancia (solo OWNER) ─────────────────────────────────────────────
 
-export type ProfitInput = {
-  paymentMethod: "MP" | "TRANSFER";
-  total: number;
-  shippingCost: number;
-  items: { quantity: number; unitCost: number | null }[];
-};
-
-/**
- * Ganancia estimada de un pedido: total cobrado − comisión de MP (si pagó con MP) − costo de la
- * mercadería − envío que nos cobran − cargo de SM por pedido dropship. Sin costo conocido → null.
- */
-export function orderProfit(
-  o: ProfitInput,
-  fees: { mpFeePct: number; smDropshipFee: number },
-): number | null {
-  let goods = 0;
-  for (const i of o.items) {
-    if (i.unitCost == null) return null;
-    goods += i.quantity * i.unitCost;
-  }
-  const mp = o.paymentMethod === "MP" ? Math.round((o.total * fees.mpFeePct) / 100) : 0;
-  const sm = o.items.length ? fees.smDropshipFee : 0; // todo sale por dropship de SM
-  return o.total - mp - goods - o.shippingCost - sm;
-}
+// Ganancia de un pedido: vive en el dominio (la usan el panel y el Club Tésera).
+export { orderProfit, type ProfitInput } from "../domain/pricing";
 
 // ── Textos del panel ──────────────────────────────────────────────────
 

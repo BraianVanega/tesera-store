@@ -69,8 +69,27 @@ export const config = {
   /** Cargo de acondicionamiento de SM en dropshipping, POR PEDIDO (pesos). Confirmado 25/11/2026. */
   smDropshipFeePerOrder: 2_300,
 
-  /** Margen mínimo (% sobre el subtotal de lista) por pedido dropship. TODO(brai): definir. */
-  minDropshipMarginPct: 25,
+  /**
+   * Piso de ganancia de un pedido con beneficio del Club Tésera: % sobre lo cobrado por productos
+   * (sin el envío que paga el cliente). Si el beneficio lo deja por debajo, no se aplica.
+   * Brai, 09/12: 15 %, subiendo los márgenes desde el panel para que la bienvenida entre.
+   */
+  minDropshipMarginPct: 15,
+
+  /** Club Tésera (Brai, 09/12): cuentas opcionales con beneficios. */
+  club: {
+    /** Bienvenida pagando con Mercado Pago: % OFF en la primera compra (no acumulable). */
+    welcomeDiscountPct: 10,
+    /** Duración de la sesión de cliente (días). */
+    sessionDays: 30,
+    /** Vencimiento de los links por email (horas). */
+    verifyEmailHours: 48,
+    resetPasswordHours: 1,
+    /** Intentos fallidos permitidos por ventana (por email y por IP). */
+    loginWindowMinutes: 15,
+    maxFailuresPerEmail: 5,
+    maxFailuresPerIp: 20,
+  },
 
   /** Integración con SexShopMayorista (docs/04). */
   sm: {

@@ -21,9 +21,10 @@ export const NO_ZONE_BADGE = "Elegí tu zona";
 export const UNAVAILABLE_TEXT = "Sin stock por ahora";
 
 export function productBadge(p: CatalogProduct, zone: ShopZone | null): ProductBadge {
-  if (!zone) return { kind: "zona", text: NO_ZONE_BADGE, available: true };
-  const a = availability(p.availabilityInput, zone.zone);
+  // Todo sale por dropship a todo el país: sin stock en SM no se vende, haya zona o no.
+  const a = availability(p.availabilityInput, zone?.zone ?? "INTERIOR");
   if (!a.available) return { kind: "no", text: UNAVAILABLE_TEXT, available: false };
+  if (!zone) return { kind: "zona", text: NO_ZONE_BADGE, available: true };
   return { kind: "envio", text: a.delivery, available: true };
 }
 
