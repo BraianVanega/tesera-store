@@ -55,7 +55,7 @@ export function orderEmail(kind: OrderEmailKind, d: OrderEmailData): OrderEmail 
       ? [
           `Reservamos tu pedido ${d.code}. Falta la transferencia de ${formatMoney(d.total)}` +
             (d.paymentDueAt ? `, antes del ${dueFmt.format(d.paymentDueAt)}.` : "."),
-          "Los datos para transferir y el lugar para mandar el comprobante están en tu pedido.",
+          "Los datos para transferir y el WhatsApp para mandar el comprobante están en tu pedido.",
         ]
       : kind === "paid"
         ? [

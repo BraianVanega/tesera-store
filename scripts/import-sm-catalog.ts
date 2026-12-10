@@ -8,15 +8,14 @@
  *
  * - Producto nuevo → Product borrador (sin publicar, sin categoría) + ofertas DROPSHIP y STOCK.
  * - Producto ya importado (por SKU) → solo actualiza ofertas y fotos; no pisa lo curado.
- * - --images: descarga cada foto UNA vez y la sube a Vercel Blob (BLOB_READ_WRITE_TOKEN).
+ * - --images: guarda las fotos por referencia (las sirve /img/<id> desde SM).
  * - Logs sin PII (no hay PII en el catálogo, igual solo se registran conteos).
  */
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { z } from "zod";
 import { upsertSmProduct } from "../src/lib/catalog/upsert";
 import { smProductSchema, type SmProduct } from "../src/lib/sm/schemas";
-import { downloadImage, uploadPublicImage } from "../src/lib/storage/blob";
+import { BY_REFERENCE } from "../src/lib/catalog/images";
 import { scriptDb } from "./lib/db";
 
 const { values: args } = parseArgs({
@@ -55,27 +54,12 @@ async function main() {
   if (invalid.length) console.log(`SKUs inválidos (revisar schema): ${invalid.join(", ")}`);
   if (args["dry-run"]) return;
 
-  const blobToken = args.images
-    ? z
-        .string()
-        .min(1)
-        .parse(process.env.BLOB_READ_WRITE_TOKEN, {
-          error: () => "Falta BLOB_READ_WRITE_TOKEN para subir fotos",
-        })
-    : null;
-
   const db = scriptDb();
   const now = new Date();
   const stats = { created: 0, updated: 0, images: 0, imageErrors: 0 };
 
   try {
-    const images = blobToken
-      ? {
-          download: downloadImage,
-          upload: (path: string, body: ArrayBuffer, type: string) =>
-            uploadPublicImage(path, body, type, blobToken),
-        }
-      : undefined;
+    const images = args.images ? BY_REFERENCE : undefined;
     for (const p of products) {
       const r = await upsertSmProduct(db, p, { now, images });
       if (r.created) stats.created++;

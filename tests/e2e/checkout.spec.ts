@@ -68,6 +68,7 @@ test("Mar del Plata con transferencia: Correo cotizado, 10 % OFF y datos para tr
   const wa = await page.getByRole("link", { name: "Enviarlo por WhatsApp" }).getAttribute("href");
   expect(decodeURIComponent(wa!)).toContain(code);
   expect(decodeURIComponent(wa!)).not.toMatch(/gel/i); // nunca nombres de producto
+  await expect(page.locator('input[type="file"]')).toHaveCount(0); // el comprobante va por WhatsApp
   await expect(page).toHaveTitle("Mi pedido");
   await expect(page.getByText(/encargo|tanda|cadete/i)).toHaveCount(0);
 

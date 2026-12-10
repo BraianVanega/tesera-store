@@ -33,7 +33,7 @@ Paleta de marca: nocturno `#14100E`, borra `#251917`, vino `#5C1A2C`, oro rosa `
 | Ficha | `Tienda-Ficha` | Badge de disponibilidad por zona, doble precio, add-ons solo MdP |
 | Carrito | `Tienda-Carrito` | Barra de envío gratis, tandas "Llega mañana" / "Llega en 5 a 10 días" (nunca "encargo" de cara al cliente), "Prefiero recibir todo junto" |
 | Checkout (3 pasos) | `Tienda-Checkout` | Datos → Envío → Pago (MP / Transferencia) |
-| Confirmación | `Tienda-Confirmacion` | MP o Transferencia (monto exacto, timer 24 h, copiar alias/CBU, subir comprobante) |
+| Confirmación | `Tienda-Confirmacion` | MP o Transferencia (monto exacto, timer 24 h, copiar alias/CBU, comprobante por WhatsApp) |
 | Seguimiento | `Tienda-Seguimiento` | Estados abajo |
 | Panel Eric | `Panel` | Ver `08-panel-eric.md` |
 

@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import type { SmProduct } from "../sm/schemas";
-import { syncImages, type ImageDeps } from "./images";
+import { syncImages, type ImageMode } from "./images";
 import { mapSmProduct, slugify, type OfferData } from "./import";
 
 /**
@@ -31,7 +31,7 @@ export type UpsertResult = {
 export async function upsertSmProduct(
   db: PrismaClient,
   p: SmProduct,
-  opts: { now: Date; images?: ImageDeps },
+  opts: { now: Date; images?: ImageMode },
 ): Promise<UpsertResult> {
   const existing = await db.supplierOffer.findUnique({
     where: {

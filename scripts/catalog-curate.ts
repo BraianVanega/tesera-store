@@ -33,7 +33,7 @@ import { upsertSmProduct } from "../src/lib/catalog/upsert";
 import { loadRules } from "../src/lib/panel/catalog";
 import { createSmClient } from "../src/lib/sm/client";
 import { integrationLogger } from "../src/lib/sm/log";
-import { downloadImage, uploadPublicImage } from "../src/lib/storage/blob";
+import { BY_REFERENCE } from "../src/lib/catalog/images";
 import { scriptDb } from "./lib/db";
 
 const { values: args, positionals } = parseArgs({
@@ -115,16 +115,10 @@ async function publish() {
 
 /** Baja las fotos de SM solo de los SKUs indicados (recorre /products, ~10 requests). */
 async function downloadImages(skus: Set<string>) {
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!token) throw new Error("Falta BLOB_READ_WRITE_TOKEN en .env.local para --images");
   const apiKey = z.string().startsWith("sm_").parse(process.env.SM_API_KEY);
   const log = integrationLogger(db);
   const client = createSmClient({ apiKey, baseUrl: process.env.SM_API_BASE_URL || undefined, log });
-  const images = {
-    download: downloadImage,
-    upload: (path: string, body: ArrayBuffer, type: string) =>
-      uploadPublicImage(path, body, type, token),
-  };
+  const images = BY_REFERENCE;
   let stored = 0;
   let failed = 0;
   const now = new Date();
@@ -138,7 +132,7 @@ async function downloadImages(skus: Set<string>) {
     }
     if (!data.items.length || page >= data.totalPaginas) break;
   }
-  console.log(`Fotos subidas: ${stored}. Con error: ${failed}.`);
+  console.log(`Fotos nuevas: ${stored}. Con error: ${failed}.`);
 }
 
 async function set() {

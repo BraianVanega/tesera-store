@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
-import type { ImageDeps } from "../catalog/images";
+import type { ImageMode } from "../catalog/images";
 import { upsertSmProduct } from "../catalog/upsert";
 
 import type { SmClient, SmLogEntry } from "./client";
@@ -25,7 +25,7 @@ export type SyncDeps = {
   client: Pick<SmClient, "productsPage" | "modifiedPage" | "stockPage">;
   log: Log;
   now?: Date;
-  images?: ImageDeps;
+  images?: ImageMode;
 };
 
 export type ProductSyncStats = {

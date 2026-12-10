@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { imageSrc } from "../catalog/image-src";
 import { isCategory, silhouetteFor, UNCATEGORIZED } from "../catalog/categories";
 import {
   costChanged,
@@ -114,7 +115,7 @@ export async function listAdminProducts(db: PrismaClient, f: CatalogFilters) {
       include: {
         offers: smOffers,
         components: comboParts,
-        images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+        images: { orderBy: { position: "asc" }, take: 1, select: { id: true } },
       },
     }),
   ]);
@@ -140,7 +141,7 @@ export async function listAdminProducts(db: PrismaClient, f: CatalogFilters) {
         profit: profitBreakdown(p.price, offers)?.card ?? null,
         stockState: offers[0]?.stockState ?? null,
         costChanged: costChanged({ pricedCost: p.pricedCost, offers }),
-        image: p.images[0]?.url ?? null,
+        image: p.images[0] ? imageSrc(p.images[0]) : null,
         silhouette: silhouetteFor(p.category),
         suggested: p.category === UNCATEGORIZED ? suggestCategory(p.name) : null,
       };
@@ -157,7 +158,7 @@ export async function getAdminProduct(db: PrismaClient, id: string) {
       include: {
         offers: smOffers,
         components: comboParts,
-        images: { orderBy: { position: "asc" }, select: { url: true } },
+        images: { orderBy: { position: "asc" }, select: { id: true } },
         localStock: true,
       },
     }),

@@ -14,6 +14,14 @@ export type ImageDeps = {
   upload: (path: string, body: ArrayBuffer, contentType: string) => Promise<string>;
 };
 
+/**
+ * Por referencia (desde el 10/12): se guarda la URL del proveedor sin descargar ni subir nada, y la
+ * tienda la sirve por /img/<id> (src/lib/catalog/image-src.ts). Vercel Blob se pausó por el límite
+ * de subidas del plan gratis.
+ */
+export const BY_REFERENCE = "reference";
+export type ImageMode = ImageDeps | typeof BY_REFERENCE;
+
 /** Solo las que todavía no tenemos (comparando por URL de origen). */
 export function imagesToDownload(
   images: SourceImage[],
@@ -54,13 +62,17 @@ export async function storagePath(sourceUrl: string, contentType: string): Promi
 export async function syncImages(
   images: SourceImage[],
   alreadyStored: Iterable<string>,
-  deps: ImageDeps,
+  deps: ImageMode,
 ): Promise<{ stored: StoredImage[]; failed: { sourceUrl: string; error: string }[] }> {
   const stored: StoredImage[] = [];
   const failed: { sourceUrl: string; error: string }[] = [];
   for (const img of imagesToDownload(images, alreadyStored)) {
     try {
       if (!img.sourceUrl.startsWith("https://")) throw new Error("Solo se aceptan URLs https");
+      if (deps === BY_REFERENCE) {
+        stored.push({ sourceUrl: img.sourceUrl, url: img.sourceUrl, position: img.position });
+        continue;
+      }
       const { body, contentType } = await deps.download(img.sourceUrl);
       const url = await deps.upload(
         await storagePath(img.sourceUrl, contentType),
