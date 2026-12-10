@@ -7,6 +7,7 @@ describe("analytics", () => {
       "/carrito",
       "/checkout",
       "/pedido/TS-ABC",
+      "/cuenta/entrar",
       "/panel/hoy",
       "/muy-pronto",
       "/api/x",

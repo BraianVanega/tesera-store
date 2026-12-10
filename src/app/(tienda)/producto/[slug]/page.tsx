@@ -9,6 +9,10 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { TruckIcon } from "@/components/ui/icons";
 import { categoryBySlug } from "@/lib/catalog/categories";
 import type { CatalogProduct } from "@/lib/catalog/queries";
+import { stockAlertAction } from "@/app/(tienda)/cuenta/actions";
+import { hasStockAlert } from "@/lib/account/service";
+import { currentCustomer } from "@/lib/account/session";
+import { db } from "@/lib/db";
 import { availability } from "@/lib/domain/availability";
 import { env } from "@/lib/env";
 import { metaDescription } from "@/lib/seo/help";
@@ -175,7 +179,32 @@ async function Purchase({ product }: { product: CatalogProduct }) {
       </div>
       {!zone && <ZoneForm surface="surface" />}
       {badge.available && <AddToCart productId={product.id} />}
+      {!badge.available && <StockAlert product={product} />}
     </>
+  );
+}
+
+/** "Avisame cuando vuelva" (Club Tésera): sin sesión, lleva a entrar y vuelve acá. */
+async function StockAlert({ product }: { product: CatalogProduct }) {
+  const c = await currentCustomer();
+  const on = c ? await hasStockAlert(db(), c.id, product.id) : false;
+  return (
+    <form action={stockAlertAction} className="flex flex-col gap-2">
+      <input type="hidden" name="productId" value={product.id} />
+      <input type="hidden" name="slug" value={product.slug} />
+      <input type="hidden" name="on" value={on ? "0" : "1"} />
+      {on ? (
+        <p className="m-p !text-sm">Te avisamos por email cuando vuelva a haber stock.</p>
+      ) : null}
+      <button type="submit" className={`m-pill min-h-12 ${on ? "m-pill-ghost" : ""}`}>
+        {on ? "No me avises" : "Avisame cuando vuelva"}
+      </button>
+      {!c ? (
+        <p className="m-p !text-xs">
+          Es parte del Club Tésera: te pedimos entrar o crear tu cuenta.
+        </p>
+      ) : null}
+    </form>
   );
 }
 

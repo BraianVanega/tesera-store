@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BagIcon } from "@/components/ui/icons";
+import { BagIcon, UserIcon } from "@/components/ui/icons";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { config } from "@/lib/config";
 import { readCart, readZone } from "@/lib/shop/data";
@@ -57,6 +57,9 @@ export function Header() {
             <ZoneChip />
           </Suspense>
           <DiscreteToggle />
+          <Link href="/cuenta" className="m-icon-btn" aria-label="Mi cuenta" title="Mi cuenta">
+            <UserIcon />
+          </Link>
           <Suspense fallback={<CartLink units={0} />}>
             <CartButton />
           </Suspense>

@@ -29,6 +29,8 @@ export default async function globalSetup() {
         await tx.order.deleteMany({ where: { id: { in: ids } } });
       });
     }
+    // Cuentas del Club Tésera de corridas anteriores (mismo dominio de prueba).
+    await db.customer.deleteMany({ where: { email: { endsWith: E2E_EMAIL_DOMAIN } } });
   } finally {
     await db.$disconnect();
   }

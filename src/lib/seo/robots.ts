@@ -7,7 +7,15 @@ import type { MetadataRoute } from "next";
  *   GEO. Solo se bloquean los que juntan contenido para entrenar modelos (Brai, 08/12).
  * - Pre-lanzamiento: nada se indexa.
  */
-export const PRIVATE_PATHS = ["/carrito", "/checkout", "/pedido", "/panel", "/api", "/muy-pronto"];
+export const PRIVATE_PATHS = [
+  "/carrito",
+  "/checkout",
+  "/pedido",
+  "/cuenta",
+  "/panel",
+  "/api",
+  "/muy-pronto",
+];
 
 export const TRAINING_BOTS = [
   "GPTBot",
