@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { DiscreetSetting } from "@/components/cuenta/discreet-setting";
 import { DeleteAccountForm, ProfileForm } from "@/components/cuenta/forms";
-import { isWelcomeEligible, listCustomerOrders, listStockAlerts } from "@/lib/account/service";
+import { listCustomerOrders, listStockAlerts } from "@/lib/account/service";
 import { currentCustomer } from "@/lib/account/session";
-import { config } from "@/lib/config";
 import { db } from "@/lib/db";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/transitions";
 import { getProvinces } from "@/lib/shop/checkout-server";
@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/shop/format";
 import { logoutAction, resendVerifyAction, reorderAction, stockAlertAction } from "./actions";
 
 const MESSAGES: Record<string, string> = {
-  verificado: "Listo, confirmamos tu email. Ya podés usar los beneficios del club.",
+  verificado: "Listo, confirmamos tu email.",
   "link-vencido": "El link venció o ya se usó. Te podemos mandar uno nuevo.",
   verificacion: "Te mandamos el link de confirmación. Revisá tu email (y la carpeta de spam).",
   clave: "Guardamos tu contraseña nueva.",
@@ -37,10 +37,9 @@ async function Body({ searchParams }: Pick<PageProps<"/cuenta">, "searchParams">
   const [c, sp] = await Promise.all([currentCustomer(), searchParams]);
   if (!c) redirect("/cuenta/entrar");
   const msg = typeof sp.msg === "string" ? MESSAGES[sp.msg] : undefined;
-  const [orders, alerts, eligible, provinces] = await Promise.all([
+  const [orders, alerts, provinces] = await Promise.all([
     listCustomerOrders(db(), c.id),
     listStockAlerts(db(), c.id),
-    isWelcomeEligible(db(), c),
     getProvinces(),
   ]);
 
@@ -60,35 +59,19 @@ async function Body({ searchParams }: Pick<PageProps<"/cuenta">, "searchParams">
         </p>
       ) : null}
 
-      <section aria-labelledby="h-club" className="m-box flex flex-col gap-2">
-        <h2 id="h-club" className="m-h3">
-          tus beneficios
-        </h2>
-        {!c.emailVerifiedAt ? (
-          <>
-            <p className="m-p !text-[15px]">
-              Confirmá tu email para activar la bienvenida: {config.club.welcomeDiscountPct}% OFF en
-              tu primera compra con Mercado Pago, o envío gratis si pagás por transferencia.
-            </p>
-            <form action={resendVerifyAction}>
-              <button type="submit" className="m-pill m-pill-ghost min-h-11">
-                Mandarme el link de nuevo
-              </button>
-            </form>
-          </>
-        ) : eligible ? (
+      {!c.emailVerifiedAt ? (
+        <section aria-label="Confirmar email" className="m-box flex flex-col gap-2">
           <p className="m-p !text-[15px]">
-            Tenés la bienvenida disponible: {config.club.welcomeDiscountPct}% OFF en tu primera
-            compra con Mercado Pago, o envío gratis si pagás por transferencia. Se aplica sola en el
-            checkout cuando el pedido lo permite.
+            Confirmá tu email con el link que te mandamos, así te podemos avisar cuando vuelva el
+            stock de lo que esperás.
           </p>
-        ) : (
-          <p className="m-p !text-[15px]">
-            Sos parte del club: te vamos a contar antes que a nadie los descuentos y promociones del
-            club.
-          </p>
-        )}
-      </section>
+          <form action={resendVerifyAction}>
+            <button type="submit" className="m-pill m-pill-ghost min-h-11">
+              Mandarme el link de nuevo
+            </button>
+          </form>
+        </section>
+      ) : null}
 
       <section aria-labelledby="h-pedidos" className="flex flex-col gap-3">
         <h2 id="h-pedidos" className="m-h3 !text-2xl">
@@ -165,6 +148,18 @@ async function Body({ searchParams }: Pick<PageProps<"/cuenta">, "searchParams">
             ))}
           </ul>
         )}
+      </section>
+
+      <section aria-labelledby="h-ver" className="flex flex-col gap-3">
+        <h2 id="h-ver" className="m-h3 !text-2xl">
+          cómo ves el sitio
+        </h2>
+        <p className="m-p !text-sm">
+          El modo discreto pone el sitio en tonos neutros, desenfoca las fotos y cambia el título de
+          la pestaña. Queda guardado en tu cuenta: se aplica cuando entrás desde otro celular o
+          computadora.
+        </p>
+        <DiscreetSetting />
       </section>
 
       <section aria-labelledby="h-datos" className="flex flex-col gap-3">

@@ -23,6 +23,7 @@ import {
   removeStockAlert,
   requestPasswordReset,
   resetPassword,
+  saveDiscreetPref,
   saveProfile,
 } from "@/lib/account/service";
 import { clientIp, currentCustomer, endSession, startSession } from "@/lib/account/session";
@@ -215,4 +216,14 @@ export async function stockAlertAction(form: FormData) {
     else await removeStockAlert(db(), c.id, parsed.data.productId);
   }
   redirect(back);
+}
+
+/**
+ * El modo discreto cambió en este dispositivo (ojo, banner o la cuenta): con sesión, se guarda en
+ * la cuenta para aplicarlo al entrar desde otro dispositivo. Sin sesión no hace nada.
+ */
+export async function syncDiscreetAction(on: unknown): Promise<void> {
+  if (typeof on !== "boolean") return;
+  const c = await currentCustomer();
+  if (c && c.discreet !== on) await saveDiscreetPref(db(), c.id, on);
 }

@@ -69,17 +69,14 @@ export const config = {
   /** Cargo de acondicionamiento de SM en dropshipping, POR PEDIDO (pesos). Confirmado 25/11/2026. */
   smDropshipFeePerOrder: 2_300,
 
-  /**
-   * Piso de ganancia de un pedido con beneficio del Club Tésera: % sobre lo cobrado por productos
-   * (sin el envío que paga el cliente). Si el beneficio lo deja por debajo, no se aplica.
-   * Brai, 09/12: 15 %, subiendo los márgenes desde el panel para que la bienvenida entre.
-   */
-  minDropshipMarginPct: 15,
+  /** Margen mínimo (% sobre el subtotal de lista) por pedido dropship. TODO(brai): definir. */
+  minDropshipMarginPct: 25,
 
-  /** Club Tésera (Brai, 09/12): cuentas opcionales con beneficios. */
+  /**
+   * Club Tésera: cuentas opcionales SIN descuentos (Brai, 10/12). El diferencial es guardar los
+   * datos de entrega y el modo discreto, el historial con "volver a pedir" y los avisos de stock.
+   */
   club: {
-    /** Bienvenida pagando con Mercado Pago: % OFF en la primera compra (no acumulable). */
-    welcomeDiscountPct: 10,
     /** Duración de la sesión de cliente (días). */
     sessionDays: 30,
     /** Vencimiento de los links por email (horas). */

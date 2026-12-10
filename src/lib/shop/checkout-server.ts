@@ -4,15 +4,7 @@ import { db } from "../db";
 import { expandSmLines } from "../domain/combo";
 import { loadSmRecipes } from "../sm/recipes";
 import { smClient, smQuoter } from "../sm/server";
-import { isWelcomeEligible, type SessionCustomer } from "../account/service";
-import {
-  buildCheckout,
-  type CheckoutForm,
-  type ClubContext,
-  needsQuote,
-  type CheckoutPlan,
-  type QuotedOption,
-} from "./checkout";
+import { buildCheckout, needsQuote, type CheckoutPlan, type QuotedOption } from "./checkout";
 import { getCartProducts, readCart, readZone } from "./data";
 
 /** Lecturas del checkout (servidor). Leen cookies: siempre dentro de <Suspense> o de una action. */
@@ -102,21 +94,4 @@ export async function getAgencies(provinceId: number, cp: string) {
     name: a.nombre,
     address: `${a.direccion}, ${a.localidad}`,
   }));
-}
-
-/** Contexto del Club Tésera para mostrar los totales (el pedido lo recalcula igual al crearse). */
-export async function clubContextFor(
-  customer: SessionCustomer | null,
-  form: Pick<CheckoutForm, "email" | "phone">,
-  c: CheckoutPlan,
-): Promise<ClubContext | undefined> {
-  if (!customer) return undefined;
-  const [eligible, { costs }] = await Promise.all([
-    isWelcomeEligible(db(), customer, { email: form.email, phone: form.phone }),
-    loadSmRecipes(
-      db(),
-      c.lines.map((l) => l.productId),
-    ),
-  ]);
-  return { eligible, costs };
 }

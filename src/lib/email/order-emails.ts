@@ -83,7 +83,7 @@ export function accountEmail(kind: AccountEmailKind, url: string): OrderEmail {
     return simpleEmail(
       "Confirmá tu email",
       [
-        "Confirmá tu email para activar tu cuenta del Club Tésera y sus beneficios.",
+        "Confirmá tu email para activar tu cuenta del Club Tésera.",
         "Si no creaste una cuenta, ignorá este mensaje.",
       ],
       "Confirmar email",

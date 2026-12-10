@@ -129,18 +129,12 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
           </div>
           {o.discount ? (
             <div className="m-row">
-              <span className="m-row-k">
-                {o.benefit === "WELCOME_DISCOUNT"
-                  ? "Bienvenida Club Tésera"
-                  : "Descuento transferencia"}
-              </span>
+              <span className="m-row-k">Descuento transferencia</span>
               <span>{formatMoney(-o.discount)}</span>
             </div>
           ) : null}
           <div className="m-row">
-            <span className="m-row-k">
-              {o.benefit === "WELCOME_FREE_SHIPPING" ? "Envío (bienvenida club)" : "Envío"}
-            </span>
+            <span className="m-row-k">Envío</span>
             <span>{o.shippingCharged ? formatMoney(o.shippingCharged) : "gratis"}</span>
           </div>
           <div className="m-row">
