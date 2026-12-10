@@ -2,7 +2,7 @@ import Link from "next/link";
 import { signOutAction } from "@/app/panel/actions";
 
 /** Encabezado del panel: marca, "Salir" y (en Catálogo) sus secciones. */
-export function PanelTop({ current }: { current?: "productos" | "margenes" }) {
+export function PanelTop({ current }: { current?: "productos" | "precios" | "margenes" }) {
   return (
     <>
       <header className="p-top">
@@ -21,6 +21,13 @@ export function PanelTop({ current }: { current?: "productos" | "margenes" }) {
             aria-current={current === "productos" ? "page" : undefined}
           >
             Productos
+          </Link>
+          <Link
+            className="p-chip"
+            href="/panel/catalogo/precios"
+            aria-current={current === "precios" ? "page" : undefined}
+          >
+            Precios
           </Link>
           <Link
             className="p-chip"

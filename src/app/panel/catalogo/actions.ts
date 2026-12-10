@@ -8,7 +8,7 @@ import {
   bulkApply,
   createCombo,
   previewMargins,
-  savePrice,
+  savePrices,
   saveProduct,
   setComboComponents,
 } from "@/lib/panel/catalog";
@@ -19,7 +19,7 @@ import {
   readComponentsForm,
   readMarginsForm,
   readProductForm,
-  readQuickPriceForm,
+  readPricesForm,
 } from "@/lib/panel/catalog-forms";
 import { requirePanelAction } from "@/lib/panel/session";
 
@@ -40,16 +40,18 @@ export async function saveProductAction(_prev: SaveState, form: FormData): Promi
   return { ok: true, price: r.price };
 }
 
-/** Precio rápido desde la lista: refresca la fila (precio, ganancia, badge "fijo"). */
-export async function quickPriceAction(_prev: SaveState, form: FormData): Promise<SaveState> {
+export type PricesState = { saved?: string[]; errors?: Record<string, string> };
+
+/** Tabla de precios: guarda los que se escribieron; un error por fila para los que no. */
+export async function pricesAction(_prev: PricesState, form: FormData): Promise<PricesState> {
   const user = await requirePanelAction("OWNER");
-  const parsed = readQuickPriceForm(form);
-  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
-  const r = await savePrice(db(), parsed.data, user.id);
-  if (!r.ok) return { errors: { [r.field ?? "form"]: r.error } };
-  updateTag("catalog");
-  revalidatePath("/panel/catalogo");
-  return { ok: true, price: r.price };
+  const parsed = readPricesForm(form);
+  const r = await savePrices(db(), parsed.items, user.id);
+  if (r.saved.length) {
+    updateTag("catalog");
+    revalidatePath("/panel/catalogo/precios");
+  }
+  return { saved: r.saved, errors: { ...parsed.errors, ...r.errors } };
 }
 
 /** Vuelve a la lista con los mismos filtros (solo un query string propio, nunca otra URL). */

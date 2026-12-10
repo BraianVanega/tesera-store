@@ -219,6 +219,25 @@ export async function savePrice(
   );
 }
 
+/**
+ * Tabla de precios: guarda varios precios fijos, uno por uno con `savePrice` (mismo mínimo y
+ * AuditLog). Los que no pasan no frenan a los demás.
+ */
+export async function savePrices(
+  db: PrismaClient,
+  items: { id: string; fixedPrice: number }[],
+  userId: string,
+): Promise<{ saved: string[]; errors: Record<string, string> }> {
+  const saved: string[] = [];
+  const errors: Record<string, string> = {};
+  for (const i of items) {
+    const r = await savePrice(db, { id: i.id, marginPct: null, fixedPrice: i.fixedPrice }, userId);
+    if (r.ok) saved.push(i.id);
+    else errors[i.id] = r.error;
+  }
+  return { saved, errors };
+}
+
 export type SaveResult =
   { ok: true; price: number } | { ok: false; error: string; field?: keyof ProductForm };
 

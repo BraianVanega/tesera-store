@@ -3,11 +3,10 @@ import { Suspense } from "react";
 import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { CATEGORIES, UNCATEGORIZED } from "@/lib/catalog/categories";
 import { db } from "@/lib/db";
-import { QuickPrice } from "@/components/panel/quick-price";
-import type { PricingRules } from "@/lib/catalog/curate";
-import { listAdminProducts, loadRules, type AdminRow } from "@/lib/panel/catalog";
+import { listAdminProducts, type AdminRow } from "@/lib/panel/catalog";
 import { filtersQuery, parseCatalogFilters, type CatalogFilters } from "@/lib/panel/catalog-forms";
 import { requirePanelPage } from "@/lib/panel/session";
+import { formatMoney } from "@/lib/shop/format";
 import { bulkAction } from "./actions";
 
 export default function CatalogPage(props: PageProps<"/panel/catalogo">) {
@@ -30,10 +29,7 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
   const sp = await searchParams;
   const f = parseCatalogFilters(sp);
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 300) : null;
-  const [{ rows, total, pages }, rules] = await Promise.all([
-    listAdminProducts(db(), f),
-    loadRules(db()),
-  ]);
+  const { rows, total, pages } = await listAdminProducts(db(), f);
   const here = filtersQuery(f, { page: f.page });
 
   return (
@@ -88,13 +84,16 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
       </div>
 
       <p className="p-hint">
-        {total === 1 ? "1 producto" : `${total} productos`} · tocá el precio para cambiarlo
+        {total === 1 ? "1 producto" : `${total} productos`} ·{" "}
+        <Link className="underline" href={`/panel/catalogo/precios${here}`}>
+          cambiar precios en tabla
+        </Link>
       </p>
 
       <form action={bulkAction} className="flex flex-col gap-2">
         <input type="hidden" name="back" value={here} />
         {rows.map((r) => (
-          <Row key={r.id} r={r} rules={rules} />
+          <Row key={r.id} r={r} />
         ))}
         {rows.length ? (
           <div className="p-bulk">
@@ -187,7 +186,7 @@ function Toggle({
   );
 }
 
-function Row({ r, rules }: { r: AdminRow; rules: PricingRules }) {
+function Row({ r }: { r: AdminRow }) {
   return (
     <div className="p-row">
       <input
@@ -204,27 +203,18 @@ function Row({ r, rules }: { r: AdminRow; rules: PricingRules }) {
       ) : (
         <span className={`p-thumb ${r.silhouette}`} aria-hidden="true" />
       )}
-      <div className="flex min-w-0 flex-col gap-1">
-        <Link href={`/panel/catalogo/${r.id}`} className="flex min-w-0 flex-col gap-1">
-          <span className="truncate font-semibold">{r.name}</span>
-          <span className="p-hint truncate">
-            {r.sku ?? "sin SKU"} · {categoryName(r.category)}
-            {r.suggested ? ` → sugerida: ${categoryName(r.suggested)}` : ""}
-          </span>
-        </Link>
-        <QuickPrice
-          id={r.id}
-          name={r.name}
-          category={r.category}
-          price={r.price}
-          marginPct={r.marginPct}
-          fixedPrice={r.fixedPrice}
-          cost={r.cost}
-          minPrice={r.minPrice}
-          profit={r.profit}
-          rules={rules}
-        />
+      <Link href={`/panel/catalogo/${r.id}`} className="flex min-w-0 flex-col gap-1">
+        <span className="truncate font-semibold">{r.name}</span>
+        <span className="p-hint truncate">
+          {r.sku ?? "sin SKU"} · {categoryName(r.category)}
+          {r.suggested ? ` → sugerida: ${categoryName(r.suggested)}` : ""}
+        </span>
         <span className="flex flex-wrap items-center gap-1 text-sm">
+          <strong>{formatMoney(r.price)}</strong>
+          {r.fixed ? <span className="p-badge">fijo</span> : null}
+          {r.profit != null ? (
+            <span className="p-hint">· ganás {formatMoney(r.profit)}</span>
+          ) : null}
           <span className={`p-badge ${r.published ? "on" : ""}`}>
             {r.published ? "publicado" : "borrador"}
           </span>
@@ -232,7 +222,7 @@ function Row({ r, rules }: { r: AdminRow; rules: PricingRules }) {
           {r.stockState === "agotado" ? <span className="p-badge">agotado en SM</span> : null}
           {r.costChanged ? <span className="p-badge warn">costo nuevo</span> : null}
         </span>
-      </div>
+      </Link>
     </div>
   );
 }
