@@ -31,6 +31,24 @@ function escape(s: string): string {
   return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/** Cuerpo común: párrafos + un botón. Neutro, sin imágenes ni nombres de producto. */
+export function simpleEmail(
+  subject: string,
+  lines: string[],
+  cta: string,
+  url: string,
+): OrderEmail {
+  const text = [...lines, "", `${cta}: ${url}`, "", "Gracias."].join("\n");
+  const html = [
+    '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1a17;max-width:520px">',
+    ...lines.map((l) => `<p style="margin:0 0 12px">${escape(l)}</p>`),
+    `<p style="margin:20px 0"><a href="${escape(url)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1d1a17;color:#fff;text-decoration:none;font-weight:600">${cta}</a></p>`,
+    '<p style="margin:0;color:#6b645d">Gracias.</p>',
+    "</div>",
+  ].join("");
+  return { subject, text, html };
+}
+
 export function orderEmail(kind: OrderEmailKind, d: OrderEmailData): OrderEmail {
   const lines: string[] =
     kind === "transfer"
@@ -49,14 +67,44 @@ export function orderEmail(kind: OrderEmailKind, d: OrderEmailData): OrderEmail 
             ...(d.trackingCode ? [`Código de seguimiento: ${d.trackingCode}.`] : []),
           ];
   const subject = kind === "shipped" ? "Novedades de tu compra" : `Tu pedido ${d.code}`;
-  const cta = "Ver mi pedido";
-  const text = [...lines, "", `${cta}: ${d.orderUrl}`, "", "Gracias."].join("\n");
-  const html = [
-    '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1a17;max-width:520px">',
-    ...lines.map((l) => `<p style="margin:0 0 12px">${escape(l)}</p>`),
-    `<p style="margin:20px 0"><a href="${escape(d.orderUrl)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1d1a17;color:#fff;text-decoration:none;font-weight:600">${cta}</a></p>`,
-    '<p style="margin:0;color:#6b645d">Gracias.</p>',
-    "</div>",
-  ].join("");
-  return { subject, text, html };
+  return simpleEmail(subject, lines, "Ver mi pedido", d.orderUrl);
+}
+
+// ── Cuenta (Club Tésera) ─────────────────────────────
+
+export type AccountEmailKind = "verify" | "reset" | "stock";
+
+/**
+ * Emails de la cuenta. Asuntos neutros («Tu acceso», «Novedades de tu cuenta»); el aviso de stock
+ * no nombra el producto: se ve en la cuenta, con sesión.
+ */
+export function accountEmail(kind: AccountEmailKind, url: string): OrderEmail {
+  if (kind === "verify") {
+    return simpleEmail(
+      "Confirmá tu email",
+      [
+        "Confirmá tu email para activar tu cuenta del Club Tésera y sus beneficios.",
+        "Si no creaste una cuenta, ignorá este mensaje.",
+      ],
+      "Confirmar email",
+      url,
+    );
+  }
+  if (kind === "reset") {
+    return simpleEmail(
+      "Tu acceso",
+      [
+        "Pediste elegir una contraseña nueva. El link vence en una hora y se usa una sola vez.",
+        "Si no fuiste vos, ignorá este mensaje: tu contraseña sigue igual.",
+      ],
+      "Elegir contraseña",
+      url,
+    );
+  }
+  return simpleEmail(
+    "Novedades de tu cuenta",
+    ["Volvió a haber stock de algo que estabas esperando."],
+    "Ver mi cuenta",
+    url,
+  );
 }

@@ -7,6 +7,8 @@ export const COOKIES = {
   zone: "tsr_zona",
   cart: "tsr_carrito",
   discrete: "tsr_discreto",
+  /** Sesión del Club Tésera (httpOnly; en la base solo su sha256). */
+  account: "tsr_cuenta",
 } as const;
 
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 días

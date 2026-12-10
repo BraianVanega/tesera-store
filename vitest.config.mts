@@ -36,6 +36,9 @@ export default defineConfig({
         "src/lib/blog/parse.ts",
         "src/lib/blog/schema.ts",
         "src/lib/seo/**",
+        "src/lib/account/forms.ts",
+        "src/lib/account/password.ts",
+        "src/lib/account/tokens.ts",
       ],
       thresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
       exclude: [
