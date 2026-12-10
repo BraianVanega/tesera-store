@@ -18,7 +18,8 @@ import {
   readComponentsForm,
   readMarginsForm,
   readProductForm,
-  readQuickPriceForm,
+  readPricesForm,
+  MAX_PRICE_ROWS,
 } from "./catalog-forms";
 
 const owner: PanelUser = { id: "u1", email: "brai@example.com", role: "OWNER" };
@@ -178,29 +179,49 @@ const productForm = (over: Record<string, string | null> = {}) => {
   return fd;
 };
 
-describe("precio rápido desde la lista", () => {
-  const quick = (v: Record<string, string>) => {
+describe("tabla de precios", () => {
+  const prices = (entries: [string, string][]) => {
     const f = new FormData();
-    for (const [k, x] of Object.entries({ id: "p1", ...v })) f.set(k, x);
-    return readQuickPriceForm(f);
+    for (const [k, v] of entries) f.append(k, v);
+    return readPricesForm(f);
   };
-  it("margen o precio fijo, uno solo a la vez", () => {
-    expect(quick({ pricing: "margin", marginPct: "60", fixedPrice: "9000" })).toMatchObject({
-      success: true,
-      data: { id: "p1", marginPct: 60, fixedPrice: null },
-    });
-    expect(quick({ pricing: "margin" })).toMatchObject({
-      data: { marginPct: null, fixedPrice: null }, // vacío = el de la categoría
-    });
-    expect(quick({ pricing: "fixed", fixedPrice: "$ 45.990", marginPct: "60" })).toMatchObject({
-      data: { marginPct: null, fixedPrice: 45_990 },
+  it("lee un precio por fila; vacío = sin cambio; ignora otros campos", () => {
+    expect(
+      prices([
+        ["p:a", "$ 18.990"],
+        ["p:b", ""],
+        ["p:c", "  "],
+        ["otro", "5"],
+        ["p:", "100"],
+      ]),
+    ).toEqual({ items: [{ id: "a", fixedPrice: 18_990 }], errors: {} });
+  });
+  it("marca las filas inválidas sin frenar las demás", () => {
+    expect(
+      prices([
+        ["p:a", "mucho"],
+        ["p:b", "auto"],
+        ["p:c", "0"],
+        ["p:d", "9000"],
+      ]),
+    ).toEqual({
+      items: [{ id: "d", fixedPrice: 9_000 }],
+      errors: {
+        a: "Precio inválido: un número, ej. 18990.",
+        b: "Precio inválido: un número, ej. 18990.",
+        c: "Precio inválido: un número, ej. 18990.",
+      },
     });
   });
-  it("valores inválidos", () => {
-    expect(quick({ pricing: "margin", marginPct: "mucho" }).success).toBe(false);
-    expect(quick({ pricing: "fixed", fixedPrice: "" }).success).toBe(false);
-    expect(quick({ pricing: "otro" }).success).toBe(false);
-    expect(readQuickPriceForm(new FormData()).success).toBe(false);
+  it("tope de filas por envío", () => {
+    const many = Array.from({ length: MAX_PRICE_ROWS + 1 }, (_, i): [string, string] => [
+      `p:x${i}`,
+      "1000",
+    ]);
+    expect(prices(many)).toEqual({
+      items: [],
+      errors: { form: `Máximo ${MAX_PRICE_ROWS} precios por vez.` },
+    });
   });
 });
 

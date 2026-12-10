@@ -127,24 +127,32 @@ export function readProductForm(form: FormData) {
   });
 }
 
-/** Precio rápido desde la lista del catálogo (solo margen o precio fijo). */
-export const quickPriceSchema = z
-  .object({
-    id: z.string().min(1).max(40),
-    pricing: z.enum(["margin", "fixed"]),
-    marginPct: z.string().max(10).transform(parseMargin),
-    fixedPrice: z.string().max(20).transform(parseFixedPrice),
-  })
-  .superRefine(pricingIssues)
-  .transform((v) => ({ id: v.id, ...pricingOnly(v) }));
+// ── Tabla de precios ──────────────────────────────────────────────────
 
-export function readQuickPriceForm(form: FormData) {
-  return quickPriceSchema.safeParse({
-    id: form.get("id") ?? undefined,
-    pricing: form.get("pricing") ?? undefined,
-    marginPct: form.get("marginPct") ?? "",
-    fixedPrice: form.get("fixedPrice") ?? "",
-  });
+/** Máximo de filas por envío (una página de la tabla, con margen). */
+export const MAX_PRICE_ROWS = 60;
+
+const priceRowId = z.string().min(1).max(40);
+
+/**
+ * Tabla de precios: un campo `p:<id>` por fila con el precio nuevo. Vacío = sin cambio.
+ * Devuelve los precios válidos y un error por fila para los inválidos.
+ */
+export function readPricesForm(form: FormData) {
+  const items: { id: string; fixedPrice: number }[] = [];
+  const errors: Record<string, string> = {};
+  for (const [key, raw] of form.entries()) {
+    if (!key.startsWith("p:") || typeof raw !== "string") continue;
+    const id = priceRowId.safeParse(key.slice(2));
+    if (!id.success || !raw.trim()) continue;
+    const price = parseFixedPrice(raw.slice(0, 20));
+    if (price == null) errors[id.data] = "Precio inválido: un número, ej. 18990.";
+    else items.push({ id: id.data, fixedPrice: price });
+  }
+  if (items.length > MAX_PRICE_ROWS) {
+    return { items: [], errors: { form: `Máximo ${MAX_PRICE_ROWS} precios por vez.` } };
+  }
+  return { items, errors };
 }
 
 // ── Combos ────────────────────────────────────────────────────────────

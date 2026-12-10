@@ -119,22 +119,22 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await db.product.delete({ where: { slug } });
 });
 
-test("OWNER cambia el precio desde la lista, sin entrar a la ficha", async ({
+test("OWNER cambia precios en la tabla y ve el margen nuevo antes de guardar", async ({
   page,
   context,
 }, testInfo) => {
-  const slug = `e2e-quick-${testInfo.project.name}-${Date.now()}`;
-  const name = `GEL QUICK E2E ${testInfo.project.name.toUpperCase()} ${Date.now()}`;
+  const slug = `e2e-precios-${testInfo.project.name}-${Date.now()}`;
+  const name = `GEL TABLA E2E ${testInfo.project.name.toUpperCase()} ${Date.now()}`;
   await db.product.create({
     data: {
       slug,
       name,
-      price: 15_750,
+      price: 15_750, // 10.000 × 1,5 × 1,05
       category: "lubricantes",
       offers: {
         create: {
           supplier: "SM",
-          supplierSku: `QP-${Date.now()}`,
+          supplierSku: `PT-${Date.now()}`,
           mode: "DROPSHIP",
           cost: 10_000,
           stock: 10,
@@ -146,28 +146,29 @@ test("OWNER cambia el precio desde la lista, sin entrar a la ficha", async ({
   });
 
   await login(context, OWNER);
-  await page.goto(`/panel/catalogo?q=${encodeURIComponent(name)}`);
-  await page.getByRole("button", { name: /Cambiar el precio de/ }).click();
-  const quick = page.getByRole("group", { name: `Precio de ${name}` });
+  await page.goto(`/panel/catalogo/precios?q=${encodeURIComponent(name)}`);
+  const row = page.getByRole("row", { name: new RegExp(name) });
+  // Margen actual: 15.750 × 0,95 = 14.963 → 49,6 % y $ 4.963 con tarjeta.
+  await expect(row.locator("td").nth(3)).toContainText("49,6 %");
+  await expect(row.locator("td").nth(3)).toContainText("$ 4.963");
 
-  // Margen en vivo: 10.000 × 1,80 × 1,05.
-  await quick.getByLabel("Margen sobre el costo (%)").fill("80");
-  await expect(quick.getByText("$ 18.900")).toBeVisible();
+  const input = row.getByRole("textbox", { name: /Precio nuevo de/ });
   // Por debajo del mínimo no deja guardar.
-  await quick.getByRole("button", { name: "Precio fijo" }).click();
-  await quick.getByLabel("Precio de lista").fill("9000");
-  await expect(quick.getByText(/perdés plata/)).toBeVisible();
-  await expect(quick.getByRole("button", { name: "Guardar" })).toBeDisabled();
+  await input.fill("9000");
+  await expect(row.getByText(/Mínimo/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Guardar/ })).toBeDisabled();
 
-  await quick.getByRole("button", { name: "Margen %" }).click();
-  await quick.getByLabel("Margen sobre el costo (%)").press("Enter");
-  // Se cierra y la fila muestra el precio nuevo, sin salir de la lista.
-  await expect(page.getByRole("button", { name: /Cambiar el precio de .*18\.900/ })).toBeVisible();
-  await expect(page).toHaveURL(/\/panel\/catalogo\?q=/);
+  // 18.990 × 0,95 = 18.041 → 80,4 % y $ 8.041, antes de guardar.
+  await input.fill("18990");
+  await expect(row.locator("td").nth(4)).toContainText("80,4 %");
+  await expect(row.locator("td").nth(4)).toContainText("$ 8.041");
+  await page.getByRole("button", { name: "Guardar 1 precio" }).click();
+  await expect(page.getByText("Listo: 1 precio guardado.")).toBeVisible();
+  await expect(row.locator("td").nth(1)).toContainText("$ 18.990");
+  await expect(input).toHaveValue("");
   expect(await db.product.findUniqueOrThrow({ where: { slug } })).toMatchObject({
-    price: 18_900,
-    marginPct: 80,
-    fixedPrice: null,
+    price: 18_990,
+    fixedPrice: 18_990,
   });
   await db.product.delete({ where: { slug } });
 });

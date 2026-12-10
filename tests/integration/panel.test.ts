@@ -12,6 +12,7 @@ import {
   listAdminProducts,
   previewMargins,
   savePrice,
+  savePrices,
   saveProduct,
   setComboComponents,
 } from "../../src/lib/panel/catalog";
@@ -218,6 +219,28 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
         error: "Ese producto ya no existe.",
       },
     );
+  });
+
+  it("tabla de precios: guarda los válidos, el que pierde plata no frena a los demás", async () => {
+    const { user, gel, draft } = await seed();
+    const r = await savePrices(
+      db,
+      [
+        { id: gel.id, fixedPrice: 12_990 },
+        { id: draft.id, fixedPrice: 1_000 }, // por debajo del mínimo
+        { id: "nope", fixedPrice: 5_000 },
+      ],
+      user.id,
+    );
+    expect(r.saved).toEqual([gel.id]);
+    expect(Object.keys(r.errors).sort()).toEqual([draft.id, "nope"].sort());
+    expect(r.errors[draft.id]).toMatch(/perdés plata/);
+    expect(await db.product.findUniqueOrThrow({ where: { id: gel.id } })).toMatchObject({
+      price: 12_990,
+      fixedPrice: 12_990,
+      marginPct: null,
+    });
+    expect(await db.auditLog.count()).toBe(1);
   });
 
   it("lote: categoría sugerida recalcula el precio; no publica sin categoría", async () => {
