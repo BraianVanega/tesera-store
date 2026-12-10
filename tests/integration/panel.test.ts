@@ -218,7 +218,9 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect((await bulkApply(db, { action: "feature", ids: [gel.id] }, user.id)).updated).toBe(0);
     const featured = await listAdminProducts(db, { ...parseCatalogFilters({}), dest: "si" });
     expect(featured.rows.map((r) => r.featured)).toEqual([true, true]);
-    expect((await bulkApply(db, { action: "unfeature", ids: [draft.id] }, user.id)).updated).toBe(1);
+    expect((await bulkApply(db, { action: "unfeature", ids: [draft.id] }, user.id)).updated).toBe(
+      1,
+    );
     expect((await listAdminProducts(db, { ...parseCatalogFilters({}), dest: "si" })).total).toBe(1);
   });
 

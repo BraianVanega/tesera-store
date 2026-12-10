@@ -137,6 +137,14 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - [ ] Aplicar el diseño del blog cuando exista.
 - **Aceptación:** validación de datos estructurados sin errores; sitemap correcto; artículo modelo con respuesta inicial + FAQ. 🛑
 
+## Fase 11 · Club Tésera (cuentas de clientes, Brai 09/12)
+- [x] Cuenta opcional con email + contraseña que el navegador puede guardar; sesión propia separada del panel; confirmar email; olvidé/restablecer; borrar cuenta (09/12, rama `users`).
+- [x] Bienvenida: 10 % OFF con MP o envío gratis con transferencia en la primera compra, no acumulable, con piso de margen del 15 % (09/12).
+- [x] Datos de entrega guardados en el checkout, historial con "volver a pedir" y avisos de stock por email (09/12).
+- [ ] Motor de descuentos y promociones del club desde el panel.
+- [ ] Recordatorio de reposición de consumibles.
+- **Aceptación:** e2e de cuenta → confirmación → primera compra con bienvenida → historial → volver a pedir; integración del servicio y de `createOrder` con beneficio. 🛑
+
 ## Fase 10 · Endurecimiento y lanzamiento
 - [x] Headers (CSP sin nonce, HSTS, `Referrer-Policy: same-origin`, `X-Frame-Options`) y tope de 3 pedidos sin pagar por email o teléfono en 24 h (02/12).
 - [ ] Rate limit de Vercel Firewall en `/pedido/*` y `/api/webhooks/*` (regla en el dashboard), dependabot.

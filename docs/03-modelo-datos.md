@@ -29,6 +29,21 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 - Umbral de envío gratis sobre subtotal **a lista**: CABA 30.000 · GBA 40.000. Interior (MdP incluido): sin envío gratis.
 - Comunicación: "10 % OFF pagando por transferencia"; nunca recargo por tarjeta.
 
+## Club Tésera (cuentas de clientes, Brai 09/12)
+
+- Cuenta **opcional** (nunca obligatoria para comprar): email + contraseña (scrypt), sesión propia en la cookie httpOnly `tsr_cuenta` (tabla `CustomerSession`, se guarda el hash del token), separada del login del panel.
+- **Bienvenida, una sola vez y nunca acumulable** (`src/lib/domain/club.ts`):
+  - Con Mercado Pago: **10 % OFF** (`config.club.welcomeDiscountPct`) sobre el subtotal a lista → `Order.benefit = WELCOME_DISCOUNT`.
+  - Con transferencia: el 10 % de siempre **más envío gratis** → `WELCOME_FREE_SHIPPING`. Si el envío ya era gratis, no hay nada extra.
+  - Requisitos: email confirmado y ninguna compra previa (pagada, en curso o pendiente con beneficio) de la cuenta **ni de su email o teléfono** como invitado.
+  - **Piso de margen:** el beneficio solo se aplica si el pedido deja ≥ `config.minDropshipMarginPct` (15 %) de ganancia sobre lo cobrado por productos (`meetsMarginFloor`, con `orderProfit`). Si no llega, el pedido sale sin beneficio. Para que la bienvenida entre, Brai **sube los márgenes desde el panel**; no se toca en código.
+  - Se recalcula siempre en el servidor (`createOrder`); el checkout solo lo muestra.
+- Datos de entrega guardados (opcional, "Guardar estos datos en mi cuenta") para completar el checkout.
+- Historial de pedidos con "volver a pedir" (suma al carrito lo que sigue publicado).
+- **Avisos de stock** (`StockAlert`): "Avisame cuando vuelva" en la ficha; el cron horario `orders-maintenance` manda un email neutro por persona cuando vuelve y marca `notifiedAt`.
+- Borrar la cuenta borra datos, sesiones y avisos; los pedidos quedan como registro de venta, sin vínculo (`customerId` → null).
+- Fuera de esta fase: motor de promos del club en el panel y recordatorio de reposición.
+
 ## Flujo al confirmar una venta (`PAID`)
 
 Todo es DROPSHIP: `POST /api/v1/orders` a SM con `externalOrderId = order.code`, `shippingCode` + `quoteId` del checkout (idempotente por `externalOrderId`; ver `04`). Si SM falla, el pedido queda `PAID` y lo reintenta el cron.
