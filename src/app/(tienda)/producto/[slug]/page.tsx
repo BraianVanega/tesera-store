@@ -7,6 +7,7 @@ import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
 import { JsonLd } from "@/components/seo/json-ld";
 import { TruckIcon } from "@/components/ui/icons";
+import { careGuideFor } from "@/lib/blog/care";
 import { categoryBySlug } from "@/lib/catalog/categories";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import { stockAlertAction } from "@/app/(tienda)/cuenta/actions";
@@ -54,6 +55,7 @@ async function Product({ params }: Pick<Props, "params">) {
   const p = await getCatalogProduct((await params).slug);
   if (!p) notFound();
   const cat = categoryBySlug(p.category);
+  const care = careGuideFor(p.category);
   const thumbs = p.images.length > 1 ? p.images.slice(0, 4) : [];
   const site = env().SITE_URL;
 
@@ -126,6 +128,11 @@ async function Product({ params }: Pick<Props, "params">) {
               <li key={t}>{t}</li>
             ))}
           </ul>
+          {care && (
+            <Link href={`/blog/${care.slug}`} className="t-link self-start text-[15px]">
+              {care.label} →
+            </Link>
+          )}
         </div>
       </section>
       <Suspense>

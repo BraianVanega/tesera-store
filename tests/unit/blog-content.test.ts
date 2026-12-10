@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CARE_GUIDES } from "../../src/lib/blog/care";
 import { parsePost } from "../../src/lib/blog/parse";
 
 const DIR = path.join(__dirname, "..", "..", "content", "blog");
@@ -20,5 +21,9 @@ describe("artículos del blog", () => {
     expect(post.body).toMatch(/^## /m);
     // Linkeo interno (docs/09): al menos un link a la tienda.
     expect(post.body).toMatch(/\]\(\/(sex-shop|producto)\//);
+  });
+
+  it("las guías de cuidado de cada categoría existen", () => {
+    for (const g of Object.values(CARE_GUIDES)) expect(files).toContain(`${g.slug}.mdx`);
   });
 });
