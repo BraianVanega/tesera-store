@@ -142,6 +142,39 @@
   color: var(--text);
   text-decoration: none;
 }
+/* Precio editable de la fila del catálogo (components/panel/quick-price.tsx). */
+.p-price-btn {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 4px 10px;
+  margin-left: -10px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 14px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.p-price-btn:hover,
+.p-price-btn:focus-visible {
+  background: var(--bg);
+}
+.p-quick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.p-quick .p-input {
+  background: var(--surface);
+}
 .p-thumb {
   width: 56px;
   height: 56px;

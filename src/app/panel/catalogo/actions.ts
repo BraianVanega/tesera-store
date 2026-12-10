@@ -8,6 +8,7 @@ import {
   bulkApply,
   createCombo,
   previewMargins,
+  savePrice,
   saveProduct,
   setComboComponents,
 } from "@/lib/panel/catalog";
@@ -18,6 +19,7 @@ import {
   readComponentsForm,
   readMarginsForm,
   readProductForm,
+  readQuickPriceForm,
 } from "@/lib/panel/catalog-forms";
 import { requirePanelAction } from "@/lib/panel/session";
 
@@ -35,6 +37,18 @@ export async function saveProductAction(_prev: SaveState, form: FormData): Promi
   const r = await saveProduct(db(), parsed.data, user.id);
   if (!r.ok) return { errors: { [r.field ?? "form"]: r.error } };
   updateTag("catalog");
+  return { ok: true, price: r.price };
+}
+
+/** Precio rápido desde la lista: refresca la fila (precio, ganancia, badge "fijo"). */
+export async function quickPriceAction(_prev: SaveState, form: FormData): Promise<SaveState> {
+  const user = await requirePanelAction("OWNER");
+  const parsed = readQuickPriceForm(form);
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const r = await savePrice(db(), parsed.data, user.id);
+  if (!r.ok) return { errors: { [r.field ?? "form"]: r.error } };
+  updateTag("catalog");
+  revalidatePath("/panel/catalogo");
   return { ok: true, price: r.price };
 }
 

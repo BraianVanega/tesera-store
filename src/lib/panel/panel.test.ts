@@ -18,6 +18,7 @@ import {
   readComponentsForm,
   readMarginsForm,
   readProductForm,
+  readQuickPriceForm,
 } from "./catalog-forms";
 
 const owner: PanelUser = { id: "u1", email: "brai@example.com", role: "OWNER" };
@@ -176,6 +177,32 @@ const productForm = (over: Record<string, string | null> = {}) => {
   for (const [k, v] of Object.entries(base)) if (v != null) fd.set(k, v);
   return fd;
 };
+
+describe("precio rápido desde la lista", () => {
+  const quick = (v: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, x] of Object.entries({ id: "p1", ...v })) f.set(k, x);
+    return readQuickPriceForm(f);
+  };
+  it("margen o precio fijo, uno solo a la vez", () => {
+    expect(quick({ pricing: "margin", marginPct: "60", fixedPrice: "9000" })).toMatchObject({
+      success: true,
+      data: { id: "p1", marginPct: 60, fixedPrice: null },
+    });
+    expect(quick({ pricing: "margin" })).toMatchObject({
+      data: { marginPct: null, fixedPrice: null }, // vacío = el de la categoría
+    });
+    expect(quick({ pricing: "fixed", fixedPrice: "$ 45.990", marginPct: "60" })).toMatchObject({
+      data: { marginPct: null, fixedPrice: 45_990 },
+    });
+  });
+  it("valores inválidos", () => {
+    expect(quick({ pricing: "margin", marginPct: "mucho" }).success).toBe(false);
+    expect(quick({ pricing: "fixed", fixedPrice: "" }).success).toBe(false);
+    expect(quick({ pricing: "otro" }).success).toBe(false);
+    expect(readQuickPriceForm(new FormData()).success).toBe(false);
+  });
+});
 
 describe("ficha del producto", () => {
   it("margen vacío = el de la categoría; un solo modo de precio", () => {

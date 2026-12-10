@@ -11,6 +11,7 @@ import {
   getAdminProduct,
   listAdminProducts,
   previewMargins,
+  savePrice,
   saveProduct,
   setComboComponents,
 } from "../../src/lib/panel/catalog";
@@ -181,6 +182,42 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect((await db.product.findUniqueOrThrow({ where: { id: gel.id } })).price).toBe(9_181);
     expect(await db.auditLog.count()).toBe(0);
     expect(await saveProduct(db, form({ id: "nope" }), user.id)).toMatchObject({ ok: false });
+  });
+
+  it("precio rápido desde la lista: solo toca el precio, con el mismo mínimo y auditoría", async () => {
+    const { user, gel } = await seed();
+    const before = await db.product.findUniqueOrThrow({ where: { id: gel.id } });
+    expect(await savePrice(db, { id: gel.id, marginPct: 80, fixedPrice: null }, user.id)).toEqual({
+      ok: true,
+      price: 11_017, // 5.829 × 1,80 × 1,05
+    });
+    const after = await db.product.findUniqueOrThrow({ where: { id: gel.id } });
+    expect(after).toMatchObject({
+      price: 11_017,
+      marginPct: 80,
+      fixedPrice: null,
+      name: before.name,
+      category: before.category,
+      published: before.published,
+      featured: before.featured,
+    });
+    const [log] = await db.auditLog.findMany({ where: { entityId: gel.id } });
+    expect(log.meta).toEqual({
+      marginPct: { from: null, to: 80 },
+      price: { from: 9_181, to: 11_017 },
+    });
+    const listed = await listAdminProducts(db, parseCatalogFilters({ q: before.name }));
+    expect(listed.rows[0]).toMatchObject({ marginPct: 80, fixedPrice: null, minPrice: 6_136 });
+
+    expect(
+      await savePrice(db, { id: gel.id, marginPct: null, fixedPrice: 6_000 }, user.id),
+    ).toMatchObject({ ok: false, field: "fixedPrice" });
+    expect(await savePrice(db, { id: "nope", marginPct: null, fixedPrice: null }, user.id)).toEqual(
+      {
+        ok: false,
+        error: "Ese producto ya no existe.",
+      },
+    );
   });
 
   it("lote: categoría sugerida recalcula el precio; no publica sin categoría", async () => {

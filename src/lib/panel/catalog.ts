@@ -133,7 +133,10 @@ export async function listAdminProducts(db: PrismaClient, f: CatalogFilters) {
         published: p.published,
         featured: p.featured,
         fixed: p.fixedPrice != null,
+        marginPct: p.marginPct,
+        fixedPrice: p.fixedPrice,
         cost: referenceCost(offers),
+        minPrice: minFixedPrice(offers),
         profit: profitBreakdown(p.price, offers)?.card ?? null,
         stockState: offers[0]?.stockState ?? null,
         costChanged: costChanged({ pricedCost: p.pricedCost, offers }),
@@ -186,6 +189,34 @@ export async function getAdminProduct(db: PrismaClient, id: string) {
     categoryMargin: marginPctFor(p.category, null, rules),
     realMarginPct: effectiveMarginPct(p.price, offers),
   };
+}
+
+/**
+ * Precio rápido desde la lista: cambia solo el margen o el precio fijo y pasa por `saveProduct`
+ * (misma regla de precio, mismo mínimo y mismo AuditLog que la ficha).
+ */
+export async function savePrice(
+  db: PrismaClient,
+  input: Pick<ProductForm, "id" | "marginPct" | "fixedPrice">,
+  userId: string,
+): Promise<SaveResult> {
+  const p = await db.product.findUnique({
+    where: { id: input.id },
+    select: {
+      name: true,
+      description: true,
+      category: true,
+      isConsumable: true,
+      published: true,
+      featured: true,
+    },
+  });
+  if (!p) return { ok: false, error: "Ese producto ya no existe." };
+  return saveProduct(
+    db,
+    { ...p, ...input, category: p.category as ProductForm["category"] },
+    userId,
+  );
 }
 
 export type SaveResult =
