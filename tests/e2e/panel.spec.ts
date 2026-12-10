@@ -119,6 +119,59 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await db.product.delete({ where: { slug } });
 });
 
+test("OWNER cambia el precio desde la lista, sin entrar a la ficha", async ({
+  page,
+  context,
+}, testInfo) => {
+  const slug = `e2e-quick-${testInfo.project.name}-${Date.now()}`;
+  const name = `GEL QUICK E2E ${testInfo.project.name.toUpperCase()} ${Date.now()}`;
+  await db.product.create({
+    data: {
+      slug,
+      name,
+      price: 15_750,
+      category: "lubricantes",
+      offers: {
+        create: {
+          supplier: "SM",
+          supplierSku: `QP-${Date.now()}`,
+          mode: "DROPSHIP",
+          cost: 10_000,
+          stock: 10,
+          stockState: "disponible",
+          syncedAt: new Date(),
+        },
+      },
+    },
+  });
+
+  await login(context, OWNER);
+  await page.goto(`/panel/catalogo?q=${encodeURIComponent(name)}`);
+  await page.getByRole("button", { name: /Cambiar el precio de/ }).click();
+  const quick = page.getByRole("group", { name: `Precio de ${name}` });
+
+  // Margen en vivo: 10.000 × 1,80 × 1,05.
+  await quick.getByLabel("Margen sobre el costo (%)").fill("80");
+  await expect(quick.getByText("$ 18.900")).toBeVisible();
+  // Por debajo del mínimo no deja guardar.
+  await quick.getByRole("button", { name: "Precio fijo" }).click();
+  await quick.getByLabel("Precio de lista").fill("9000");
+  await expect(quick.getByText(/perdés plata/)).toBeVisible();
+  await expect(quick.getByRole("button", { name: "Guardar" })).toBeDisabled();
+
+  await quick.getByRole("button", { name: "Margen %" }).click();
+  await quick.getByLabel("Margen sobre el costo (%)").press("Enter");
+  // Se cierra y la fila muestra el precio nuevo, sin salir de la lista.
+  await expect(page.getByRole("button", { name: /Cambiar el precio de .*18\.900/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/panel\/catalogo\?q=/);
+  expect(await db.product.findUniqueOrThrow({ where: { slug } })).toMatchObject({
+    price: 18_900,
+    marginPct: 80,
+    fixedPrice: null,
+  });
+  await db.product.delete({ where: { slug } });
+});
+
 test("OWNER arma un combo, lo publica y la tienda lo vende como un producto", async ({
   page,
   context,

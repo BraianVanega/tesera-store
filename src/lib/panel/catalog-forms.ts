@@ -55,6 +55,31 @@ const checkbox = z
   .union([z.literal("on"), z.literal("true"), z.null(), z.undefined()])
   .transform((v) => v === "on" || v === "true");
 
+type PricingFields = {
+  pricing: "margin" | "fixed";
+  marginPct: number | null | undefined;
+  fixedPrice: number | null | undefined;
+};
+
+function pricingIssues(v: PricingFields, ctx: z.RefinementCtx) {
+  if (v.pricing === "margin" && v.marginPct === undefined) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["marginPct"],
+      message: "Margen inválido: un número de 0 a 999.",
+    });
+  }
+  if (v.pricing === "fixed" && v.fixedPrice == null) {
+    ctx.addIssue({ code: "custom", path: ["fixedPrice"], message: "Poné el precio, ej. 8990." });
+  }
+}
+
+/** Un solo modo a la vez: precio fijo o margen (margen vacío = el de la categoría). */
+const pricingOnly = (v: PricingFields) => ({
+  marginPct: v.pricing === "margin" ? (v.marginPct ?? null) : null,
+  fixedPrice: v.pricing === "fixed" ? v.fixedPrice! : null, // `pricingIssues` ya exige el precio
+});
+
 export const productFormSchema = z
   .object({
     id: z.string().min(1).max(40),
@@ -72,34 +97,17 @@ export const productFormSchema = z
     published: checkbox,
     featured: checkbox,
   })
-  .superRefine((v, ctx) => {
-    if (v.pricing === "margin" && v.marginPct === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["marginPct"],
-        message: "Margen inválido: un número de 0 a 999.",
-      });
-    }
-    if (v.pricing === "fixed" && v.fixedPrice == null) {
-      ctx.addIssue({ code: "custom", path: ["fixedPrice"], message: "Poné el precio, ej. 8990." });
-    }
-  })
-  .transform((v) => {
-    // Un solo modo a la vez: precio fijo o margen (margen vacío = el de la categoría).
-    const margin = v.pricing === "margin" ? v.marginPct : undefined;
-    const fixed = v.pricing === "fixed" ? v.fixedPrice : undefined;
-    return {
-      id: v.id,
-      name: v.name,
-      description: v.description,
-      category: v.category,
-      marginPct: margin ?? null,
-      fixedPrice: fixed ?? null,
-      isConsumable: v.isConsumable,
-      published: v.published,
-      featured: v.featured,
-    };
-  });
+  .superRefine(pricingIssues)
+  .transform((v) => ({
+    id: v.id,
+    name: v.name,
+    description: v.description,
+    category: v.category,
+    ...pricingOnly(v),
+    isConsumable: v.isConsumable,
+    published: v.published,
+    featured: v.featured,
+  }));
 
 export type ProductForm = z.output<typeof productFormSchema>;
 
@@ -116,6 +124,26 @@ export function readProductForm(form: FormData) {
     isConsumable: form.get("isConsumable"),
     published: form.get("published"),
     featured: form.get("featured"),
+  });
+}
+
+/** Precio rápido desde la lista del catálogo (solo margen o precio fijo). */
+export const quickPriceSchema = z
+  .object({
+    id: z.string().min(1).max(40),
+    pricing: z.enum(["margin", "fixed"]),
+    marginPct: z.string().max(10).transform(parseMargin),
+    fixedPrice: z.string().max(20).transform(parseFixedPrice),
+  })
+  .superRefine(pricingIssues)
+  .transform((v) => ({ id: v.id, ...pricingOnly(v) }));
+
+export function readQuickPriceForm(form: FormData) {
+  return quickPriceSchema.safeParse({
+    id: form.get("id") ?? undefined,
+    pricing: form.get("pricing") ?? undefined,
+    marginPct: form.get("marginPct") ?? "",
+    fixedPrice: form.get("fixedPrice") ?? "",
   });
 }
 
