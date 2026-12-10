@@ -134,11 +134,16 @@ describe("cookie de carrito", () => {
 });
 
 describe("badges (salen de availability)", () => {
-  it("sin zona → pide CP y muestra precio", () => {
-    expect(productBadge(product(), null)).toEqual({
+  it("sin zona → pide CP y muestra precio; sin stock no se ofrece igual", () => {
+    expect(productBadge(product({ sm: 3 }), null)).toEqual({
       kind: "zona",
       text: "Elegí tu zona",
       available: true,
+    });
+    expect(productBadge(product(), null)).toEqual({
+      kind: "no",
+      text: "Sin stock por ahora",
+      available: false,
     });
   });
   it("todo el país por dropship; sin stock en SM → sin stock", () => {

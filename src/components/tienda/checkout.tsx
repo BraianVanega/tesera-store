@@ -25,6 +25,20 @@ export type CheckoutProps = {
   /** "Nombre × cantidad" de lo que entra en el envío. */
   lines: string[];
   leftOut: string[];
+  /** Club Tésera: datos guardados de la cuenta con sesión (null: compra como invitado). */
+  account: CheckoutAccount | null;
+};
+
+export type CheckoutAccount = {
+  verified: boolean;
+  defaults: Partial<
+    Record<
+      "name" | "email" | "phone" | "locality" | "street" | "number" | "floor" | "notes",
+      string
+    >
+  > & {
+    provinceId?: number;
+  };
 };
 
 const STEPS = ["Datos", "Envío", "Pago"] as const;
@@ -44,6 +58,12 @@ export function CheckoutFlow(p: CheckoutProps) {
 
   const selected = choices.find((c) => c.code === ship) ?? null;
   const allErrors = { ...errors, ...placed.errors };
+  const d = p.account?.defaults ?? {};
+  const welcome = selected
+    ? method === "TRANSFER"
+      ? selected.welcomeTransfer
+      : selected.welcomeMp
+    : null;
 
   function fetchOptions(agencyId?: string) {
     const fd = new FormData(formRef.current!);
@@ -111,12 +131,35 @@ export function CheckoutFlow(p: CheckoutProps) {
           tus datos
         </h2>
         <p className="m-p">Los usamos solo para entregarte el pedido.</p>
-        <Field name="name" label="Nombre y apellido" autoComplete="name" errors={allErrors} />
+        {!p.account ? (
+          <p className="m-box m-0 text-[15px]">
+            ¿Sos del Club Tésera?{" "}
+            <a
+              href="/cuenta/entrar?next=/checkout"
+              className="t-link underline underline-offset-[3px]"
+            >
+              Entrá
+            </a>{" "}
+            y usá tus datos guardados. Si es tu primera compra, tenés un beneficio de bienvenida.
+          </p>
+        ) : !p.account.verified ? (
+          <p className="m-box m-0 text-[15px]">
+            Confirmá tu email con el link que te mandamos para usar el beneficio de bienvenida.
+          </p>
+        ) : null}
+        <Field
+          name="name"
+          label="Nombre y apellido"
+          autoComplete="name"
+          defaultValue={d.name}
+          errors={allErrors}
+        />
         <Field
           name="email"
           label="Email"
           type="email"
           autoComplete="email"
+          defaultValue={d.email}
           hint="Te escribimos con asuntos neutros, sin nombres de producto."
           errors={allErrors}
         />
@@ -125,6 +168,7 @@ export function CheckoutFlow(p: CheckoutProps) {
           label="Teléfono"
           type="tel"
           autoComplete="tel"
+          defaultValue={d.phone}
           hint="Para coordinar la entrega."
           errors={allErrors}
         />
@@ -140,21 +184,46 @@ export function CheckoutFlow(p: CheckoutProps) {
             name="locality"
             label="Localidad"
             autoComplete="address-level2"
+            defaultValue={d.locality}
             errors={allErrors}
           />
         </div>
-        <ProvinceSelect provinces={p.provinces} errors={allErrors} />
-        <div className="grid grid-cols-[2fr_1fr] gap-3">
-          <Field name="street" label="Calle" autoComplete="address-line1" errors={allErrors} />
-          <Field name="number" label="Número" inputMode="numeric" errors={allErrors} />
+        <ProvinceSelect provinces={p.provinces} errors={allErrors} initial={d.provinceId} />
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+          <Field
+            name="street"
+            label="Calle"
+            autoComplete="address-line1"
+            defaultValue={d.street}
+            errors={allErrors}
+          />
+          <Field
+            name="number"
+            label="Número"
+            inputMode="numeric"
+            defaultValue={d.number}
+            errors={allErrors}
+          />
         </div>
-        <Field name="floor" label="Piso o depto (opcional)" errors={allErrors} />
+        <Field
+          name="floor"
+          label="Piso o depto (opcional)"
+          defaultValue={d.floor}
+          errors={allErrors}
+        />
         <Field
           name="notes"
           label="Indicaciones (opcional)"
           placeholder="Timbre, horario, quién recibe"
+          defaultValue={d.notes}
           errors={allErrors}
         />
+        {p.account ? (
+          <label className="flex items-center gap-3 text-[15px]">
+            <input type="checkbox" name="saveToAccount" defaultChecked className="size-5" />
+            Guardar estos datos en mi cuenta
+          </label>
+        ) : null}
       </section>
 
       {/* ── 2. Envío ───────────────────────────────── */}
@@ -228,6 +297,7 @@ export function CheckoutFlow(p: CheckoutProps) {
                 price: selected?.totalTransfer,
                 note: "Tenés 24 h para pagar. Te mostramos los datos al confirmar.",
                 off: true,
+                club: selected?.welcomeTransfer ?? null,
               },
               {
                 id: "MP",
@@ -235,6 +305,7 @@ export function CheckoutFlow(p: CheckoutProps) {
                 price: selected?.totalMp,
                 note: "Tarjeta de crédito o débito, dinero en cuenta o efectivo (Rapipago / Pago Fácil).",
                 off: false,
+                club: selected?.welcomeMp ?? null,
               },
             ] as const
           ).map((o) => (
@@ -253,7 +324,12 @@ export function CheckoutFlow(p: CheckoutProps) {
                   <span className="whitespace-nowrap">{o.price}</span>
                 </span>
                 <span className="text-sm text-text-2">{o.note}</span>
-                {o.off && <span className="pr-off self-start">10% OFF</span>}
+                {(o.off || o.club) && (
+                  <span className="flex flex-wrap gap-1.5">
+                    {o.off && <span className="pr-off">10% OFF</span>}
+                    {o.club && <span className="pr-off">{o.club}</span>}
+                  </span>
+                )}
               </span>
             </button>
           ))}
@@ -293,8 +369,22 @@ export function CheckoutFlow(p: CheckoutProps) {
         </div>
         <div className="m-row">
           <span className="m-row-k">Envío</span>
-          <span>{selected ? selected.charged : "En el paso de envío"}</span>
+          <span>
+            {selected
+              ? step === 3 && method === "TRANSFER"
+                ? selected.chargedTransfer
+                : selected.charged
+              : "En el paso de envío"}
+          </span>
         </div>
+        {step === 3 && welcome ? (
+          <div className="m-row">
+            <span className="m-row-k">{welcome}</span>
+            <span>
+              {method === "MP" && selected?.discountMp ? `− ${selected.discountMp}` : "Aplicada"}
+            </span>
+          </div>
+        ) : null}
         <div className="m-row">
           <span className="m-row-k">Transferencia 10% OFF</span>
           <span>
@@ -404,11 +494,15 @@ function Field({
 function ProvinceSelect({
   provinces,
   errors,
+  initial,
 }: {
   provinces: { id: number; name: string }[];
   errors: FieldErrors;
+  initial?: number;
 }) {
-  const [id, setId] = useState("");
+  const [id, setId] = useState(
+    initial && provinces.some((p) => p.id === initial) ? String(initial) : "",
+  );
   const name = provinces.find((p) => String(p.id) === id)?.name ?? "";
   const err = errors.province;
   return (

@@ -106,7 +106,22 @@ describe("checkout (todo cotizado por SM)", () => {
       total: 62_713,
     });
     expect(checkoutTotals(c, "ca-cp-dom", "MP")?.total).toBe(68_203);
+    expect(checkoutTotals(c, "ca-cp-dom", "MP")?.benefit).toBeNull();
     expect(checkoutTotals(c, "inexistente", "MP")).toBeNull();
+  });
+
+  it("Club Tésera: la bienvenida se aplica si el pedido banca el piso de margen", () => {
+    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted);
+    const barato = new Map([["succ", 20_000]]); // lista 54.900 → margen amplio
+    expect(checkoutTotals(c, "ca-cp-dom", "MP", { eligible: true, costs: barato })).toMatchObject({
+      benefit: "WELCOME_DISCOUNT",
+      discount: 5_490,
+      total: 62_713,
+    });
+    // Sin costo conocido: no se puede asegurar el piso → totales de siempre.
+    expect(
+      checkoutTotals(c, "ca-cp-dom", "MP", { eligible: true, costs: new Map() }),
+    ).toMatchObject({ benefit: null, total: 68_203 });
   });
 
   it("nombres de envío por code", () => {
@@ -188,6 +203,18 @@ describe("vista del pedido", () => {
       { k: "Envío", v: "$ 7.700" },
     ]);
     expect(JSON.stringify(v)).not.toMatch(/encargo|tanda|cadete/i);
+  });
+
+  it("bienvenida del Club Tésera: el descuento y el envío dicen de dónde vienen", () => {
+    const mp = plain(buildOrderView(order({ paymentMethod: "MP", benefit: "WELCOME_DISCOUNT" })));
+    expect(mp.totals[1]).toEqual({ k: "Bienvenida Club Tésera", v: "− $ 5.440" });
+    const tr = plain(
+      buildOrderView(order({ shippingCharged: 0, benefit: "WELCOME_FREE_SHIPPING" })),
+    );
+    expect(tr.totals.slice(1)).toEqual([
+      { k: "Transferencia 10% OFF", v: "− $ 5.440" },
+      { k: "Envío (bienvenida Club Tésera)", v: "Gratis" },
+    ]);
   });
 
   it("comprobante ya enviado", () => {

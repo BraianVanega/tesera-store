@@ -4,7 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
+import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
+import { benefitLabel } from "@/lib/domain/club";
 import { sendOrderEmail } from "@/lib/email/send";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { mercadoPago, transfer } from "@/lib/payments/server";
@@ -14,9 +16,15 @@ import {
   checkoutTotals,
   type CheckoutForm,
   type CheckoutPlan,
+  type ClubContext,
   paymentMethodSchema,
 } from "@/lib/shop/checkout";
-import { getAgencies, loadCheckout, quoteForCheckout } from "@/lib/shop/checkout-server";
+import {
+  clubContextFor,
+  getAgencies,
+  loadCheckout,
+  quoteForCheckout,
+} from "@/lib/shop/checkout-server";
 import { COOKIES } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
 
@@ -38,6 +46,13 @@ export type ChoiceView = {
   totalMp: string;
   totalTransfer: string;
   discount: string;
+  /** Envío que paga quien elige transferencia (puede ser gratis por la bienvenida). */
+  chargedTransfer: string;
+  /** Descuento de bienvenida pagando con MP ("" si no hay). */
+  discountMp: string;
+  /** Texto del beneficio del Club Tésera por medio de pago (null: no aplica). */
+  welcomeMp: string | null;
+  welcomeTransfer: string | null;
 };
 
 export type ShippingResult =
@@ -72,20 +87,26 @@ function readForm(form: FormData) {
 
 const agencyField = z.string().trim().max(20).optional();
 
-function views(c: CheckoutPlan): ChoiceView[] {
+const shipText = (n: number) => (n === 0 ? "Gratis" : formatMoney(n));
+
+function views(c: CheckoutPlan, club?: ClubContext): ChoiceView[] {
   return c.choices.map((ch) => {
-    const mp = checkoutTotals(c, ch.code, "MP")!;
-    const tr = checkoutTotals(c, ch.code, "TRANSFER")!;
+    const mp = checkoutTotals(c, ch.code, "MP", club)!;
+    const tr = checkoutTotals(c, ch.code, "TRANSFER", club)!;
     return {
       code: ch.code,
       label: ch.label,
       detail: ch.detail,
       toAgency: ch.toAgency,
-      charged: ch.charged === 0 ? "Gratis" : formatMoney(ch.charged),
+      charged: shipText(ch.charged),
       free: ch.charged === 0,
       totalMp: formatMoney(mp.total),
       totalTransfer: formatMoney(tr.total),
       discount: formatMoney(tr.discount),
+      chargedTransfer: shipText(tr.shippingCharged),
+      discountMp: mp.discount ? formatMoney(mp.discount) : "",
+      welcomeMp: mp.benefit ? benefitLabel(mp.benefit) : null,
+      welcomeTransfer: tr.benefit ? benefitLabel(tr.benefit) : null,
     };
   });
 }
@@ -117,9 +138,10 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
   if (checkout.choices.length === 0) {
     return { ok: false, error: "No hay envíos disponibles para esa dirección." };
   }
+  const club = await clubContextFor(await currentCustomer(), f.data, checkout);
   return {
     ok: true,
-    choices: views(checkout),
+    choices: views(checkout, club),
     leftOut: checkout.leftOut,
     subtotal: formatMoney(checkout.subtotal),
   };
@@ -169,6 +191,8 @@ export async function placeOrderAction(_prev: PlaceState, form: FormData): Promi
       method: method.data,
       shippingCode: shippingCode.data,
       quote: quote ?? undefined,
+      customer: await currentCustomer(),
+      saveToAccount: form.get("saveToAccount") === "on",
     });
     if (method.data === "TRANSFER") after(() => sendOrderEmail(db(), order.id, "transfer"));
     // El pedido ya existe: el carrito se vacía aunque MP falle (desde el pedido se reintenta).
