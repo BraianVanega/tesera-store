@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { config } from "../config";
 import { smProductsPageSchema } from "../sm/schemas";
 import { CATEGORIES, categoryBySlug, isCategory, silhouetteFor } from "./categories";
-import { imagesToDownload, storagePath, syncImages } from "./images";
+import { BY_REFERENCE, imagesToDownload, storagePath, syncImages } from "./images";
 import {
   effectiveMarginPct,
   isConsumableCategory,
@@ -171,6 +171,20 @@ describe("fotos: una sola descarga por URL", () => {
     ]);
   });
 
+  it("por referencia: guarda la URL del proveedor sin descargar ni subir", async () => {
+    const r = await syncImages(
+      [...imgs, { sourceUrl: "http://inseguro/c.webp", position: 4 }],
+      [imgs[1].sourceUrl],
+      BY_REFERENCE,
+    );
+    expect(r.stored).toEqual([
+      { sourceUrl: imgs[0].sourceUrl, url: imgs[0].sourceUrl, position: 1 },
+    ]);
+    expect(r.failed).toEqual([
+      { sourceUrl: "http://inseguro/c.webp", error: "Solo se aceptan URLs https" },
+    ]);
+  });
+
   it("informa errores que no son Error", async () => {
     const r = await syncImages([imgs[0]], [], {
       download: async () => {
@@ -257,8 +271,8 @@ describe("producto de catálogo", () => {
     expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 2 }]);
     expect(p.lowStock).toBe(true);
     expect(p.images).toEqual([
-      { url: "/a.jpg", position: 1 },
-      { url: "/b.jpg", position: 2 },
+      { url: "/img/i-a", position: 1 },
+      { url: "/img/i-b", position: 2 },
     ]);
 
     const own = toCatalogProduct(
@@ -276,7 +290,7 @@ describe("producto de catálogo", () => {
       },
       now,
     );
-    expect(own.images).toEqual([{ url: "/c.jpg", position: 1 }]);
+    expect(own.images).toEqual([{ url: "/img/x", position: 1 }]);
 
     const broken = toCatalogProduct(
       {

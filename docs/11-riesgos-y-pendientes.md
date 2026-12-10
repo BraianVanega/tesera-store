@@ -37,7 +37,7 @@
 - [ ] Forma real de `GET /stock`: la doc no la muestra; se asumió `sku`/`stock`/`estado`.
 - [ ] Secrets del repo de GitHub `CRON_BASE_URL` y `CRON_SECRET` (el mismo de Vercel) para los crons frecuentes de SM. Alternativa: Vercel Pro y todo en `vercel.json`.
 - [x] ~~**Precio del cadete en MdP**~~: $ 2.500 por tanda (26/11), `config.mdpCourierFee`.
-- [ ] **Número de WhatsApp** para el comprobante de transferencia (Fase 5, `WHATSAPP_NUMBER`). Sin él no se muestra el botón.
+- [x] **Número de WhatsApp** para el comprobante de transferencia (`WHATSAPP_NUMBER`, cargado en Vercel). Es el único canal del comprobante: sin él no se muestra el botón.
 - [ ] **Datos de la cuenta para transferir** (`TRANSFER_HOLDER`, `TRANSFER_CBU`, `TRANSFER_ALIAS`, solo en Vercel). Sin ellos la página del pedido dice "te pasamos los datos por WhatsApp".
 - [x] ~~**Credenciales de prueba de MP** y **`MP_WEBHOOK_SECRET`**~~ (Fase 5, cargadas en Preview). El MCP ayuda a integrar, pero la tienda llama a la API de MP con `MP_ACCESS_TOKEN`. Configurar la URL del webhook (`/api/webhooks/mercadopago`, evento **"Order (Mercado Pago)"**) en "Configuración de Webhooks" de la app.
 - [x] ~~**Probar la firma del webhook con el simulador de MP**~~ (30/11: valida; compra de prueba pagada de punta a punta). La plantilla ya está confirmada con la doc oficial de Checkout Pro (Orders).
@@ -101,3 +101,6 @@
 - [ ] Backups de la base y plan de recuperación.
 - [ ] Alertas activas (sync SM, webhook MP, transferencias por vencer).
 - [ ] Eric capacitado en el panel con un día de simulación.
+- [ ] **Vercel Blob pausado** (10/12, límite de 2.000 subidas del plan gratis): las fotos ya no dependen de Blob (`/img/<id>` desde SM). Los comprobantes ahora llegan solo por WhatsApp, así que la tienda ya no usa Blob.
+- [ ] **Volver a subir comprobantes en la web** cuando Blob se reactive (~09/01/2027, Brai 10/12). Es una subida por pedido con transferencia, muy lejos del límite. El código sacado está en el historial de git (`uploadProofAction`, `ProofForm`, `uploadPrivateProof`, rama `fix/fotos-sin-blob`); se restaura dejando WhatsApp como segunda opción.
+- [ ] Fotos desde SM: si SM cambia o borra la URL de una foto, se ve rota hasta el próximo sync de catálogo (que guarda las URLs nuevas).

@@ -17,7 +17,7 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 | **Hoy** ✅ | Transferencias a verificar y pedidos con `needsAttention`. |
 | **Stock propio** ✅ | Lista con cantidad en mano; "Entrada", "Contar" y (solo OWNER) "Venta" manual. La carga desde la Nota de Pedido de SM está en `12-carga-stock-desde-pdf.md`. |
 | **Pedidos** ✅ | Filtros por estado, zona, medio de pago y código. Detalle con línea de tiempo y solo las acciones válidas para el estado (`orderActions`). OWNER ve además la ganancia estimada. |
-| **Transferencias a verificar** ✅ (dentro de Hoy) | Comprobante (Blob privado, servido por `/panel/pedidos/[code]/comprobante` con sesión), monto exacto, vencimiento; "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Cancelar pedido" (`cancelOrder`). |
+| **Transferencias a verificar** ✅ (dentro de Hoy) | Comprobante por WhatsApp (los viejos, subidos a Blob privado, se ven en `/panel/pedidos/[code]/comprobante` con sesión), monto exacto, vencimiento; "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Cancelar pedido" (`cancelOrder`). |
 | **Catálogo** (solo `OWNER`, Fase 5.5) | Buscar todos los productos de SM; publicar, categoría, margen propio o precio fijo, con precio y ganancia en vivo; acciones en lote; aviso de costos nuevos de SM. **Destacar en la home** (Brai, 09/12): casilla en la ficha, acción en lote y filtro "Destacados en la home". La home muestra primero los destacados **con stock** y completa con los últimos publicados; en las categorías, los sin stock van al final. |
 | **Ventas** (solo `OWNER`) | Facturación, ganancia y pedidos del mes. |
 | **Liquidación** | Ganancia del mes y el % de Eric (configurable, hoy 40 %), el resto para Brai; detalle por venta (ver fórmulas en `03`). |

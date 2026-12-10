@@ -33,7 +33,7 @@ export async function downloadImage(
   return { body, contentType };
 }
 
-/** Tipos de comprobante aceptados (foto o PDF del banco). */
+/** Tipos de comprobante (foto o PDF del banco), para servir los que ya se subieron. */
 export const PROOF_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -41,29 +41,8 @@ export const PROOF_TYPES: Record<string, string> = {
   "image/heic": "heic",
   "application/pdf": "pdf",
 };
-export const PROOF_MAX_BYTES = 10 * 1024 * 1024;
 
-/**
- * Comprobante de transferencia: Blob PRIVADO (datos bancarios del cliente, docs/07). Solo se lee
- * desde el panel con el token del servidor. Ruta neutra: código de pedido + sufijo aleatorio.
- */
-export async function uploadPrivateProof(
-  code: string,
-  file: Blob,
-  contentType: string,
-  token: string,
-): Promise<string> {
-  const ext = PROOF_TYPES[contentType];
-  if (!ext) throw new Error("Tipo de archivo no soportado");
-  const blob = await put(`comprobantes/${code}.${ext}`, file, {
-    access: "private",
-    contentType,
-    token,
-    addRandomSuffix: true,
-  });
-  return blob.url;
-}
-
+/** Comprobantes viejos (antes del 10/12 se subían a Blob privado; ahora llegan por WhatsApp). */
 /** Lee un comprobante privado (solo el panel, con el token del servidor). null = no existe. */
 export async function readPrivateProof(url: string, token: string) {
   const r = await get(url, { access: "private", token, useCache: false });

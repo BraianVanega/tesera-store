@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { imageSrc } from "@/lib/catalog/image-src";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ComponentsForm } from "@/components/panel/combo-forms";
@@ -38,7 +39,12 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
       <div className="flex gap-3">
         {p.images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="p-thumb" style={{ width: 96, height: 96 }} src={p.images[0].url} alt="" />
+          <img
+            className="p-thumb"
+            style={{ width: 96, height: 96 }}
+            src={imageSrc(p.images[0])}
+            alt=""
+          />
         ) : null}
         <div className="flex min-w-0 flex-col gap-1">
           <span className="p-eyebrow">{offer?.supplierSku ?? "sin SKU"}</span>

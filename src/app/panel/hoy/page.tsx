@@ -60,7 +60,7 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
                   </div>
                   <p className={left.urgent ? "p-urgent" : "p-hint"}>
                     {left.text === "vencido" ? "Vencido" : `Vence en ${left.text}`} ·{" "}
-                    {t.paymentProofUrl ? "subió el comprobante" : "sin comprobante todavía"}
+                    {t.paymentProofUrl ? "subió el comprobante" : "el comprobante llega por WhatsApp"}
                   </p>
                   <div className="p-actions">
                     {t.paymentProofUrl ? (

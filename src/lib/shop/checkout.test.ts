@@ -155,7 +155,6 @@ const order = (over: Partial<OrderForView> = {}): OrderForView => ({
   shippingCharged: 7_700,
   total: 56_660,
   paymentDueAt: new Date("2026-11-27T17:05:00Z"),
-  paymentProofUrl: null,
   trackingCode: null,
   shippingCode: "ca-cp-suc",
   items: [
@@ -176,7 +175,6 @@ describe("vista del pedido", () => {
     expect(v.transfer).toEqual({
       amount: "$ 56.660",
       dueAt: "2026-11-27T17:05:00.000Z",
-      proofSent: false,
     });
     expect(v.badge).toEqual({ cls: "b-plazo", text: "Pendiente de pago" });
     expect(v.lines).toEqual(["Gel × 1", "Vibrador × 1"]);
@@ -188,10 +186,6 @@ describe("vista del pedido", () => {
       { k: "Envío", v: "$ 7.700" },
     ]);
     expect(JSON.stringify(v)).not.toMatch(/encargo|tanda|cadete/i);
-  });
-
-  it("comprobante ya enviado", () => {
-    expect(buildOrderView(order({ paymentProofUrl: "x" })).transfer?.proofSent).toBe(true);
   });
 
   it("MP: esperando, ticket de efectivo y rechazado", () => {

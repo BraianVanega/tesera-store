@@ -66,7 +66,7 @@ async function Product({ params }: Pick<Props, "params">) {
           // Disponibilidad igual en todas las zonas: todo sale por dropship de SM.
           productLd(
             site,
-            { ...p, images: p.images.map((i) => i.url), category: cat?.name },
+            { ...p, images: p.images.map((i) => new URL(i.url, site).href), category: cat?.name },
             availability(p.availabilityInput, "INTERIOR").available,
           ),
           breadcrumbLd(site, [

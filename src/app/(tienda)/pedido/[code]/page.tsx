@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CopyButton, Countdown, ProofForm } from "@/components/tienda/order";
+import { CopyButton, Countdown } from "@/components/tienda/order";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE, safeTokenEqual } from "@/lib/orders/code";
@@ -115,12 +115,14 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
           </div>
           <div className="m-box flex flex-col gap-3">
             <h3 className="m-h3">Ya transferiste</h3>
-            <p className="m-p !text-sm">Mandanos el comprobante. Lo verificamos y despachamos.</p>
-            <ProofForm code={order.code} token={token} sent={v.transfer.proofSent} />
+            <p className="m-p !text-sm">
+              Mandanos el comprobante por WhatsApp con el código {order.code}. Lo verificamos y
+              despachamos.
+            </p>
             {whatsapp && (
               <a
                 href={whatsapp}
-                className="m-pill m-pill-ghost min-h-12"
+                className="m-pill min-h-12"
                 rel="noopener noreferrer"
                 target="_blank"
               >

@@ -1,8 +1,7 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
 import { db } from "../db";
-import { env } from "../env";
-import { downloadImage, uploadPublicImage } from "../storage/blob";
+import { BY_REFERENCE } from "../catalog/images";
 import { integrationLogger } from "./log";
 import { requireSmClient } from "./server";
 import { sendOrderEmail } from "../email/send";
@@ -11,19 +10,9 @@ import { syncProducts, syncStock } from "./sync";
 
 /** Jobs de SM que disparan los crons (src/app/api/cron/*). */
 
-function imageDeps() {
-  const token = env().BLOB_READ_WRITE_TOKEN;
-  if (!token) return undefined;
-  return {
-    download: downloadImage,
-    upload: (path: string, body: ArrayBuffer, type: string) =>
-      uploadPublicImage(path, body, type, token),
-  };
-}
-
 export async function runProductSync(mode: "full" | "incremental") {
   const stats = await syncProducts(
-    { db: db(), client: requireSmClient(), log: integrationLogger(db()), images: imageDeps() },
+    { db: db(), client: requireSmClient(), log: integrationLogger(db()), images: BY_REFERENCE },
     mode,
   );
   revalidateTag("catalog", "max");

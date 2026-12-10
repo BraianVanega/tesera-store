@@ -78,7 +78,7 @@ Ver flujo completo en `03-modelo-datos.md`. Resumen técnico:
 
 - Datos de la cuenta (alias/CBU/titular) en `config`/env, **no** en el código del cliente (`TRANSFER_ALIAS`, `TRANSFER_CBU`, `TRANSFER_HOLDER`).
 - El monto exacto = `transferPrice(subtotal) + envío`. Mostrar y permitir copiar.
-- Comprobante → Vercel Blob **privado** (store aparte, `PROOFS_BLOB_READ_WRITE_TOKEN`; `uploadPrivateProof`, foto o PDF ≤ 10 MB) o por WhatsApp (`wa.me/<WHATSAPP_NUMBER>` con solo el código del pedido, nunca productos). Hasta el panel (Fase 7) Eric confirma con `pnpm order:mark-paid TS-XXXXXX --by eric`, que usa el mismo `markPaid` que el webhook.
+- Comprobante → **solo por WhatsApp** (Brai, 10/12): `wa.me/<WHATSAPP_NUMBER>` con solo el código del pedido, nunca productos. Antes se subía a Vercel Blob privado; se sacó cuando Blob quedó pausado. Los comprobantes viejos se siguen viendo desde el panel. Hasta el panel (Fase 7) Eric confirma con `pnpm order:mark-paid TS-XXXXXX --by eric`, que usa el mismo `markPaid` que el webhook.
 - Opcional (más adelante): conciliación automática leyendo movimientos de MP si la transferencia llega a una cuenta de MP (CVU); no entra en v1.
 
 ## Plan B: cripto u otro procesador

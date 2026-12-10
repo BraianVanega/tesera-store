@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { imageSrc } from "./image-src";
 import type { ProductLike } from "../domain/availability";
 import { comboOffer } from "../domain/combo";
 import { effectiveSupplierStock } from "../domain/supplier";
@@ -79,7 +80,7 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     category: row.category,
     brand: row.brand,
     featured: row.featured,
-    images: images.map((i, n) => ({ url: i.url, position: n + 1 })),
+    images: images.map((i, n) => ({ url: imageSrc(i), position: n + 1 })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {
       offers: offers.map((o) => ({

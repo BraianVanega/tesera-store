@@ -16,7 +16,7 @@ Cliente ──► Next.js (RSC + Server Actions)
               ├── Prisma ──► Postgres
               ├── SM client ──► API SexShopMayorista (stock, cotización, órdenes)
               ├── MP client ──► Checkout Pro  ◄── webhook /api/webhooks/mercadopago
-              ├── Resend (emails neutros) · Blob (fotos: store público · comprobantes: store privado)
+              ├── Resend (emails neutros) · Blob (sin uso: comprobantes por WhatsApp) · fotos por /img/<id> desde SM
               └── Cron: sync-sm · expire-transfers · weekly-restock-draft
 
 Eric ───► /panel (mobile, auth por allowlist) ──► mismas Server Actions
@@ -75,3 +75,7 @@ Ver `.env.example`. Agrupadas: base de datos, SM, MP, email, auth del panel, cro
 - CI: `lint`, `typecheck`, `test`, `build` en cada PR.
 - Playwright cubre: cambio de zona por CP, carrito mixto MdP, checkout transferencia, checkout MP (modo sandbox), modo discreto.
 - Observabilidad: Vercel logs + tabla `IntegrationLog`; alertas por email a Brai si falla el sync de SM o un webhook de MP 3 veces seguidas.
+
+## Fotos de producto (10/12)
+
+Vercel Blob (plan gratis) admite 2.000 subidas por mes y la importación de fotos subió 2.061: el 10/12 Vercel pausó el storage y la tienda se quedó sin fotos. Desde entonces las fotos **no se suben**: se guarda la URL de SM (`ProductImage.sourceUrl`) y la tienda las sirve por una ruta propia y neutra, `/img/<id>` (`src/app/img/[id]/route.ts`), que las trae de SM y responde con caché de un año para que el CDN no vuelva a pedirlas. La página nunca muestra la URL del proveedor. Solo se aceptan hosts de SM o del Blob viejo (`src/lib/catalog/image-src.ts`). Los comprobantes de transferencia tampoco se suben: el cliente los manda por WhatsApp (Brai, 10/12).

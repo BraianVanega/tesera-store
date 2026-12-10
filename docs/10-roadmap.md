@@ -76,11 +76,11 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 - _Definido por Brai (26/11):_
   - Cadete en MdP: **$ 2.500 por tanda**, gratis cada tanda desde $ 15.000.
   - Envío gratis en AMBA: **solo la opción más barata** queda en $ 0; las demás pagan la diferencia.
-  - Comprobante de transferencia: **subido a Blob y por WhatsApp**.
+  - Comprobante de transferencia: **por WhatsApp** (la subida a Blob se sacó el 10/12).
   - MP se integra con ayuda del MCP oficial (`.mcp.json`).
 - [x] Checkout 3 pasos (`/checkout`); cotización de checkout con calle, número y sucursal; se guarda `quoteId`/`agencyId`. Todo se recalcula en el servidor (`createOrder`); la reserva de stock local es atómica (no sobrevende con dos compras simultáneas).
 - [x] `PaymentProvider` + Mercado Pago Checkout Pro (REST), preferencia neutra, webhook firmado, consulta del pago e idempotente, efectivo vía MP con reserva extendida, reembolso → cancelación.
-- [x] Transferencia: reserva 24 h, cuenta regresiva, datos copiables, comprobante a Blob privado o WhatsApp, vencimiento automático (cron `orders-maintenance`, cada hora desde GitHub Actions `cron.yml`) y `pnpm order:mark-paid`.
+- [x] Transferencia: reserva 24 h, cuenta regresiva, datos copiables, comprobante por WhatsApp, vencimiento automático (cron `orders-maintenance`, cada hora desde GitHub Actions `cron.yml`) y `pnpm order:mark-paid`.
 - [x] Confirmación y seguimiento en `/pedido/[code]?t=token` (sin token, "no encontramos ese pedido"; noindex, título "Mi pedido").
 - [x] `markPaid` único: venta local + `StockMovement SALE`, encargos `PENDIENTE` y despacho a SM (si SM falla queda `PAID` y el cron reintenta). Adelanta parte de la Fase 6.
 - Verificado con unit (232 tests, 100 % de cobertura en dominio, tienda y estados de pago), integración contra Postgres y e2e con SM y MP **falsos** (transferencia en MdP, MP con webhook firmado, GBA con sucursal).

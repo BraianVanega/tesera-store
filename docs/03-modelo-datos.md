@@ -47,7 +47,7 @@ Todo es DROPSHIP: `POST /api/v1/orders` a SM con `externalOrderId = order.code`,
 ## Transferencia
 
 1. Cliente elige transferencia → `Order` en `PENDING_PAYMENT`, `paymentDueAt = now + 24 h`. No se reserva nada: la sobreventa se cuida con el stock de SM al armar el carrito y el checkout.
-2. Ve monto exacto con descuento, datos de la cuenta, botón copiar, sube comprobante (Blob) o lo manda por WhatsApp.
+2. Ve monto exacto con descuento, datos de la cuenta, botón copiar, y manda el comprobante por WhatsApp (desde el 10/12 no se sube a la web).
 3. Eric lo ve en "Transferencias a verificar" y marca pagado → `PAID` (`verifiedBy`, `paidAt`).
 4. Cron `expire-transfers` (cada hora): vencidos → `CANCELLED`.
 

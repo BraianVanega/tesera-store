@@ -16,7 +16,6 @@ export type OrderForView = {
   shippingCharged: number;
   total: number;
   paymentDueAt: Date | null;
-  paymentProofUrl: string | null;
   trackingCode: string | null;
   shippingCode: string | null;
   items: { name: string; quantity: number }[];
@@ -31,7 +30,7 @@ export type OrderView = {
   lead: string;
   badge: { cls: "b-ok" | "b-hoy" | "b-plazo" | "b-no"; text: string };
   /** Bloque de transferencia pendiente (monto, timer, datos, comprobante). */
-  transfer: { amount: string; dueAt: string; proofSent: boolean } | null;
+  transfer: { amount: string; dueAt: string } | null;
   /** Estado de MP mientras el pedido está pendiente. */
   mp: "waiting" | "rejected" | "ticket" | null;
   cancelled: boolean;
@@ -136,11 +135,7 @@ export function buildOrderView(o: OrderForView): OrderView {
     badge,
     transfer:
       transferPending && o.paymentDueAt
-        ? {
-            amount: formatMoney(o.total),
-            dueAt: o.paymentDueAt.toISOString(),
-            proofSent: Boolean(o.paymentProofUrl),
-          }
+        ? { amount: formatMoney(o.total), dueAt: o.paymentDueAt.toISOString() }
         : null,
     mp,
     cancelled,

@@ -28,7 +28,7 @@ La discreción **es** el producto. Cada feature nueva pasa por el checklist del 
 - Guardar: nombre, teléfono, dirección, email (para confirmación). Nada de DNI/CUIT salvo que se implemente facturación (fuera de v1).
 - Retención: anonimizar datos personales de pedidos entregados pasados N meses (config `PII_RETENTION_MONTHS`, valor lo define Brai). Función `anonymizeOrder(orderId)` + job.
 - Derecho de acceso/supresión: formulario o email de contacto; implementar `eraseCustomer(email)`.
-- Base en Argentina o proveedor con cláusulas adecuadas; cifrado en tránsito y en reposo (Neon/Supabase lo dan). Comprobantes de transferencia en Blob **privado** con URL firmada de corta vida.
+- Base en Argentina o proveedor con cláusulas adecuadas; cifrado en tránsito y en reposo (Neon/Supabase lo dan). Comprobantes de transferencia: llegan por WhatsApp, no se guardan en la web (los anteriores al 10/12 quedan en Blob **privado**).
 - **Cuentas del Club Tésera** (09/12): contraseña con scrypt; tokens de sesión, verificación y restablecer guardados solo como sha256, de un solo uso y con vencimiento; límite de intentos por email e IP (`AuthAttempt`, claves hasheadas, se purgan a las 24 h); mismo mensaje si el email existe o no al entrar y al pedir una contraseña nueva. `/cuenta/*` con `noindex`, título "Mi cuenta", fuera de analytics y de robots. Emails con asuntos neutros ("Confirmá tu email", "Tu acceso", "Novedades de tu cuenta"); el aviso de stock **no nombra el producto**. El usuario puede borrar su cuenta desde `/cuenta`.
 - Base de datos con acceso restringido; el panel no muestra más datos de los necesarios (Eric ve lo que necesita para entregar).
 

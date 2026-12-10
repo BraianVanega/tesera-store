@@ -15,7 +15,7 @@ import { createSmClient } from "../src/lib/sm/client";
 import { integrationLogger } from "../src/lib/sm/log";
 import { buildQuoteRequest, mapQuote } from "../src/lib/sm/quote";
 import { syncProducts, syncStock } from "../src/lib/sm/sync";
-import { downloadImage, uploadPublicImage } from "../src/lib/storage/blob";
+import { BY_REFERENCE } from "../src/lib/catalog/images";
 import { scriptDb } from "./lib/db";
 
 const { values: args, positionals } = parseArgs({
@@ -48,16 +48,7 @@ async function main() {
     if (command === "stock") {
       console.log(await syncStock({ db, client, log }));
     } else if (command === "products") {
-      const token = process.env.BLOB_READ_WRITE_TOKEN;
-      if (args.images && !token) throw new Error("Falta BLOB_READ_WRITE_TOKEN para --images");
-      const images =
-        args.images && token
-          ? {
-              download: downloadImage,
-              upload: (path: string, body: ArrayBuffer, type: string) =>
-                uploadPublicImage(path, body, type, token),
-            }
-          : undefined;
+      const images = args.images ? BY_REFERENCE : undefined;
       console.log(
         await syncProducts({ db, client, log, images }, args.full ? "full" : "incremental"),
       );

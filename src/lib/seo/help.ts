@@ -69,7 +69,7 @@ export const PAYMENT_FAQ: Faq[] = [
   },
   {
     q: "¿Cómo funciona el pago por transferencia?",
-    a: `Tenés ${config.transferDiscountPct}% OFF sobre el precio de lista. Después de confirmar el pedido tenés ${config.transferHoldHours} horas para transferir y subir el comprobante; si no, el pedido se cancela solo.`,
+    a: `Tenés ${config.transferDiscountPct}% OFF sobre el precio de lista. Después de confirmar el pedido tenés ${config.transferHoldHours} horas para transferir y mandarnos el comprobante por WhatsApp; si no, el pedido se cancela solo.`,
   },
 ];
 
