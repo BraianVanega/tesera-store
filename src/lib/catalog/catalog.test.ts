@@ -1,3 +1,4 @@
+import { comboArtSrc } from "./combo-art";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { config } from "../config";
@@ -271,9 +272,11 @@ describe("producto de catálogo", () => {
     expect(p.availabilityInput.offers).toEqual([{ supplier: "SM", mode: "DROPSHIP", stock: 2 }]);
     expect(p.lowStock).toBe(true);
     expect(p.images).toEqual([
-      { url: "/img/i-a", position: 1 },
-      { url: "/img/i-b", position: 2 },
+      { url: comboArtSrc("c1", ["i-a", "i-b"]), position: 1 },
+      { url: "/img/i-a", position: 2 },
+      { url: "/img/i-b", position: 3 },
     ]);
+    expect(p.images[0]!.url).toMatch(/^\/img\/combo\/c1\/[a-z0-9]+$/);
 
     const own = toCatalogProduct(
       {
@@ -302,6 +305,16 @@ describe("producto de catálogo", () => {
       now,
     );
     expect(broken.availabilityInput.offers).toEqual([]);
+
+    // Partes sin fotos: sin imagen armada (queda la silueta).
+    const noPhotos = toCatalogProduct(
+      {
+        ...combo,
+        components: [{ ...combo.components[0]!, product: { ...part("a", 5, "/a.jpg"), images: [] } }],
+      },
+      now,
+    );
+    expect(noPhotos.images).toEqual([]);
   });
 });
 

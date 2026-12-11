@@ -79,3 +79,5 @@ Ver `.env.example`. Agrupadas: base de datos, SM, MP, email, auth del panel, cro
 ## Fotos de producto (10/12)
 
 Vercel Blob (plan gratis) admite 2.000 subidas por mes y la importación de fotos subió 2.061: el 10/12 Vercel pausó el storage y la tienda se quedó sin fotos. Desde entonces las fotos **no se suben**: se guarda la URL de SM (`ProductImage.sourceUrl`) y la tienda las sirve por una ruta propia y neutra, `/img/<id>` (`src/app/img/[id]/route.ts`), que las trae de SM y responde con caché de un año para que el CDN no vuelva a pedirlas. La página nunca muestra la URL del proveedor. Solo se aceptan hosts de SM o del Blob viejo (`src/lib/catalog/image-src.ts`). Los comprobantes de transferencia tampoco se suben: el cliente los manda por WhatsApp (Brai, 10/12).
+
+Los combos sin foto propia tienen una imagen armada por `/img/combo/[id]/[v]` (sharp, sin storage): ver docs/03 "Combos".
