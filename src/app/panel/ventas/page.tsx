@@ -58,49 +58,52 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           </Link>
         </nav>
 
-        <section className="p-card" aria-label="Resumen" style={{ gap: 6 }}>
-          <Row k="Pedidos pagados en la tienda" v={String(s.rows.length)} />
-          <Row k="Facturación" v={formatMoney(s.revenue)} />
-          <Row k="Ganancia de ventas" v={formatMoney(s.profit)} strong />
-          {s.unknown ? (
-            <p className="p-urgent">
-              {pluralize(s.unknown, "pedido", "pedidos")} sin costo cargado: no suman ganancia.
-              Cargá el costo en Stock → Entrada.
-            </p>
-          ) : null}
-        </section>
+        <div className="p-cols">
+          <section className="p-card" aria-label="Resumen" style={{ gap: 6 }}>
+            <Row k="Pedidos pagados en la tienda" v={String(s.rows.length)} />
+            <Row k="Facturación" v={formatMoney(s.revenue)} />
+            <Row k="Ganancia de ventas" v={formatMoney(s.profit)} strong />
+            {s.unknown ? (
+              <p className="p-urgent">
+                {pluralize(s.unknown, "pedido", "pedidos")} sin costo cargado: no suman ganancia.
+                Cargá el costo en Stock → Entrada.
+              </p>
+            ) : null}
+          </section>
 
-        <section className="p-card" aria-labelledby="h-liq" style={{ gap: 6 }}>
-          <h2 id="h-liq" className="p-section">
-            Liquidación
-          </h2>
-          {s.expenses.map((e) => (
-            <Row key={e.id} k={expenseLabel(e)} v={formatMoney(-e.amount)} />
-          ))}
-          {!s.expenses.length ? <p className="p-hint">Sin gastos cargados este mes.</p> : null}
-          <Row k="Ganancia neta" v={formatMoney(st.net)} strong />
-          {s.sharePct > 0 ? (
-            <>
-              <Row k={`Eric (${s.sharePct} %)`} v={formatMoney(st.operator)} />
-              <Row k="Brai, de la tienda" v={formatMoney(st.owner)} />
-            </>
-          ) : null}
-          {s.manual.rows.length ? (
-            <Row k="Ventas manuales" v={formatMoney(s.manual.profit)} />
-          ) : null}
-          <Row k="Para vos" v={formatMoney(s.ownerTotal)} strong />
-          {st.missingForBreakEven ? (
+          <section className="p-card" aria-labelledby="h-liq" style={{ gap: 6 }}>
+            <h2 id="h-liq" className="p-section">
+              Liquidación
+            </h2>
+            {s.expenses.map((e) => (
+              <Row key={e.id} k={expenseLabel(e)} v={formatMoney(-e.amount)} />
+            ))}
+            {!s.expenses.length ? <p className="p-hint">Sin gastos cargados este mes.</p> : null}
+            <Row k="Ganancia neta" v={formatMoney(st.net)} strong />
+            {s.sharePct > 0 ? (
+              <>
+                <Row k={`Eric (${s.sharePct} %)`} v={formatMoney(st.operator)} />
+                <Row k="Brai, de la tienda" v={formatMoney(st.owner)} />
+              </>
+            ) : null}
+            {s.manual.rows.length ? (
+              <Row k="Ventas manuales" v={formatMoney(s.manual.profit)} />
+            ) : null}
+            <Row k="Para vos" v={formatMoney(s.ownerTotal)} strong />
+            {st.missingForBreakEven ? (
+              <p className="p-hint">
+                Faltan {formatMoney(st.missingForBreakEven)} de ganancia para cubrir los costos
+                fijos.
+              </p>
+            ) : null}
             <p className="p-hint">
-              Faltan {formatMoney(st.missingForBreakEven)} de ganancia para cubrir los costos fijos.
+              Estimado con los costos de cada pedido.{" "}
+              <Link href={`/panel/costos?mes=${monthKey(month)}`}>Cargar gastos y fletes</Link>
             </p>
-          ) : null}
-          <p className="p-hint">
-            Estimado con los costos de cada pedido.{" "}
-            <Link href={`/panel/costos?mes=${monthKey(month)}`}>Cargar gastos y fletes</Link>
-          </p>
-        </section>
+          </section>
+        </div>
 
-        <ul className="flex flex-col gap-2" aria-label="Pedidos del mes">
+        <ul className="p-list flex flex-col gap-2" aria-label="Pedidos del mes">
           {s.rows.map((r) => (
             <li key={r.code}>
               <Link className="p-card" href={`/panel/pedidos/${r.code}`} style={{ gap: 4 }}>
@@ -141,7 +144,7 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           ) : (
             <p className="p-hint">Se cargan desde Stock → Venta.</p>
           )}
-          <ul className="flex flex-col gap-2" aria-label="Ventas manuales del mes">
+          <ul className="p-list flex flex-col gap-2" aria-label="Ventas manuales del mes">
             {s.manual.rows.map((m) => (
               <li key={m.id} className="p-card" style={{ gap: 4 }}>
                 <div className="m-row">

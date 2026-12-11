@@ -92,9 +92,11 @@ async function Catalog({ searchParams }: PageProps<"/panel/catalogo">) {
 
       <form action={bulkAction} className="flex flex-col gap-2">
         <input type="hidden" name="back" value={here} />
-        {rows.map((r) => (
-          <Row key={r.id} r={r} />
-        ))}
+        <div className="p-list flex flex-col gap-2">
+          {rows.map((r) => (
+            <Row key={r.id} r={r} />
+          ))}
+        </div>
         {rows.length ? (
           <div className="p-bulk">
             <span className="p-hint">Con los elegidos:</span>

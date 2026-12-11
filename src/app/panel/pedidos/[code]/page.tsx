@@ -114,89 +114,91 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
           </div>
         ) : null}
 
-        <section className="p-card" aria-label="Productos">
-          {o.items.map((i) => (
-            <div key={i.id} className="m-row">
-              <span>
-                {i.quantity} × {i.product.name}
-              </span>
-              <span>{formatMoney(i.unitPrice * i.quantity)}</span>
-            </div>
-          ))}
-          <div className="m-row">
-            <span className="m-row-k">Subtotal</span>
-            <span>{formatMoney(o.subtotal)}</span>
-          </div>
-          {o.discount ? (
-            <div className="m-row">
-              <span className="m-row-k">Descuento transferencia</span>
-              <span>{formatMoney(-o.discount)}</span>
-            </div>
-          ) : null}
-          <div className="m-row">
-            <span className="m-row-k">Envío</span>
-            <span>{o.shippingCharged ? formatMoney(o.shippingCharged) : "gratis"}</span>
-          </div>
-          <div className="m-row">
-            <span className="m-row-k">Total · {PAYMENT_LABEL[o.paymentMethod]}</span>
-            <strong>{formatMoney(o.total)}</strong>
-          </div>
-          {owner ? (
-            <div className="m-row">
-              <span className="m-row-k">Ganancia estimada</span>
-              <span>{profit != null ? formatMoney(profit) : "sin costo cargado"}</span>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="p-card" aria-label="Entrega">
-          <div className="m-row">
-            <span className="m-row-k">Zona</span>
-            <span>{ZONE_LABEL[o.zone]}</span>
-          </div>
-          {o.shippingCode ? (
-            <div className="m-row">
-              <span className="m-row-k">Entrega</span>
-              <span>{shippingLabel(o.shippingCode)}</span>
-            </div>
-          ) : null}
-          {o.customerName ? <p>{o.customerName}</p> : null}
-          {address ? <p className="p-hint">{address}</p> : null}
-          {o.deliveryNotes ? <p className="p-hint">Indicaciones: {o.deliveryNotes}</p> : null}
-          {o.trackingCode ? <p>Seguimiento: {o.trackingCode}</p> : null}
-          <div className="p-actions">
-            {wa ? (
-              <a className="p-btn-sec" href={wa} target="_blank" rel="noreferrer">
-                WhatsApp
-              </a>
-            ) : null}
-            {o.customerPhone ? (
-              <a className="p-btn-sec" href={`tel:${o.customerPhone}`}>
-                Llamar
-              </a>
-            ) : null}
-          </div>
-        </section>
-
-        <section className="p-card" aria-label="Historial">
-          {timeline
-            .filter(([, d]) => d)
-            .map(([label, d, note]) => (
-              <div key={label} className="m-row">
-                <span className="m-row-k">
-                  {label}
-                  {note ? <span className="p-hint"> · {note}</span> : null}
+        <div className="p-cols">
+          <section className="p-card" aria-label="Productos">
+            {o.items.map((i) => (
+              <div key={i.id} className="m-row">
+                <span>
+                  {i.quantity} × {i.product.name}
                 </span>
-                <span>{shortDate(d!)}</span>
+                <span>{formatMoney(i.unitPrice * i.quantity)}</span>
               </div>
             ))}
-          {o.paymentDueAt && o.status === "PENDING_PAYMENT" ? (
             <div className="m-row">
-              <span className="m-row-k">Vence el pago</span>
-              <span>{shortDate(o.paymentDueAt)}</span>
+              <span className="m-row-k">Subtotal</span>
+              <span>{formatMoney(o.subtotal)}</span>
             </div>
-          ) : null}
-        </section>
+            {o.discount ? (
+              <div className="m-row">
+                <span className="m-row-k">Descuento transferencia</span>
+                <span>{formatMoney(-o.discount)}</span>
+              </div>
+            ) : null}
+            <div className="m-row">
+              <span className="m-row-k">Envío</span>
+              <span>{o.shippingCharged ? formatMoney(o.shippingCharged) : "gratis"}</span>
+            </div>
+            <div className="m-row">
+              <span className="m-row-k">Total · {PAYMENT_LABEL[o.paymentMethod]}</span>
+              <strong>{formatMoney(o.total)}</strong>
+            </div>
+            {owner ? (
+              <div className="m-row">
+                <span className="m-row-k">Ganancia estimada</span>
+                <span>{profit != null ? formatMoney(profit) : "sin costo cargado"}</span>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="p-card" aria-label="Entrega">
+            <div className="m-row">
+              <span className="m-row-k">Zona</span>
+              <span>{ZONE_LABEL[o.zone]}</span>
+            </div>
+            {o.shippingCode ? (
+              <div className="m-row">
+                <span className="m-row-k">Entrega</span>
+                <span>{shippingLabel(o.shippingCode)}</span>
+              </div>
+            ) : null}
+            {o.customerName ? <p>{o.customerName}</p> : null}
+            {address ? <p className="p-hint">{address}</p> : null}
+            {o.deliveryNotes ? <p className="p-hint">Indicaciones: {o.deliveryNotes}</p> : null}
+            {o.trackingCode ? <p>Seguimiento: {o.trackingCode}</p> : null}
+            <div className="p-actions">
+              {wa ? (
+                <a className="p-btn-sec" href={wa} target="_blank" rel="noreferrer">
+                  WhatsApp
+                </a>
+              ) : null}
+              {o.customerPhone ? (
+                <a className="p-btn-sec" href={`tel:${o.customerPhone}`}>
+                  Llamar
+                </a>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="p-card" aria-label="Historial">
+            {timeline
+              .filter(([, d]) => d)
+              .map(([label, d, note]) => (
+                <div key={label} className="m-row">
+                  <span className="m-row-k">
+                    {label}
+                    {note ? <span className="p-hint"> · {note}</span> : null}
+                  </span>
+                  <span>{shortDate(d!)}</span>
+                </div>
+              ))}
+            {o.paymentDueAt && o.status === "PENDING_PAYMENT" ? (
+              <div className="m-row">
+                <span className="m-row-k">Vence el pago</span>
+                <span>{shortDate(o.paymentDueAt)}</span>
+              </div>
+            ) : null}
+          </section>
+        </div>
       </main>
       <PanelTabs current="pedidos" owner={owner} />
     </>
