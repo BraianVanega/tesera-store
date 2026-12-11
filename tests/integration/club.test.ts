@@ -251,7 +251,7 @@ describe.skipIf(!url)("Club Tésera (integración)", () => {
               cost: 20_000,
               stock,
               stockState: "disponible",
-              syncedAt: now,
+              syncedAt: new Date(), // createOrder mide la frescura con la hora real
             },
           ],
         },
