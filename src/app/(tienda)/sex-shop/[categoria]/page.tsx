@@ -16,7 +16,7 @@ export async function generateMetadata({
   if (!cat) return {};
   return {
     title: `${cat.name} · Sex Shop online`,
-    description: `${cat.name} en nuestro sex shop online. Envío discreto en caja neutra a todo el país y 10% OFF pagando por transferencia.`,
+    description: `${cat.name} en nuestro sex shop online. Envío discreto en caja neutra a todo el país.`,
     alternates: { canonical: `/sex-shop/${cat.slug}` },
   };
 }

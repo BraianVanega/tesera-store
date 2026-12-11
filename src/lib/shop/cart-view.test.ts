@@ -12,6 +12,7 @@ const p = (id: string, price: number, sm: number): CatalogProduct => ({
   category: "x",
   brand: null,
   featured: false,
+  combo: false,
   images: [],
   silhouette: "sh-x",
   lowStock: false,
@@ -48,9 +49,6 @@ describe("vista del carrito", () => {
     expect(v.freeShipping).toMatchObject({ kind: "bar", threshold: 30_000, pct: 100 });
     expect(v.freeShipping.text).toBe("¡Listo! Tu pedido tiene envío gratis");
     expect(v.subtotal).toBe(nbsp("$ 66.300"));
-    expect(v.discount).toBe(nbsp("$ 6.630"));
-    expect(v.totalTransfer).toBe(nbsp("$ 59.670"));
-    expect(v.totalList).toBe(nbsp("$ 66.300"));
     expect(v.units).toBe(4);
     expect(v.canCheckout).toBe(true);
   });

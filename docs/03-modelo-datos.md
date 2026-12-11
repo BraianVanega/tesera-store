@@ -24,15 +24,15 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 ## Precios
 
 - `Product.price`: lista en pesos enteros, ya incluye +5 % para cubrir la comisión de MP.
-- Transferencia: `round(lista × (1 − 0.10))`. Parámetro `TRANSFER_DISCOUNT_PCT = 10` en `config.ts`.
+- **Mismo precio con transferencia o MP** (Brai, 11/12): se sacó el 10 % OFF general por transferencia. El único descuento es la bienvenida del Club Tésera (abajo).
 - Mercado Libre (canal ML, futuro): siempre MP, precio calculado aparte con su comisión.
 - Umbral de envío gratis sobre subtotal **a lista**: CABA 30.000 · GBA 40.000. Interior (MdP incluido): sin envío gratis.
-- Comunicación: "10 % OFF pagando por transferencia"; nunca recargo por tarjeta.
+- Comunicación: nunca recargo por tarjeta.
 
 ## Club Tésera (cuentas de clientes, Brai 09/12)
 
 - Cuenta **opcional** (nunca obligatoria para comprar): email + contraseña (scrypt), sesión propia en la cookie httpOnly `tsr_cuenta` (tabla `CustomerSession`, se guarda el hash del token), separada del login del panel.
-- **Sin descuentos** (Brai, 10/12): se sacó la bienvenida (10 % OFF con MP / envío gratis con transferencia) que había entrado el 09/12. El diferencial de la cuenta es la comodidad: datos y preferencias guardados, historial y avisos. El pedido con cuenta cobra lo mismo que sin cuenta.
+- **Bienvenida** (Brai, 11/12): `config.club.welcomeDiscountPct` (10 %) OFF en la primera compra, **solo pagando por transferencia** y con el email verificado. "Primera" = sin pedidos pagados (por cuenta, email o teléfono) ni otro pendiente con descuento (`Order.discount > 0`: es el único descuento que existe). Piso: solo si el pedido deja al menos `config.minDropshipMarginPct` (15 %) de ganancia sobre lo cobrado por productos; si no, el checkout avisa que no aplica. Lógica pura en `src/lib/domain/club.ts`, recalculada en `createOrder`. La escala de fidelización viene después. (Historia: 09/12 hubo otra bienvenida, 10/12 se sacó.)
 - **Modo discreto guardado en la cuenta** (`Customer.discreet`): al prenderlo o apagarlo con sesión (ojo del header, banner o `/cuenta`) se guarda; al entrar, si la cuenta lo tiene, se prende en ese dispositivo (y si estaba prendido en el dispositivo, se guarda en la cuenta: gana "prendido").
 - Datos de entrega guardados (opcional, "Guardar estos datos en mi cuenta") para completar el checkout.
 - Historial de pedidos con "volver a pedir" (suma al carrito lo que sigue publicado).
@@ -47,7 +47,7 @@ Todo es DROPSHIP: `POST /api/v1/orders` a SM con `externalOrderId = order.code`,
 ## Transferencia
 
 1. Cliente elige transferencia → `Order` en `PENDING_PAYMENT`, `paymentDueAt = now + 24 h`. No se reserva nada: la sobreventa se cuida con el stock de SM al armar el carrito y el checkout.
-2. Ve monto exacto con descuento, datos de la cuenta, botón copiar, y manda el comprobante por WhatsApp (desde el 10/12 no se sube a la web).
+2. Ve monto exacto (con la bienvenida del club si aplica), datos de la cuenta, botón copiar, y manda el comprobante por WhatsApp (desde el 10/12 no se sube a la web).
 3. Eric lo ve en "Transferencias a verificar" y marca pagado → `PAID` (`verifiedBy`, `paidAt`).
 4. Cron `expire-transfers` (cada hora): vencidos → `CANCELLED`.
 
@@ -82,7 +82,7 @@ Cada compra a SM (Nota de Pedido, ver `12`) es un `RestockOrder` con sus líneas
 
 ## Ganancia por venta
 
-- Dropship: `precio − (Σ costoCliente×cant + 2.300 por pedido + envío cotizado absorbido) − comisión MP/ML` (0 en transferencia, pero se resta el descuento). **El cargo de acondicionamiento de SM es $2.300 por pedido** (corregido por SM el 25/11). Costo del pedido = `dropshipOrderCost(lines)` en `pricing.ts`.
+- Dropship: `precio − (Σ costoCliente×cant + 2.300 por pedido + envío cotizado absorbido) − comisión MP/ML` (0 en transferencia; se resta la bienvenida si se aplicó). **El cargo de acondicionamiento de SM es $2.300 por pedido** (corregido por SM el 25/11). Costo del pedido = `dropshipOrderCost(lines)` en `pricing.ts`.
 - **Regla de publicación:** el cargo fijo por pedido pesa más en pedidos de un solo producto barato. Definir un **pedido mínimo** o un margen mínimo por pedido (`config.minDropshipMarginPct`, lo define Brai). Brai, 04/12: los consumibles van por dropship sin pedido mínimo (el cargo por pedido no le afecta el margen). Cuantos más productos por pedido, mejor se diluye el cargo: sugiere subir el carrito mínimo en AMBA/Interior.
 - Venta manual de stock propio: `precio cobrado − último costo de entrada` (fuera de la liquidación del operador).
 - Costos fijos mensuales: **abono de SM $50.000** (`config.fixedMonthlyCosts`). ⏳ Brai define si se descuenta **antes** de calcular el % del operador (supuesto del kit) o lo absorbe él.

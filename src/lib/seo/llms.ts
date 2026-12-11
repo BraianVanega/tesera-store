@@ -18,7 +18,7 @@ export function llmsTxt(site: string, posts: Post[]): string {
     "",
     "- Envío discreto: caja 100% neutra, sin logos ni descripción del contenido. En el resumen de la tarjeta figura TESERA.",
     `- Envíos a todo el país. CABA y GBA: llega en 24 h. Envío gratis desde ${formatMoney(config.freeShipping.CABA)} en CABA y ${formatMoney(config.freeShipping.GBA)} en GBA.`,
-    "- Pagos: Mercado Pago (tarjetas) o transferencia con 10% OFF.",
+    `- Pagos: Mercado Pago (tarjetas) o transferencia, al mismo precio. Club Tésera: ${config.club.welcomeDiscountPct}% OFF en la primera compra pagando por transferencia.`,
     "- Solo para mayores de 18 años.",
     "",
     "## Ayuda",

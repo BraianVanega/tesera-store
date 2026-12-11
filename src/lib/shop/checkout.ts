@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { CatalogProduct } from "../catalog/queries";
 import { type CartPlan, planCart } from "../domain/cart";
-import { freeShippingStatus, listSubtotal, orderTotals, type OrderTotals } from "../domain/pricing";
+import { applyWelcome, type WelcomeState } from "../domain/club";
+import { freeShippingStatus, listSubtotal, type OrderTotals } from "../domain/pricing";
 import { quotedShippingChoices } from "../domain/shipping";
 import { pluralize } from "./format";
 import { type CartCookie, type ShopZone } from "./session";
@@ -148,18 +149,36 @@ export function needsQuote(c: Pick<CheckoutPlan, "lines">): boolean {
   return c.lines.length > 0;
 }
 
-export type CheckoutTotals = OrderTotals & { shippingCost: number; choice: ShippingChoice };
+export type CheckoutTotals = OrderTotals & {
+  shippingCost: number;
+  choice: ShippingChoice;
+  /** Bienvenida del Club Tésera (`domain/club.ts`). */
+  welcome: WelcomeState;
+};
 
-/** Totales para una opción de envío y un medio de pago. `null` si la opción no existe. */
+/** Cliente con cuenta: si le toca la bienvenida y el costo de cada producto (para el piso). */
+export type ClubContext = { eligible: boolean; costs: Map<string, number | null> };
+
+/**
+ * Totales para una opción de envío y un medio de pago. `null` si la opción no existe. Mismo precio
+ * con cualquier medio; con `club`, la bienvenida si corresponde y el pedido la banca.
+ */
 export function checkoutTotals(
   c: CheckoutPlan,
   shippingCode: string,
   method: PaymentMethod,
+  club?: ClubContext,
 ): CheckoutTotals | null {
   const choice = c.choices.find((o) => o.code === shippingCode);
   if (!choice || c.lines.length === 0) return null;
-  const t = orderTotals({ lines: c.lines, paymentMethod: method, shippingCharged: choice.charged });
-  return { ...t, shippingCost: choice.cost, choice };
+  const { totals, welcome } = applyWelcome({
+    eligible: club?.eligible ?? false,
+    lines: c.lines.map((l) => ({ ...l, unitCost: club?.costs.get(l.productId) ?? null })),
+    paymentMethod: method,
+    shippingCharged: choice.charged,
+    shippingCost: choice.cost,
+  });
+  return { ...totals, shippingCost: choice.cost, choice, welcome };
 }
 
 /** Para la UI: lo que entra en el envío, "Nombre × cantidad". */

@@ -92,7 +92,7 @@ describe("reglas de precio desde la base", () => {
   it("ganancia con tarjeta, transferencia y dropship", () => {
     expect(profitBreakdown(13_125, [{ cost: 10_000 }])).toEqual({
       card: 2_469, // 13.125 × 0,95 − 10.000
-      transfer: 1_813, // 11.813 − 10.000
+      transfer: 3_125, // mismo precio, sin comisión
       dropship: 169, // − 2.300 de SM
     });
     expect(profitBreakdown(13_125, [])).toBeNull();

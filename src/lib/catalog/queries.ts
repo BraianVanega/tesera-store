@@ -36,6 +36,8 @@ export type CatalogProduct = {
   brand: string | null;
   /** Elegido en el panel para "lo más elegido" de la home. */
   featured: boolean;
+  /** Combo: producto armado con otros (docs/03 "Combos"). */
+  combo: boolean;
   images: { url: string; position: number }[];
   /** Forma CSS a mostrar si no hay fotos (docs/02). */
   silhouette: string;
@@ -80,6 +82,7 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     category: row.category,
     brand: row.brand,
     featured: row.featured,
+    combo: row.components.length > 0,
     images: images.map((i, n) => ({ url: imageSrc(i), position: n + 1 })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {

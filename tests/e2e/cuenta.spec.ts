@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Club Tésera (sin descuentos, Brai 10/12): crear cuenta, primera compra con MP falso a precio
- * normal, historial, volver a pedir, datos guardados, modo discreto guardado en la cuenta, salir y
+ * Club Tésera (Brai, 11/12: 10 % OFF en la primera compra solo por transferencia y con el email
+ * verificado): crear cuenta, compra con MP falso a precio de lista, historial, volver a pedir, datos guardados, modo discreto guardado en la cuenta, salir y
  * entrar. Emails @tesera.test (el globalSetup los borra).
  */
 
@@ -17,7 +17,7 @@ test("club: cuenta, compra, historial, volver a pedir y datos guardados", async 
   await page.goto("/cuenta/crear");
   await expect(page).toHaveTitle("Mi cuenta");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  await expect(page.getByRole("main").getByText(/% OFF|bienvenida/i)).toHaveCount(0);
+  await expect(page.getByRole("main").getByText(/10% OFF en tu primera compra/)).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill("corta");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
@@ -28,7 +28,7 @@ test("club: cuenta, compra, historial, volver a pedir y datos guardados", async 
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(page.getByText(/Confirmá tu email/)).toBeVisible();
 
-  // Compra con Mercado Pago a precio normal (sin descuento de bienvenida).
+  // Email sin confirmar: sin bienvenida, mismo precio con transferencia o MP.
   await page.goto("/producto/vibrador-nocturno");
   await page.getByRole("button", { name: "agregar al carrito" }).click();
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
@@ -46,6 +46,8 @@ test("club: cuenta, compra, historial, volver a pedir y datos guardados", async 
   await page.getByRole("button", { name: "Continuar al pago" }).click();
   const mp = page.getByRole("radio", { name: /Mercado Pago/ });
   await expect(mp).toContainText("$ 55.803"); // 42.500 + 13.303
+  await expect(page.getByRole("radio", { name: /Transferencia/ })).toContainText("$ 55.803");
+  await expect(page.getByRole("main").getByText("Unite al Club Tésera")).toHaveCount(0);
   await mp.click();
   await page.getByRole("button", { name: "Confirmar y pagar con Mercado Pago" }).click();
   await expect(page).toHaveTitle("MP falso");

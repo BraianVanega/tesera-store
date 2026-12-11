@@ -1,6 +1,6 @@
 # 05 · Pagos: Mercado Pago, transferencia, efectivo y plan B
 
-Alcance v1 (definido por Brai): **Mercado Pago** (tarjeta, cuotas, saldo) + **transferencia con 10 % OFF** + **efectivo** (Rapipago / Pago Fácil, vía MP) + **cripto u otro procesador como plan B** (interfaz lista, implementación después). Checkout: **Checkout Pro (redirect)**. La cuenta de MP de la tienda **ya está aprobada para el rubro** (confirmado por Brai).
+Alcance v1 (definido por Brai): **Mercado Pago** (tarjeta, cuotas, saldo) + **transferencia** (mismo precio desde el 11/12; 10 % OFF solo como bienvenida del Club Tésera) + **efectivo** (Rapipago / Pago Fácil, vía MP) + **cripto u otro procesador como plan B** (interfaz lista, implementación después). Checkout: **Checkout Pro (redirect)**. La cuenta de MP de la tienda **ya está aprobada para el rubro** (confirmado por Brai).
 
 ## Abstracción de pagos
 

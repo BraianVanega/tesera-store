@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useRef, useState, useTransition } from "react";
 import {
   type AgencyView,
@@ -10,6 +11,8 @@ import {
   type PlaceState,
   shippingOptionsAction,
 } from "@/app/(tienda)/checkout/actions";
+import { config } from "@/lib/config";
+import { WELCOME_LABEL } from "@/lib/domain/club";
 
 /**
  * Checkout en 3 pasos (design/reference/Tienda-Checkout): Datos → Envío → Pago.
@@ -286,7 +289,7 @@ export function CheckoutFlow(p: CheckoutProps) {
                 name: "Transferencia",
                 price: selected?.totalTransfer,
                 note: "Tenés 24 h para pagar. Te mostramos los datos al confirmar.",
-                off: true,
+                off: selected?.welcome === "applied",
               },
               {
                 id: "MP",
@@ -312,11 +315,25 @@ export function CheckoutFlow(p: CheckoutProps) {
                   <span className="whitespace-nowrap">{o.price}</span>
                 </span>
                 <span className="text-sm text-text-2">{o.note}</span>
-                {o.off && <span className="pr-off self-start">10% OFF</span>}
+                {o.off && <span className="pr-off self-start">{WELCOME_LABEL}</span>}
               </span>
             </button>
           ))}
         </div>
+        {selected?.welcome === "blocked" && (
+          <p className="m-0 text-sm text-text-2">
+            La bienvenida del Club Tésera no aplica a este pedido.
+          </p>
+        )}
+        {!p.account && (
+          <p className="m-box m-0 text-sm leading-relaxed">
+            <Link href="/cuenta/crear?next=/checkout" className="t-link font-semibold">
+              Unite al Club Tésera
+            </Link>{" "}
+            y tu primera compra pagando por transferencia tiene{" "}
+            {config.club.welcomeDiscountPct}% OFF.
+          </p>
+        )}
         <div className="m-box flex flex-col gap-2.5">
           <span className="text-[15px] font-semibold">Tu privacidad en el pago</span>
           <span className="text-sm leading-relaxed text-text-2">
@@ -347,23 +364,19 @@ export function CheckoutFlow(p: CheckoutProps) {
         )}
         <hr className="m-div" />
         <div className="m-row">
-          <span className="m-row-k">Subtotal (lista)</span>
+          <span className="m-row-k">Subtotal</span>
           <span>{p.subtotal}</span>
         </div>
         <div className="m-row">
           <span className="m-row-k">Envío</span>
           <span>{selected ? selected.charged : "En el paso de envío"}</span>
         </div>
-        <div className="m-row">
-          <span className="m-row-k">Transferencia 10% OFF</span>
-          <span>
-            {step < 3 || !selected
-              ? "En el paso de pago"
-              : method === "TRANSFER"
-                ? `− ${selected.discount}`
-                : "No aplica"}
-          </span>
-        </div>
+        {step === 3 && method === "TRANSFER" && selected?.discount ? (
+          <div className="m-row">
+            <span className="m-row-k">{WELCOME_LABEL}</span>
+            <span>− {selected.discount}</span>
+          </div>
+        ) : null}
         <hr className="m-div" />
         <div className="m-row items-center">
           <span className="font-semibold">Total</span>

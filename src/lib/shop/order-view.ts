@@ -1,3 +1,4 @@
+import { WELCOME_LABEL } from "../domain/club";
 import { ORDER_STATUS_LABEL, type OrderStatus } from "../orders/transitions";
 import { shippingLabel } from "./checkout";
 import { formatMoney, pluralize } from "./format";
@@ -125,7 +126,7 @@ export function buildOrderView(o: OrderForView): OrderView {
 
   const totals = [
     { k: "Subtotal", v: formatMoney(o.subtotal) },
-    ...(o.discount ? [{ k: "Transferencia 10% OFF", v: formatMoney(-o.discount) }] : []),
+    ...(o.discount ? [{ k: WELCOME_LABEL, v: formatMoney(-o.discount) }] : []),
     { k: "Envío", v: o.shippingCharged ? formatMoney(o.shippingCharged) : "Gratis" },
   ];
 

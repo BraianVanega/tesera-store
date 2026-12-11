@@ -25,14 +25,12 @@ export function listPriceFromCost(
   return round(cost * (1 + marginPct / 100) * (1 + mpFeePct / 100));
 }
 
-/** Precio con transferencia = lista − 10 %. Se comunica como "10% OFF", nunca como recargo por tarjeta. */
-export function transferPrice(listPrice: number, pct = config.transferDiscountPct): number {
-  return round(listPrice * (1 - pct / 100));
-}
-
-/** Descuento en pesos sobre un subtotal a lista. */
-export function transferDiscount(subtotalList: number, pct = config.transferDiscountPct): number {
-  return subtotalList - transferPrice(subtotalList, pct);
+/**
+ * Descuento en pesos de un `pct` % sobre un subtotal a lista. Desde el 11/12 no hay descuento
+ * general por transferencia: solo la bienvenida del Club Tésera (`domain/club.ts`).
+ */
+export function percentOff(subtotalList: number, pct: number): number {
+  return subtotalList - round(subtotalList * (1 - pct / 100));
 }
 
 export type DropshipLine = { listPrice: number; costoCliente: number; quantity: number };
@@ -91,15 +89,16 @@ export type OrderTotals = {
 
 /**
  * Totales del pedido. `shippingCharged` ya viene calculado (`domain/shipping.ts`): lo que paga el
- * cliente por el envío. El 10 % OFF de transferencia se aplica solo a los productos, nunca al envío.
+ * cliente por el envío. Mismo precio con cualquier medio de pago; `discountPct` (la bienvenida del
+ * club) se aplica solo a los productos, nunca al envío.
  */
 export function orderTotals(args: {
   lines: CartLine[];
-  paymentMethod: "MP" | "TRANSFER";
   shippingCharged: number;
+  discountPct?: number;
 }): OrderTotals {
   const subtotal = listSubtotal(args.lines);
-  const discount = args.paymentMethod === "TRANSFER" ? transferDiscount(subtotal) : 0;
+  const discount = args.discountPct ? percentOff(subtotal, args.discountPct) : 0;
   return {
     subtotal,
     discount,

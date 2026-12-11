@@ -22,13 +22,14 @@ export function Brand({ className = "" }: { className?: string }) {
 }
 
 export function AnnouncementBar() {
+  const a = config.announcement;
   return (
-    <div className="bg-[var(--ann-bg)] px-5 py-2.5 text-center text-[13px] font-medium text-[var(--ann-fg)] lg:text-sm">
-      <span className="lg:hidden">{config.announcement} · caja 100% neutra</span>
-      <span className="hidden lg:inline">
-        {config.announcement} · caja 100% neutra a toda Argentina · 10% off pagando con
-        transferencia
-      </span>
+    <div className="bg-[var(--ann-bg)] px-4 py-2.5 text-center text-[12px] font-medium text-[var(--ann-fg)] sm:text-[13px] lg:text-sm">
+      <span className="lg:hidden">{a.short}</span>
+      <span className="hidden lg:inline">{a.long}</span> ·{" "}
+      <Link href="/cuenta/crear" className="underline underline-offset-2">
+        {a.club}
+      </Link>
     </div>
   );
 }
@@ -79,7 +80,10 @@ function ZoneChipFallback() {
 async function ZoneChip() {
   const zone = await readZone();
   if (!zone) return <ZonePopover label="Elegí tu zona" short="Tu CP" />;
-  return <ZonePopover label={`${zoneLabel(zone)} · ${zone.cp}`} short={zone.cp} />;
+  // Una sola línea (Brai, 11/12): "CP 7600"; la zona va en el texto para lectores de pantalla.
+  return (
+    <ZonePopover label={`CP ${zone.cp}`} short={`CP ${zone.cp}`} hint={zoneLabel(zone)} />
+  );
 }
 
 async function CartButton() {

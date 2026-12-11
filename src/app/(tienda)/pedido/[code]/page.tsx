@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CopyButton, Countdown } from "@/components/tienda/order";
 import { db } from "@/lib/db";
+import { WELCOME_LABEL } from "@/lib/domain/club";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE, safeTokenEqual } from "@/lib/orders/code";
 import { DISCRETE } from "@/lib/shop/constants";
@@ -82,7 +83,7 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
               <span className="text-[34px] font-semibold">{v.transfer.amount}</span>
               <CopyButton value={String(order.total)} label="Monto" />
             </div>
-            {order.discount > 0 && <span className="pr-off self-start">10% OFF aplicado</span>}
+            {order.discount > 0 && <span className="pr-off self-start">{WELCOME_LABEL}</span>}
           </div>
           <div className="m-box flex flex-col gap-1.5">
             <span className="text-sm font-medium text-text-2">Tiempo para pagar</span>

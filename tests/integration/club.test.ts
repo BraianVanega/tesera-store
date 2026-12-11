@@ -253,7 +253,7 @@ describe.skipIf(!url)("Club Tésera (integración)", () => {
     ...over,
   });
 
-  it("pedido con cuenta: precio normal (sin descuentos), vinculado y con datos guardados", async () => {
+  it("pedido con cuenta: MP a precio de lista, vinculado y con datos guardados", async () => {
     const vib = await seedProduct();
     const c = await newCustomer();
     const o = await createOrder(db, input(vib.id, { customer: c, saveToAccount: true }));
@@ -279,12 +279,44 @@ describe.skipIf(!url)("Club Tésera (integración)", () => {
     );
     expect(await db.order.findUniqueOrThrow({ where: { id: o2.id } })).toMatchObject({
       customerId: c.id,
-      discount: 4_250, // el 10 % de transferencia de siempre
+      discount: 4_250, // bienvenida: primera compra pagando por transferencia
     });
     expect((await db.customer.findUniqueOrThrow({ where: { id: c.id } })).street).toBe("Colón");
     expect((await listCustomerOrders(db, c.id)).map((x) => x.code).sort()).toEqual(
       [o.code, o2.code].sort(),
     );
+  });
+
+  it("bienvenida: solo transferencia, email verificado y una sola vez", async () => {
+    const vib = await seedProduct();
+    const transfer = (over: Partial<CreateOrderInput> = {}) =>
+      createOrder(db, input(vib.id, { method: "TRANSFER", ...over }));
+    const discountOf = async (id: string) =>
+      (await db.order.findUniqueOrThrow({ where: { id } })).discount;
+
+    // Invitado: precio de lista.
+    expect(await discountOf((await transfer()).id)).toBe(0);
+    // Cuenta sin verificar el email: tampoco.
+    const sinVerificar = await newCustomer("beto@example.com", false);
+    const otherForm = { ...form, email: "beto@example.com", phone: "2235550000" };
+    expect(await discountOf((await transfer({ customer: sinVerificar, form: otherForm })).id)).toBe(
+      0,
+    );
+
+    // Verificada: la primera transferencia tiene el 10 % (la del invitado no era compra).
+    const c = await newCustomer("carla@example.com");
+    const carla = { ...form, email: "carla@example.com", phone: "2235559999" };
+    const first = await transfer({ customer: c, form: carla });
+    expect(await discountOf(first.id)).toBe(4_250);
+    // Con ese pedido pendiente, otro no la repite.
+    expect(await discountOf((await transfer({ customer: c, form: carla })).id)).toBe(0);
+    // Pagado el primero, ya no es la primera compra (aunque el pendiente venza).
+    await db.order.update({ where: { id: first.id }, data: { status: "PAID" } });
+    await db.order.updateMany({
+      where: { customerId: c.id, id: { not: first.id } },
+      data: { status: "CANCELLED" },
+    });
+    expect(await discountOf((await transfer({ customer: c, form: carla })).id)).toBe(0);
   });
 
   it("modo discreto guardado en la cuenta y en la sesión", async () => {

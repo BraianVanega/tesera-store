@@ -30,7 +30,7 @@ Paleta de marca: nocturno `#14100E`, borra `#251917`, vino `#5C1A2C`, oro rosa `
 |---|---|---|
 | Home | `Tienda-Home`, `Desktop` | Hero, ticker, carrusel "lo más elegido" (destacados con stock, hasta 8; flechas en desktop, Brai 09/12), banda oscura "modo discreto" con botón para probarlo (Brai 09/12), categorías, banda de envíos, bloque de privacidad, footer. Variantes: sin CP, MdP, AMBA, Interior, Discreto |
 | Catálogo | `Tienda-Catalogo` | Filtros: "Hoy en MdP", categoría, precio |
-| Ficha | `Tienda-Ficha` | Badge de disponibilidad por zona, doble precio, add-ons solo MdP |
+| Ficha | `Tienda-Ficha` | Badge de disponibilidad por zona, un solo precio + invitación al club |
 | Carrito | `Tienda-Carrito` | Barra de envío gratis, tandas "Llega mañana" / "Llega en 5 a 10 días" (nunca "encargo" de cara al cliente), "Prefiero recibir todo junto" |
 | Checkout (3 pasos) | `Tienda-Checkout` | Datos → Envío → Pago (MP / Transferencia) |
 | Confirmación | `Tienda-Confirmacion` | MP o Transferencia (monto exacto, timer 24 h, copiar alias/CBU, comprobante por WhatsApp) |
@@ -54,7 +54,8 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 
 ## Precio
 
-- Mostrar precio de lista grande y debajo `$X con transferencia · 10% OFF`.
+- Un solo precio (Brai, 11/12): grande en la ficha, "Con transferencia o Mercado Pago", y la invitación al Club Tésera (10 % OFF en la primera compra por transferencia).
+- Tarjetas de producto: recuadro gris cálido por tarjeta, foto, nombre (máx. 2 líneas, en minúscula con mayúscula inicial) y precio; sin descripción ni "ver opciones" en el celular.
 - Nunca "recargo", "interés" ni "+5 % tarjeta".
 - Barra de envío gratis calculada sobre lista (`config.freeShipping[zone]`).
 
@@ -80,3 +81,11 @@ Una sola entrega por pedido (todo sale de SM).Mapeo a `OrderStatus` / `EncargoSt
 ## SEO on-page (resumen; detalle en `09-seo-geo-blog.md`)
 
 URLs literales: `/sex-shop`, `/sex-shop/succionadores`, `/sex-shop/lubricantes`, etc. `<title>` y H1 con el término literal; la voz cálida va en los textos. Páginas de checkout, pedido y panel: `noindex`.
+
+## Home (Brai, 11/12)
+
+- "Lo más elegido": la pestaña principal muestra **solo** los destacados del panel con stock; las pestañas de categoría completan con los últimos publicados.
+- Debajo, **combos** con stock (carrusel).
+- "Elegí por categoría": cada portada usa la foto de un producto fundida (multiply) sobre un tono de la paleta. Se elige en `CATEGORY_COVERS` (`src/lib/catalog/categories.ts`); si falta, el primer destacado con stock de la categoría.
+- Zona en una sola línea: "CP 7600".
+
