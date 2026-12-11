@@ -8,7 +8,7 @@ import { breadcrumbLd, faqLd, webPageLd } from "@/lib/seo/jsonld";
 
 const TITLE = "Preguntas frecuentes";
 const DESCRIPTION =
-  "Envíos discretos, plazos, pagos con Mercado Pago o transferencia con 10% OFF, qué figura en tu tarjeta y cómo funciona el modo discreto.";
+  "Envíos discretos, plazos, pagos con Mercado Pago o transferencia, el Club Tésera, qué figura en tu tarjeta y cómo funciona el modo discreto.";
 
 export const metadata: Metadata = {
   title: TITLE,

@@ -108,15 +108,15 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     );
     expect(o.code).toMatch(/^TS-/);
     const row = await db.order.findUniqueOrThrow({ where: { id: o.id }, include: { items: true } });
-    // 54.400 ≥ 40.000 (GBA): moova-flex gratis · 10 % OFF sobre 54.400
+    // 54.400 ≥ 40.000 (GBA): moova-flex gratis · sin cuenta, transferencia a precio de lista
     expect(row).toMatchObject({
       status: "PENDING_PAYMENT",
       zone: "AMBA",
       subtotal: 54_400,
-      discount: 5_440,
+      discount: 0,
       shippingCharged: 0,
       shippingCost: 7_085,
-      total: 48_960,
+      total: 54_400,
       quoteId: "q_1",
       shippingCode: "moova-flex",
     });

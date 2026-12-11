@@ -65,11 +65,15 @@ export const PAYMENT_FAQ: Faq[] = [
   },
   {
     q: "¿Cómo puedo pagar?",
-    a: `Con Mercado Pago (tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago o Pago Fácil) o por transferencia bancaria con ${config.transferDiscountPct}% OFF.`,
+    a: `Con Mercado Pago (tarjeta de crédito o débito, dinero en cuenta o efectivo en Rapipago o Pago Fácil) o por transferencia bancaria. El precio es el mismo con cualquier medio.`,
   },
   {
     q: "¿Cómo funciona el pago por transferencia?",
-    a: `Tenés ${config.transferDiscountPct}% OFF sobre el precio de lista. Después de confirmar el pedido tenés ${config.transferHoldHours} horas para transferir y mandarnos el comprobante por WhatsApp; si no, el pedido se cancela solo.`,
+    a: `Después de confirmar el pedido tenés ${config.transferHoldHours} horas para transferir y mandarnos el comprobante por WhatsApp; si no, el pedido se cancela solo.`,
+  },
+  {
+    q: "¿Hay descuento en la primera compra?",
+    a: `Sí: si te unís al Club Tésera (es gratis) y verificás tu email, tu primera compra pagando por transferencia tiene ${config.club.welcomeDiscountPct}% OFF.`,
   },
 ];
 

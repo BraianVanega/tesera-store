@@ -29,7 +29,7 @@ async function goToCheckout(page: Page) {
   await expect(page).toHaveURL(/\/checkout$/);
 }
 
-test("Mar del Plata con transferencia: Correo cotizado, 10 % OFF y datos para transferir", async ({
+test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y datos para transferir", async ({
   page,
   context,
 }) => {
@@ -55,13 +55,14 @@ test("Mar del Plata con transferencia: Correo cotizado, 10 % OFF y datos para tr
   await page.getByRole("button", { name: "Continuar al pago" }).click();
 
   const transfer = page.getByRole("radio", { name: /Transferencia/ });
-  await expect(transfer).toContainText("$ 24.013"); // 11.900 − 10 % + 13.303
+  await expect(transfer).toContainText("$ 25.203"); // 11.900 + 13.303, sin cuenta: precio de lista
+  await expect(page.getByRole("link", { name: "Unite al Club Tésera" }).last()).toBeVisible();
   await expect(page.getByRole("radio", { name: /Mercado Pago/ })).toContainText("$ 25.203");
   await page.getByRole("button", { name: "Confirmar y ver datos de transferencia" }).click();
 
   await expect(page).toHaveURL(/\/pedido\/TS-[A-Z0-9]{6}\?t=/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("falta tu transferencia");
-  await expect(page.getByText("$ 24.013").first()).toBeVisible();
+  await expect(page.getByText("$ 25.203").first()).toBeVisible();
   await expect(page.getByText("Tiempo para pagar")).toBeVisible();
   await expect(page.getByText("tesera.prueba")).toBeVisible();
   const code = page.url().match(/TS-[A-Z0-9]{6}/)![0];

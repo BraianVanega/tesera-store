@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import type { ProductBadge } from "@/lib/shop/view";
-import { priceView } from "@/lib/shop/view";
+import { formatMoney } from "@/lib/shop/format";
 
 const AMBIENT = new Set(["sh-glow", "sh-night", "sh-skin"]);
 
@@ -53,7 +53,10 @@ export function Badge({ badge, className = "" }: { badge: ProductBadge; classNam
   return <span className={`b b-${badge.kind} ${className}`}>{badge.text}</span>;
 }
 
-/** Tarjeta "viva": foto 4:5 con badge y "ver opciones", nombre y doble precio centrados. */
+/**
+ * Tarjeta de producto (Brai, 11/12): cada una en su recuadro gris cálido para que se distingan,
+ * foto, nombre (máx. 2 líneas) y un solo precio. Sin descripción.
+ */
 export function ProductCard({
   product,
   badge,
@@ -65,34 +68,28 @@ export function ProductCard({
   sizes?: string;
   className?: string;
 }) {
-  const price = priceView(product.price);
   return (
     <Link
       href={`/producto/${product.slug}`}
-      className={`p-card flex flex-col gap-3 text-text no-underline lg:gap-3.5 ${badge.available ? "" : "opacity-70"} ${className}`}
+      className={`p-card flex flex-col gap-3 rounded-[22px] bg-surface p-2 pb-4 text-text no-underline lg:p-2.5 lg:pb-5 ${badge.available ? "" : "opacity-70"} ${className}`}
     >
       <ProductMedia product={product} sizes={sizes}>
-        <span className="absolute top-3 left-3 flex flex-col items-start gap-1.5 lg:top-3.5 lg:left-3.5">
+        <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 lg:top-3 lg:left-3">
           <Badge badge={badge} />
           {product.lowStock && badge.available && (
             <span className="b b-envio">Últimas unidades</span>
           )}
         </span>
-        <span className="m-quick">ver opciones</span>
+        <span className="m-quick max-lg:!hidden">ver opciones</span>
       </ProductMedia>
-      <div className="flex flex-col items-center gap-1 text-center">
-        <span className="text-base font-medium sm:text-[17px] lg:text-lg">{product.name}</span>
-        {product.description && <span className="text-sm text-text-2">{product.description}</span>}
+      <div className="flex flex-1 flex-col gap-1.5 px-1.5 lg:px-2">
+        <span className="line-clamp-2 text-[15px] leading-snug font-medium lowercase first-letter:uppercase lg:text-base">
+          {product.name}
+        </span>
         {badge.available && (
-          <>
-            <span className="text-[17px] font-semibold">
-              {price.transfer}{" "}
-              <span className="text-[13px] font-medium whitespace-nowrap text-text-2">
-                con transferencia
-              </span>
-            </span>
-            <span className="pr-lista">{price.list} con Mercado Pago o tarjeta</span>
-          </>
+          <span className="mt-auto text-[17px] font-semibold lg:text-lg">
+            {formatMoney(product.price)}
+          </span>
         )}
       </div>
     </Link>

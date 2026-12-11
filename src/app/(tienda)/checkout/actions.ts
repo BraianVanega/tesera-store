@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
+import type { WelcomeState } from "@/lib/domain/club";
 import { sendOrderEmail } from "@/lib/email/send";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { mercadoPago, transfer } from "@/lib/payments/server";
@@ -15,9 +16,15 @@ import {
   checkoutTotals,
   type CheckoutForm,
   type CheckoutPlan,
+  type ClubContext,
   paymentMethodSchema,
 } from "@/lib/shop/checkout";
-import { getAgencies, loadCheckout, quoteForCheckout } from "@/lib/shop/checkout-server";
+import {
+  clubContextFor,
+  getAgencies,
+  loadCheckout,
+  quoteForCheckout,
+} from "@/lib/shop/checkout-server";
 import { COOKIES } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
 
@@ -38,7 +45,9 @@ export type ChoiceView = {
   free: boolean;
   totalMp: string;
   totalTransfer: string;
+  /** Bienvenida del club pagando por transferencia ("" si no hay). */
   discount: string;
+  welcome: WelcomeState;
 };
 
 export type ShippingResult =
@@ -73,10 +82,10 @@ function readForm(form: FormData) {
 
 const agencyField = z.string().trim().max(20).optional();
 
-function views(c: CheckoutPlan): ChoiceView[] {
+function views(c: CheckoutPlan, club?: ClubContext): ChoiceView[] {
   return c.choices.map((ch) => {
-    const mp = checkoutTotals(c, ch.code, "MP")!;
-    const tr = checkoutTotals(c, ch.code, "TRANSFER")!;
+    const mp = checkoutTotals(c, ch.code, "MP", club)!;
+    const tr = checkoutTotals(c, ch.code, "TRANSFER", club)!;
     return {
       code: ch.code,
       label: ch.label,
@@ -86,7 +95,8 @@ function views(c: CheckoutPlan): ChoiceView[] {
       free: ch.charged === 0,
       totalMp: formatMoney(mp.total),
       totalTransfer: formatMoney(tr.total),
-      discount: formatMoney(tr.discount),
+      discount: tr.discount ? formatMoney(tr.discount) : "",
+      welcome: tr.welcome,
     };
   });
 }
@@ -118,9 +128,10 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
   if (checkout.choices.length === 0) {
     return { ok: false, error: "No hay envíos disponibles para esa dirección." };
   }
+  const club = await clubContextFor(await currentCustomer(), f.data, checkout);
   return {
     ok: true,
-    choices: views(checkout),
+    choices: views(checkout, club),
     leftOut: checkout.leftOut,
     subtotal: formatMoney(checkout.subtotal),
   };

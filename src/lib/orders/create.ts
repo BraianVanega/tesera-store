@@ -1,5 +1,5 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { saveFromCheckout, type SessionCustomer } from "../account/service";
+import { isWelcomeEligible, saveFromCheckout, type SessionCustomer } from "../account/service";
 import { listPublishedByIds } from "../catalog/queries";
 import { config } from "../config";
 import {
@@ -37,7 +37,7 @@ export type CreateOrderInput = {
   shippingCode: string;
   /** Cotización de CHECKOUT (con calle y número). Obligatoria. */
   quote?: { quoteId: string | null; options: QuotedOption[]; agencyId?: string };
-  /** Cliente del Club Tésera con sesión (opcional): vincula el pedido a su cuenta. */
+  /** Cliente del Club Tésera con sesión (opcional): vincula el pedido y evalúa la bienvenida. */
   customer?: SessionCustomer | null;
   /** Guardar los datos de entrega en la cuenta. */
   saveToAccount?: boolean;
@@ -71,7 +71,8 @@ export async function createOrder(
   if (checkout.lines.length === 0) {
     throw new CheckoutError("Tu pedido quedó vacío: los productos ya no están disponibles.");
   }
-  // Costo al momento (para la liquidación): el de la oferta DROPSHIP de SM (combo: sus partes).
+  // Costo al momento (para la liquidación y el piso de la bienvenida): el de la oferta DROPSHIP
+  // de SM (combo: sus partes).
   const { costs } = await loadSmRecipes(
     db,
     checkout.lines.map((l) => l.productId),
@@ -79,8 +80,16 @@ export async function createOrder(
   const cost = (productId: string) => costs.get(productId) ?? null;
   const f = input.form;
   const customer = input.customer ?? null;
+  const eligible = customer
+    ? await isWelcomeEligible(db, customer, { email: f.email, phone: f.phone })
+    : false;
 
-  const totals = checkoutTotals(checkout, input.shippingCode, input.method);
+  const totals = checkoutTotals(
+    checkout,
+    input.shippingCode,
+    input.method,
+    customer ? { eligible, costs } : undefined,
+  );
   if (!totals) throw new CheckoutError("Elegí una opción de envío.");
 
   const quote = input.quote;

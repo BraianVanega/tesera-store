@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DiscreetSetting } from "@/components/cuenta/discreet-setting";
 import { DeleteAccountForm, ProfileForm } from "@/components/cuenta/forms";
 import { listCustomerOrders, listStockAlerts } from "@/lib/account/service";
+import { config } from "@/lib/config";
 import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
 import { ORDER_STATUS_LABEL } from "@/lib/orders/transitions";
@@ -62,8 +63,9 @@ async function Body({ searchParams }: Pick<PageProps<"/cuenta">, "searchParams">
       {!c.emailVerifiedAt ? (
         <section aria-label="Confirmar email" className="m-box flex flex-col gap-2">
           <p className="m-p !text-[15px]">
-            Confirmá tu email con el link que te mandamos, así te podemos avisar cuando vuelva el
-            stock de lo que esperás.
+            Confirmá tu email con el link que te mandamos: así se activa el{" "}
+            {config.club.welcomeDiscountPct}% OFF de tu primera compra por transferencia y te
+            podemos avisar cuando vuelva el stock de lo que esperás.
           </p>
           <form action={resendVerifyAction}>
             <button type="submit" className="m-pill m-pill-ghost min-h-11">

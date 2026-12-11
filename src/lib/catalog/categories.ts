@@ -19,6 +19,16 @@ export const CATEGORIES = [
 
 export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
 
+/**
+ * Foto de portada de cada categoría en la home (slug del producto). Si falta, o el producto no
+ * está publicado, se usa el primer destacado con stock de la categoría, o el primero con stock.
+ */
+export const CATEGORY_COVERS: Partial<Record<CategorySlug, string>> = {
+  anal: "anal-plug-heart-love-metal-small-red",
+  "fetiche-bdsm": "antifaz-cupido-dorado",
+  lenceria: "body-de-encaje-cruzado-talle-unico-negro",
+};
+
 /** Categoría de los borradores importados de SM (la API no trae categoría). Nunca se publica. */
 export const UNCATEGORIZED = "sin-categoria";
 

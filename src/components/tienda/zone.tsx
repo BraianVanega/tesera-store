@@ -52,13 +52,22 @@ export function ZoneForm({
 }
 
 /** Popover del chip de zona: <details> nativo (funciona sin JS), se cierra al guardar. */
-export function ZonePopover({ label, short }: { label: string; short: string }) {
+export function ZonePopover({
+  label,
+  short,
+  hint,
+}: {
+  label: string;
+  short: string;
+  /** Zona ("CABA", "Interior"…), solo para lectores de pantalla. */
+  hint?: string;
+}) {
   const ref = useRef<HTMLDetailsElement>(null);
   return (
     <details ref={ref} className="group relative">
       <summary
-        aria-label={`Zona de entrega: ${label}. Cambiar`}
-        className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-medium lg:px-4 lg:text-sm [&::-webkit-details-marker]:hidden"
+        aria-label={`Zona de entrega: ${hint ? `${hint}, ` : ""}${label}. Cambiar`}
+        className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-medium whitespace-nowrap lg:px-4 lg:text-sm [&::-webkit-details-marker]:hidden"
       >
         <PinGlyph />
         <span className="sm:hidden">{short}</span>

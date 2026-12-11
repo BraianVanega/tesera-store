@@ -7,7 +7,7 @@ import {
   listPriceFromCost,
   marginPctFor,
   orderTotals,
-  transferPrice,
+  percentOff,
 } from "./pricing";
 import { detectZone, freeShippingKey, isCaba, postalNumber } from "./zone";
 
@@ -51,10 +51,10 @@ describe("pricing", () => {
     expect(marginPctFor("lubricantes", 40)).toBe(40);
     expect(marginPctFor("vibradores", 0)).toBe(0);
   });
-  it("transferencia = lista − 10 %, entero", () => {
-    expect(transferPrice(10_000)).toBe(9_000);
-    expect(transferPrice(24_990)).toBe(22_491);
-    expect(Number.isInteger(transferPrice(12_345))).toBe(true);
+  it("descuento en pesos enteros", () => {
+    expect(percentOff(10_000, 10)).toBe(1_000);
+    expect(percentOff(24_990, 10)).toBe(2_499);
+    expect(Number.isInteger(percentOff(12_345, 10))).toBe(true);
   });
   it("envío gratis se calcula sobre lista", () => {
     const s = freeShippingStatus(29_000, "AMBA", "1425");
@@ -69,18 +69,17 @@ describe("pricing", () => {
     expect(s.threshold).toBeNull();
     expect(freeShippingStatus(500_000, "INTERIOR", "7600").isFree).toBe(false); // MdP = Interior
   });
-  it("transferencia: 10 % OFF solo sobre productos, el envío entero", () => {
+  it("descuento solo sobre productos, el envío entero", () => {
     const t = orderTotals({
       lines: [{ unitPrice: 16_000, quantity: 1 }],
-      paymentMethod: "TRANSFER",
       shippingCharged: 2_500,
+      discountPct: 10,
     });
     expect(t).toEqual({ subtotal: 16_000, discount: 1_600, shippingCharged: 2_500, total: 16_900 });
   });
-  it("MP cobra lista + envío", () => {
+  it("sin descuento: lista + envío, con cualquier medio de pago", () => {
     const t = orderTotals({
       lines: [{ unitPrice: 5_000, quantity: 2 }],
-      paymentMethod: "MP",
       shippingCharged: 7_100,
     });
     expect(t).toEqual({ subtotal: 10_000, discount: 0, shippingCharged: 7_100, total: 17_100 });

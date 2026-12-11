@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
+import { config } from "@/lib/config";
 import { type CartItemView, buildCartView } from "@/lib/shop/cart-view";
 import { getCartProducts, readCart, readZone } from "@/lib/shop/data";
 import { pluralize } from "@/lib/shop/format";
@@ -127,25 +128,20 @@ async function Cart() {
         <h2 id="h-res" className="m-h3">
           Resumen
         </h2>
-        <div className="m-row">
-          <span className="m-row-k">Subtotal (precio de lista)</span>
-          <span>{v.subtotal}</span>
-        </div>
-        <div className="m-row">
-          <span className="m-row-k">Descuento por transferencia (10%)</span>
-          <span>− {v.discount}</span>
-        </div>
-        <hr className="m-div" />
         <div className="m-row items-center">
-          <span className="font-semibold">Total con transferencia</span>
-          <span className="text-[22px] font-semibold">{v.totalTransfer}</span>
-        </div>
-        <div className="m-row">
-          <span className="m-row-k">Total con Mercado Pago o tarjeta</span>
-          <span>{v.totalList}</span>
+          <span className="font-semibold">Subtotal</span>
+          <span className="text-[22px] font-semibold">{v.subtotal}</span>
         </div>
         <p className="m-0 text-xs text-text-2">
-          El envío se elige en el siguiente paso, con precio y plazo.
+          El envío se elige en el siguiente paso, con precio y plazo. Mismo precio con transferencia
+          o Mercado Pago.
+        </p>
+        <p className="m-0 text-sm text-text-2">
+          ¿Primera compra? Con el{" "}
+          <Link href="/cuenta/crear?next=/carrito" className="t-link font-medium text-text">
+            Club Tésera
+          </Link>{" "}
+          tenés {config.club.welcomeDiscountPct}% OFF pagando por transferencia.
         </p>
       </section>
 

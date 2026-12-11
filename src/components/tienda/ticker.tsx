@@ -1,5 +1,5 @@
 const ITEMS =
-  "• caja neutra   • envío discreto   • 10% off con transferencia   • solo TESERA en tu resumen   ";
+  "• caja neutra   • envío discreto a toda argentina   • nativos de mar del plata   • solo TESERA en tu resumen   ";
 
 /** Cinta animada (decorativa: el mismo contenido está en el resto de la página). */
 export function Ticker() {

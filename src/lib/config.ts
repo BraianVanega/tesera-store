@@ -4,8 +4,6 @@
 export type Zone = "AMBA" | "INTERIOR";
 
 export const config = {
-  /** Descuento por pagar con transferencia, sobre precio de lista (%). */
-  transferDiscountPct: 10,
   /**
    * % de la ganancia neta que cobra el operador (Eric, no socio). Brai, 08/12: Eric se suma más
    * adelante; hasta entonces 0 y la liquidación no lo muestra. Acuerdo transitorio: puede cambiar.
@@ -69,14 +67,20 @@ export const config = {
   /** Cargo de acondicionamiento de SM en dropshipping, POR PEDIDO (pesos). Confirmado 25/11/2026. */
   smDropshipFeePerOrder: 2_300,
 
-  /** Margen mínimo (% sobre el subtotal de lista) por pedido dropship. TODO(brai): definir. */
-  minDropshipMarginPct: 25,
+  /**
+   * Piso de ganancia (% sobre lo cobrado por productos) para aplicar un beneficio del club.
+   * Brai, 09/12 y 11/12: 15 %. Si el pedido quedaría por debajo, no se aplica.
+   */
+  minDropshipMarginPct: 15,
 
   /**
-   * Club Tésera: cuentas opcionales SIN descuentos (Brai, 10/12). El diferencial es guardar los
-   * datos de entrega y el modo discreto, el historial con "volver a pedir" y los avisos de stock.
+   * Club Tésera: cuentas opcionales. Guardan datos de entrega y modo discreto, historial y avisos
+   * de stock. Brai, 11/12: sin descuento general por transferencia; solo bienvenida en la primera
+   * compra pagando por transferencia. Escala de fidelización: más adelante.
    */
   club: {
+    /** Bienvenida: % OFF en la primera compra pagando por transferencia (email verificado). */
+    welcomeDiscountPct: 10,
     /** Duración de la sesión de cliente (días). */
     sessionDays: 30,
     /** Vencimiento de los links por email (horas). */
@@ -119,5 +123,10 @@ export const config = {
   },
 
   /** Banner de la cabecera (Brai, 08/12): el plazo de CABA es el diferencial. */
-  announcement: "Envíos en 24 h en CABA",
+  /** Banner de la cabecera (Brai, 11/12). El último tramo es un link a crear la cuenta. */
+  announcement: {
+    short: "Envíos discretos a toda Argentina",
+    long: "Envíos discretos a toda Argentina · Nativos de Mar del Plata",
+    club: "Unite al Club Tésera",
+  },
 } as const;

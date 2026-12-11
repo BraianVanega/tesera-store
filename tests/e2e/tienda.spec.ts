@@ -9,7 +9,7 @@ test("elegir CP de Mar del Plata: envío a todo el país (Interior)", async ({ p
   await page.goto("/");
   await expect(
     page
-      .getByText(/Envíos en 24 h en CABA/)
+      .getByText(/Envíos discretos a toda Argentina/)
       .filter({ visible: true })
       .first(),
   ).toBeVisible();

@@ -1,5 +1,5 @@
 import { config } from "../config";
-import { listPriceFromCost, marginPctFor, transferPrice } from "../domain/pricing";
+import { listPriceFromCost, marginPctFor } from "../domain/pricing";
 import { isCategory, type CategorySlug } from "./categories";
 
 /**
@@ -111,7 +111,7 @@ export function costChanged(p: { pricedCost: number | null; offers: { cost: numb
 /**
  * Cuánto queda por venta (pesos), antes del envío y de los costos fijos:
  * - `card`: precio de lista − costo − comisión de MP;
- * - `transfer`: precio con 10 % OFF − costo (la transferencia no paga comisión);
+ * - `transfer`: precio de lista − costo (mismo precio; la transferencia no paga comisión);
  * - `dropship`: `card` − cargo de SM por pedido, si el producto sale solo por dropship.
  */
 export function profitBreakdown(price: number, offers: { cost: number }[]) {
@@ -120,7 +120,7 @@ export function profitBreakdown(price: number, offers: { cost: number }[]) {
   const card = Math.round(price * (1 - config.listPrice.mpFeePct / 100)) - cost;
   return {
     card,
-    transfer: transferPrice(price) - cost,
+    transfer: price - cost,
     dropship: card - config.smDropshipFeePerOrder,
   };
 }

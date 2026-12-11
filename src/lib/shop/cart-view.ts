@@ -1,6 +1,6 @@
 import type { CatalogProduct } from "../catalog/queries";
 import { freeShippingBase, planCart } from "../domain/cart";
-import { freeShippingStatus, listSubtotal, transferDiscount } from "../domain/pricing";
+import { freeShippingStatus, listSubtotal } from "../domain/pricing";
 import { formatMoney } from "./format";
 import { type CartCookie, MAX_LINE_QTY, type ShopZone, zoneLabel } from "./session";
 
@@ -27,9 +27,6 @@ export type CartView = {
     | { kind: "bar"; text: string; note: string; base: number; threshold: number; pct: number }
     | { kind: "none"; text: string };
   subtotal: string;
-  discount: string;
-  totalTransfer: string;
-  totalList: string;
   canCheckout: boolean;
 };
 
@@ -64,7 +61,6 @@ export function buildCartView(
 
   const sellable = plan.items.map((i) => ({ unitPrice: price(i.productId), quantity: i.quantity }));
   const subtotal = listSubtotal(sellable);
-  const discount = transferDiscount(subtotal);
 
   return {
     units: lines.reduce((a, l) => a + l.qty, 0),
@@ -76,9 +72,6 @@ export function buildCartView(
     })),
     freeShipping: freeShippingView(freeShippingBase(plan, price), zone),
     subtotal: formatMoney(subtotal),
-    discount: formatMoney(discount),
-    totalTransfer: formatMoney(subtotal - discount),
-    totalList: formatMoney(subtotal),
     canCheckout: plan.items.length > 0,
   };
 }

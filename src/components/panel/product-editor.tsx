@@ -3,7 +3,6 @@
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { saveProductAction, type SaveState } from "@/app/panel/catalogo/actions";
 import { priceFor, profitBreakdown, type PricingRules } from "@/lib/catalog/curate";
-import { transferPrice } from "@/lib/domain/pricing";
 import { marginPctFor } from "@/lib/domain/pricing";
 import { formatMoney } from "@/lib/shop/format";
 
@@ -189,10 +188,6 @@ export function ProductEditor({
         <div className="m-row">
           <span className="m-row-k">Precio de lista</span>
           <strong>{price != null ? formatMoney(price) : "—"}</strong>
-        </div>
-        <div className="m-row">
-          <span className="m-row-k">Con transferencia (10 % OFF)</span>
-          <span>{price != null ? formatMoney(transferPrice(price)) : "—"}</span>
         </div>
         {profit ? (
           <>

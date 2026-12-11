@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { RegisterForm } from "@/components/cuenta/forms";
 import { safeNext } from "@/lib/account/forms";
 import { currentCustomer } from "@/lib/account/session";
+import { config } from "@/lib/config";
 
 const BENEFITS = [
+  `${config.club.welcomeDiscountPct}% OFF en tu primera compra pagando por transferencia (con tu email verificado).`,
   "Tus datos de entrega guardados: comprás en menos pasos.",
   "El modo discreto guardado: se aplica en cualquier dispositivo donde entres.",
   "Tu historial de pedidos y «volver a pedir» con un toque.",

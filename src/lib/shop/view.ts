@@ -1,6 +1,6 @@
 import { config } from "../config";
 import { availability, inStock } from "../domain/availability";
-import { transferPrice } from "../domain/pricing";
+import { CATEGORIES, CATEGORY_COVERS } from "../catalog/categories";
 import type { CatalogProduct } from "../catalog/queries";
 import { formatMoney } from "./format";
 import { type ShopZone, zoneLabel } from "./session";
@@ -26,12 +26,6 @@ export function productBadge(p: CatalogProduct, zone: ShopZone | null): ProductB
   if (!a.available) return { kind: "no", text: UNAVAILABLE_TEXT, available: false };
   if (!zone) return { kind: "zona", text: NO_ZONE_BADGE, available: true };
   return { kind: "envio", text: a.delivery, available: true };
-}
-
-export type PriceView = { list: string; transfer: string };
-
-export function priceView(listPrice: number): PriceView {
-  return { list: formatMoney(listPrice), transfer: formatMoney(transferPrice(listPrice)) };
 }
 
 // ── Filtros del catálogo ─────────────────────────────
@@ -70,15 +64,43 @@ export function stockFirst(products: CatalogProduct[]): CatalogProduct[] {
 }
 
 /**
- * "Lo más elegido" de la home: solo productos con stock; primero los destacados en el panel y,
- * si no alcanzan, se completa con el resto (en el orden que venía: los últimos publicados).
+ * "Lo más elegido" de la home: solo productos con stock. Con `onlyFeatured` (la pestaña principal)
+ * muestra solo los destacados en el panel (Brai, 11/12); si ninguno tiene stock, o en las pestañas
+ * de categoría, completa con el resto (en el orden que venía: los últimos publicados).
  */
-export function homePicks(products: CatalogProduct[], count: number): CatalogProduct[] {
+export function homePicks(
+  products: CatalogProduct[],
+  count: number,
+  onlyFeatured = false,
+): CatalogProduct[] {
   const available = products.filter((p) => inStock(p.availabilityInput));
-  return [...available.filter((p) => p.featured), ...available.filter((p) => !p.featured)].slice(
-    0,
-    count,
-  );
+  const featured = available.filter((p) => p.featured);
+  if (onlyFeatured && featured.length) return featured.slice(0, count);
+  return [...featured, ...available.filter((p) => !p.featured)].slice(0, count);
+}
+
+/** Foto de portada por categoría para la home (`CATEGORY_COVERS` manda; los combos no). */
+export function categoryCovers(
+  products: CatalogProduct[],
+  overrides: Partial<Record<string, string>> = CATEGORY_COVERS,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of CATEGORIES) {
+    const pool = products.filter((p) => p.category === c.slug && p.images.length && !p.combo);
+    const stocked = pool.filter((p) => inStock(p.availabilityInput));
+    const pick =
+      pool.find((p) => p.slug === overrides[c.slug]) ??
+      stocked.find((p) => p.featured) ??
+      stocked[0] ??
+      pool[0];
+    if (pick) out[c.slug] = pick.images[0].url;
+  }
+  return out;
+}
+
+/** Combos con stock para la home. */
+export function homeCombos(products: CatalogProduct[], count: number): CatalogProduct[] {
+  return products.filter((p) => p.combo && inStock(p.availabilityInput)).slice(0, count);
 }
 
 // ── Textos de envío por zona ─────────────────────────

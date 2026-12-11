@@ -130,7 +130,7 @@ async function Order({ params, searchParams }: PageProps<"/panel/pedidos/[code]"
             </div>
             {o.discount ? (
               <div className="m-row">
-                <span className="m-row-k">Descuento transferencia</span>
+                <span className="m-row-k">Bienvenida del club</span>
                 <span>{formatMoney(-o.discount)}</span>
               </div>
             ) : null}

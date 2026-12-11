@@ -19,8 +19,9 @@ import {
 import {
   deliveryNote,
   filterCatalog,
+  categoryCovers,
+  homeCombos,
   homePicks,
-  priceView,
   productBadge,
   shippingCopy,
   stockFirst,
@@ -35,7 +36,8 @@ const product = (p: Partial<CatalogProduct> & { sm?: number } = {}): CatalogProd
   category: "succionadores",
   brand: null,
   featured: p.featured ?? false,
-  images: [],
+  combo: p.combo ?? false,
+  images: p.images ?? [],
   silhouette: "sh-glow",
   lowStock: false,
   availabilityInput: { offers: [{ supplier: "SM", mode: "DROPSHIP", stock: p.sm ?? 0 }] },
@@ -165,12 +167,6 @@ describe("badges (salen de availability)", () => {
   });
 });
 
-describe("precio", () => {
-  it("lista y transferencia (10 % OFF)", () => {
-    expect(priceView(54_900)).toEqual({ list: "$\u00a054.900", transfer: "$\u00a049.410" });
-  });
-});
-
 describe("filtros del catálogo", () => {
   const items = [
     product({ id: "barato", price: 11_900, sm: 2 }),
@@ -206,6 +202,33 @@ describe("orden del catálogo", () => {
     expect(ids(homePicks(items, 4))).toEqual(["b", "e", "d"]);
     expect(ids(homePicks(items, 2))).toEqual(["b", "e"]);
     expect(homePicks([product({ sm: 0, featured: true })], 4)).toEqual([]);
+  });
+  it("home, pestaña principal: solo los destacados con stock", () => {
+    expect(ids(homePicks(items, 4, true))).toEqual(["b", "e"]);
+    // Si ningún destacado tiene stock, se completa igual que en las pestañas.
+    expect(ids(homePicks(items.filter((p) => !p.featured), 4, true))).toEqual(["d"]);
+  });
+  it("portada de categoría: la elegida, si no un destacado con stock, si no uno con stock", () => {
+    const img = (id: string) => [{ url: `/img/${id}`, position: 1 }];
+    const ps = [
+      product({ id: "s1", sm: 0, images: img("s1") }),
+      product({ id: "s2", sm: 2, images: img("s2") }),
+      product({ id: "s3", sm: 2, featured: true, images: img("s3") }),
+      product({ id: "c", sm: 2, combo: true, featured: true, images: img("c") }),
+      product({ id: "v1", sm: 0, images: img("v1") }),
+    ].map((p) => (p.id.startsWith("v") ? { ...p, category: "vibradores" } : p));
+    expect(categoryCovers(ps, {})).toEqual({ succionadores: "/img/s3", vibradores: "/img/v1" });
+    expect(categoryCovers(ps, { succionadores: "p" })).toMatchObject({ succionadores: "/img/s1" });
+    expect(categoryCovers(ps.slice(0, 2), {})).toMatchObject({ succionadores: "/img/s2" });
+    expect(categoryCovers([], {})).toEqual({});
+  });
+  it("combos con stock", () => {
+    const combos = [
+      product({ id: "c1", combo: true, sm: 3 }),
+      product({ id: "c2", combo: true }),
+      product({ id: "x", sm: 3 }),
+    ];
+    expect(ids(homeCombos(combos, 4))).toEqual(["c1"]);
   });
 });
 

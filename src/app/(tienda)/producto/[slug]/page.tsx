@@ -19,8 +19,9 @@ import { env } from "@/lib/env";
 import { metaDescription } from "@/lib/seo/help";
 import { breadcrumbLd, productLd } from "@/lib/seo/jsonld";
 import { getCatalog, getCatalogProduct, readZone } from "@/lib/shop/data";
+import { config } from "@/lib/config";
 import { formatMoney } from "@/lib/shop/format";
-import { deliveryNote, priceView, productBadge } from "@/lib/shop/view";
+import { deliveryNote, productBadge } from "@/lib/shop/view";
 
 type Props = PageProps<"/producto/[slug]">;
 
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${p.name}${cat ? ` · ${cat.name}` : ""}`,
     description: metaDescription(
-      `${p.name}${p.description ? `: ${p.description}` : ""}. Sex shop online con envío discreto en caja neutra y 10% OFF por transferencia.`,
+      `${p.name}${p.description ? `: ${p.description}` : ""}. Sex shop online con envío discreto en caja neutra a toda Argentina.`,
     ),
     alternates: { canonical: `/producto/${p.slug}` },
   };
@@ -148,18 +149,20 @@ async function ZoneBadge({ product }: { product: CatalogProduct }) {
 }
 
 function PriceBox({ price }: { price: number }) {
-  const v = priceView(price);
   return (
     <div className="m-box flex flex-col gap-2">
-      <span className="flex flex-wrap items-center gap-3.5">
-        <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] lg:text-[40px]">
-          {v.transfer}
-        </span>
-        <span className="pr-off">10% OFF</span>
+      <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] lg:text-[40px]">
+        {formatMoney(price)}
       </span>
-      <span className="text-sm text-text-2">pagando con transferencia</span>
+      <span className="text-sm text-text-2">Con transferencia o Mercado Pago.</span>
       <hr className="m-div my-1.5" />
-      <span className="text-[15px]">{v.list} con Mercado Pago o tarjeta</span>
+      <span className="text-[15px]">
+        ¿Primera compra?{" "}
+        <Link href="/cuenta/crear" className="t-link font-medium">
+          Unite al Club Tésera
+        </Link>{" "}
+        y tenés {config.club.welcomeDiscountPct}% OFF pagando por transferencia.
+      </span>
     </div>
   );
 }

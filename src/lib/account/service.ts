@@ -2,6 +2,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import { listPublishedByIds } from "../catalog/queries";
 import { config } from "../config";
 import { inStock } from "../domain/availability";
+import { welcomeEligible } from "../domain/club";
 import type { CheckoutForm } from "../shop/checkout";
 import type { ProfileInput } from "./forms";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "./password";
@@ -288,6 +289,28 @@ export async function deleteCustomer(db: PrismaClient, customerId: string) {
 /** Guarda si la cuenta usa el modo discreto (se aplica al entrar desde cualquier dispositivo). */
 export async function saveDiscreetPref(db: PrismaClient, customerId: string, on: boolean) {
   await db.customer.update({ where: { id: customerId }, data: { discreet: on } });
+}
+
+// ── Bienvenida del club ───────────────────────────────
+
+/**
+ * ¿Le toca la bienvenida? Se miran los pedidos de la cuenta, de su email y de su teléfono (y los
+ * del formulario del checkout), para que no se repita con otra cuenta o comprando como invitado.
+ */
+export async function isWelcomeEligible(
+  db: PrismaClient,
+  c: Pick<SessionCustomer, "id" | "email" | "phone" | "emailVerifiedAt">,
+  extra: { email?: string; phone?: string } = {},
+): Promise<boolean> {
+  if (!c.emailVerifiedAt) return false;
+  const or: Prisma.OrderWhereInput[] = [{ customerId: c.id }, { customerEmail: c.email }];
+  for (const phone of [c.phone, extra.phone]) if (phone) or.push({ customerPhone: phone });
+  if (extra.email) or.push({ customerEmail: extra.email });
+  const previousOrders = await db.order.findMany({
+    where: { OR: or },
+    select: { status: true, discount: true },
+  });
+  return welcomeEligible({ emailVerified: true, previousOrders });
 }
 
 // ── Historial ─────────────────────────────────────────

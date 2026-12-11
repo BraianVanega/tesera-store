@@ -20,6 +20,7 @@ const p = (id: string, price: number, sm: number): CatalogProduct => ({
   category: "x",
   brand: null,
   featured: false,
+  combo: false,
   images: [],
   silhouette: "sh-x",
   lowStock: false,
@@ -96,17 +97,40 @@ describe("checkout (todo cotizado por SM)", () => {
     expect(checkoutTotals(empty, "moova-flex", "MP")).toBeNull();
   });
 
-  it("totales: transferencia con 10 % OFF solo sobre productos", () => {
+  it("totales: mismo precio con transferencia o MP", () => {
     const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted);
     expect(checkoutTotals(c, "ca-cp-dom", "TRANSFER")).toMatchObject({
       subtotal: 54_900,
-      discount: 5_490,
+      discount: 0,
       shippingCharged: 13_303,
       shippingCost: 13_303,
-      total: 62_713,
+      total: 68_203,
+      welcome: null,
     });
     expect(checkoutTotals(c, "ca-cp-dom", "MP")?.total).toBe(68_203);
     expect(checkoutTotals(c, "inexistente", "MP")).toBeNull();
+  });
+
+  it("totales: bienvenida del club con transferencia, si deja el 15 %", () => {
+    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted);
+    const club = (cost: number) => ({ eligible: true, costs: new Map([["succ", cost]]) });
+    expect(checkoutTotals(c, "ca-cp-dom", "TRANSFER", club(30_000))).toMatchObject({
+      discount: 5_490,
+      total: 62_713,
+      welcome: "applied",
+    });
+    expect(checkoutTotals(c, "ca-cp-dom", "MP", club(30_000))).toMatchObject({
+      discount: 0,
+      welcome: null,
+    });
+    // Sin costo cargado o con poco margen, no se aplica.
+    expect(checkoutTotals(c, "ca-cp-dom", "TRANSFER", club(45_000))).toMatchObject({
+      discount: 0,
+      welcome: "blocked",
+    });
+    expect(
+      checkoutTotals(c, "ca-cp-dom", "TRANSFER", { eligible: true, costs: new Map() }),
+    ).toMatchObject({ welcome: "blocked" });
   });
 
   it("nombres de envío por code", () => {
@@ -182,7 +206,7 @@ describe("vista del pedido", () => {
     expect(v.delivery).toBe("Retiro en sucursal de Correo");
     expect(v.totals).toEqual([
       { k: "Subtotal", v: "$ 54.400" },
-      { k: "Transferencia 10% OFF", v: "− $ 5.440" },
+      { k: "Bienvenida Club Tésera 10% OFF", v: "− $ 5.440" },
       { k: "Envío", v: "$ 7.700" },
     ]);
     expect(JSON.stringify(v)).not.toMatch(/encargo|tanda|cadete/i);
