@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Hero } from "@/components/tienda/hero";
@@ -252,8 +253,9 @@ async function TopProducts({ searchParams }: Pick<PageProps<"/">, "searchParams"
 
 /** Combos con stock, debajo de los destacados (Brai, 11/12). */
 async function Combos() {
-  const [all, zone] = await Promise.all([getCatalog(), readZone()]);
-  const combos = homeCombos(all, COMBOS_COUNT);
+  // La zona (cookie) primero: hace dinámica la sección, así el build no consulta la base.
+  const zone = await readZone();
+  const combos = homeCombos(await getCatalog(), COMBOS_COUNT);
   if (combos.length === 0) return null;
   return (
     <section aria-labelledby="h-combos" className={`${wrap} pt-10 pb-2 lg:pt-16 lg:pb-6`}>
@@ -279,6 +281,7 @@ async function Combos() {
 }
 
 async function CategoryGridWithCovers() {
+  await connection(); // por pedido (dentro de <Suspense>): el build no consulta la base
   return <CategoryGrid covers={categoryCovers(await getCatalog())} />;
 }
 
