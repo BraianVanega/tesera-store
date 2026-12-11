@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { comboArtSrc } from "./combo-art";
 import { imageSrc } from "./image-src";
 import type { ProductLike } from "../domain/availability";
 import { comboOffer } from "../domain/combo";
@@ -62,7 +63,7 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     stock: number;
     stockState: string | null;
   }[] = row.offers.map(fresh);
-  let images = row.images;
+  let images = row.images.map((i) => ({ url: imageSrc(i) }));
   if (row.components.length) {
     const combo = comboOffer(
       row.components.map((c) => ({
@@ -71,7 +72,16 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
       })),
     );
     offers = combo ? [combo] : [];
-    if (!images.length) images = row.components.flatMap((c) => c.product.images);
+    // Sin foto propia: la imagen armada del combo y después la foto de cada parte.
+    if (!images.length) {
+      const parts = row.components.flatMap((c) => c.product.images);
+      if (parts.length) {
+        images = [
+          { url: comboArtSrc(row.id, parts.map((i) => i.id)) },
+          ...parts.map((i) => ({ url: imageSrc(i) })),
+        ];
+      }
+    }
   }
   return {
     id: row.id,
@@ -83,7 +93,7 @@ export function toCatalogProduct(row: ProductRow, now: Date = new Date()): Catal
     brand: row.brand,
     featured: row.featured,
     combo: row.components.length > 0,
-    images: images.map((i, n) => ({ url: imageSrc(i), position: n + 1 })),
+    images: images.map((i, n) => ({ url: i.url, position: n + 1 })),
     silhouette: silhouetteFor(row.category),
     availabilityInput: {
       offers: offers.map((o) => ({
