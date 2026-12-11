@@ -116,6 +116,7 @@ export async function listPublished(
   const rows = await db.product.findMany({
     where: { published: true, ...(opts.category ? { category: opts.category } : {}) },
     include: catalogInclude,
+    relationLoadStrategy: "join",
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
   });
   return rows.map((r) => toCatalogProduct(r));
@@ -128,6 +129,7 @@ export async function getPublishedBySlug(
   const row = await db.product.findFirst({
     where: { slug, published: true },
     include: catalogInclude,
+    relationLoadStrategy: "join",
   });
   return row ? toCatalogProduct(row) : null;
 }
@@ -141,6 +143,7 @@ export async function listPublishedByIds(
   const rows = await db.product.findMany({
     where: { id: { in: ids }, published: true },
     include: catalogInclude,
+    relationLoadStrategy: "join",
   });
   return rows.map((r) => toCatalogProduct(r));
 }
