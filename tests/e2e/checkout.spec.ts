@@ -50,7 +50,7 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
     0,
   );
   const home = page.getByRole("radio", { name: /Correo a domicilio/ });
-  await expect(home).toContainText("$ 13.303"); // Interior: sin envío gratis
+  await expect(home).toContainText("$ 13.303"); // Interior: 11.900 no llega a los 60.000
   await home.click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
 

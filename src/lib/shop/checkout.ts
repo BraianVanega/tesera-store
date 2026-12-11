@@ -1,7 +1,9 @@
 import { z } from "zod";
 import type { CatalogProduct } from "../catalog/queries";
 import { type CartPlan, planCart } from "../domain/cart";
+import { config } from "../config";
 import { applyWelcome, type WelcomeState } from "../domain/club";
+import type { FreeThresholds } from "../domain/free-shipping";
 import { freeShippingStatus, listSubtotal, type OrderTotals } from "../domain/pricing";
 import { quotedShippingChoices } from "../domain/shipping";
 import { pluralize } from "./format";
@@ -102,6 +104,7 @@ export function buildCheckout(
   products: CatalogProduct[],
   zone: ShopZone,
   quoted: QuotedOption[] = [],
+  thresholds: FreeThresholds = config.freeShipping,
 ): CheckoutPlan {
   const byId = new Map(products.map((p) => [p.id, p]));
   const lines = cart.lines.filter((l) => byId.has(l.id));
@@ -121,7 +124,7 @@ export function buildCheckout(
     source: i.source,
   }));
   const subtotal = listSubtotal(checkoutLines);
-  const freeShipping = freeShippingStatus(subtotal, zone.zone, zone.cp).isFree;
+  const freeShipping = freeShippingStatus(subtotal, zone.zone, zone.cp, thresholds).isFree;
   const choices = quotedShippingChoices(quoted, freeShipping).map((o) => ({
     code: o.code,
     label: quotedLabel(o),

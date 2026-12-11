@@ -4,7 +4,8 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { FaqList } from "@/components/tienda/faq";
 import { config } from "@/lib/config";
 import { env } from "@/lib/env";
-import { HELP_UPDATED, SHIPPING_ANSWER, SHIPPING_FAQ, shippingTable } from "@/lib/seo/help";
+import { HELP_UPDATED, SHIPPING_ANSWER, shippingFaq, shippingTable } from "@/lib/seo/help";
+import { getFreeShipping } from "@/lib/shop/data";
 import { breadcrumbLd, webPageLd } from "@/lib/seo/jsonld";
 
 const TITLE = "Envíos discretos a todo el país";
@@ -20,8 +21,9 @@ export const metadata: Metadata = {
 const wrap =
   "mx-auto flex w-full max-w-[720px] flex-col gap-8 px-5 pt-6 pb-12 lg:gap-10 lg:pt-10 lg:pb-20";
 
-export default function EnviosDiscretos() {
+export default async function EnviosDiscretos() {
   const site = env().SITE_URL;
+  const free = await getFreeShipping();
   return (
     <article className={wrap}>
       <JsonLd
@@ -92,7 +94,7 @@ export default function EnviosDiscretos() {
               </tr>
             </thead>
             <tbody>
-              {shippingTable().map((r) => (
+              {shippingTable(free).map((r) => (
                 <tr key={r.zone} className="border-b border-border align-top">
                   <th scope="row" className="py-3 pr-4 font-medium">
                     {r.zone}
@@ -114,7 +116,7 @@ export default function EnviosDiscretos() {
         <h2 id="h-faq" className="m-h2">
           preguntas frecuentes
         </h2>
-        <FaqList items={SHIPPING_FAQ} />
+        <FaqList items={shippingFaq(free)} />
         <Link href="/preguntas-frecuentes" className="t-link self-start text-[15px]">
           Ver todas las preguntas frecuentes
         </Link>

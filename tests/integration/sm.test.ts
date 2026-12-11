@@ -16,6 +16,7 @@ import { loadSmRecipes } from "../../src/lib/sm/recipes";
 import { smProductsDataSchema, smStockDataSchema, type SmProduct } from "../../src/lib/sm/schemas";
 import { pollOrderStatuses } from "../../src/lib/sm/status";
 import { PRODUCTS_CURSOR, syncProducts, syncStock } from "../../src/lib/sm/sync";
+import { loadFreeThresholds, recalcFreeShipping } from "../../src/lib/shop/free-shipping-store";
 
 const url = process.env.TEST_DATABASE_URL;
 const fixture = (name: string) =>
@@ -380,5 +381,45 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
       checked: 1,
       failed: 1,
     });
+  });
+
+  it("envío gratis: recalcula con el catálogo real (sin combos ni ofertas viejas) y lo guarda", async () => {
+    const now = new Date();
+    const old = new Date(now.getTime() - 48 * 3_600_000);
+    const mk = (slug: string, price: number, cost: number, syncedAt = now, stock = 5) =>
+      db.product.create({
+        data: {
+          slug,
+          name: slug,
+          price,
+          category: "vibradores",
+          published: true,
+          offers: {
+            create: { supplier: "SM", supplierSku: slug, mode: "DROPSHIP", cost, stock, syncedAt },
+          },
+        },
+      });
+    const a = await mk("a", 10_500, 7_000); // 28,6 %
+    await mk("b", 21_000, 14_000); // 28,6 %
+    await mk("viejo", 10_500, 10_000, old); // oferta vieja: no cuenta
+    await mk("agotado", 10_500, 10_000, now, 0); // sin stock: no cuenta
+    await db.product.create({
+      data: {
+        slug: "combo",
+        name: "combo",
+        price: 99_000,
+        category: "vibradores",
+        published: true,
+        components: { create: { productId: a.id, quantity: 1 } },
+      },
+    });
+    const prices: Record<string, number> = { "1425": 5_800, "1704": 6_300, "7600": 7_700 };
+    const r = await recalcFreeShipping(db, async (cp) => ({
+      options: cp in prices ? [{ price: prices[cp]! }] : [],
+    }));
+    expect(r.marginPct).toBe(28.6);
+    // Interior: solo 7600 cotiza → (2.300 + 7.700) / 0,186 = 53.763 → 55.000.
+    expect(r.thresholds).toEqual({ CABA: 45_000, GBA: 50_000, INTERIOR: 55_000 });
+    expect(await loadFreeThresholds(db)).toEqual(r.thresholds);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { config } from "../config";
 import { availability, inStock, type ProductLike } from "./availability";
 import {
   dropshipOrderCost,
@@ -56,18 +57,23 @@ describe("pricing", () => {
     expect(percentOff(24_990, 10)).toBe(2_499);
     expect(Number.isInteger(percentOff(12_345, 10))).toBe(true);
   });
-  it("envío gratis se calcula sobre lista", () => {
-    const s = freeShippingStatus(29_000, "AMBA", "1425");
+  const F = { CABA: 30_000, GBA: 40_000, INTERIOR: null };
+  it("envío gratis se calcula sobre lista, con los montos vigentes", () => {
+    const s = freeShippingStatus(29_000, "AMBA", "1425", F);
     expect(s).toEqual({ threshold: 30_000, remaining: 1_000, isFree: false });
-    expect(freeShippingStatus(30_000, "AMBA", "1425").isFree).toBe(true);
-    expect(freeShippingStatus(29_999, "AMBA", "1425").isFree).toBe(false);
-    expect(freeShippingStatus(40_000, "AMBA", "1824").isFree).toBe(true);
+    expect(freeShippingStatus(30_000, "AMBA", "1425", F).isFree).toBe(true);
+    expect(freeShippingStatus(29_999, "AMBA", "1425", F).isFree).toBe(false);
+    expect(freeShippingStatus(40_000, "AMBA", "1824", F).isFree).toBe(true);
+    // Sin montos: los de respaldo de config.
+    expect(freeShippingStatus(0, "INTERIOR", "7600").threshold).toBe(config.freeShipping.INTERIOR);
   });
-  it("interior no tiene envío gratis", () => {
-    const s = freeShippingStatus(500_000, "INTERIOR", "5000");
+  it("una zona sin monto no tiene envío gratis", () => {
+    const s = freeShippingStatus(500_000, "INTERIOR", "5000", F);
     expect(s.isFree).toBe(false);
     expect(s.threshold).toBeNull();
-    expect(freeShippingStatus(500_000, "INTERIOR", "7600").isFree).toBe(false); // MdP = Interior
+    expect(freeShippingStatus(60_000, "INTERIOR", "7600", { ...F, INTERIOR: 60_000 }).isFree).toBe(
+      true,
+    ); // MdP = Interior
   });
   it("descuento solo sobre productos, el envío entero", () => {
     const t = orderTotals({

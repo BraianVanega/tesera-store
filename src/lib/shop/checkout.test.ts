@@ -51,8 +51,14 @@ const quoted: QuotedOption[] = [
 
 describe("checkout (todo cotizado por SM)", () => {
   it("GBA sobre el umbral: la más barata gratis, las demás pagan la diferencia", () => {
-    const c = buildCheckout(cart([["vib", 1]]), products, GBA, quoted);
+    const c = buildCheckout(cart([["vib", 1]]), products, GBA, quoted, {
+      CABA: 30_000,
+      GBA: 40_000,
+      INTERIOR: null,
+    });
     expect(c.freeShipping).toBe(true); // 42.500 ≥ 40.000
+    // Con los montos de respaldo (GBA 50.000) no llega.
+    expect(buildCheckout(cart([["vib", 1]]), products, GBA, quoted).freeShipping).toBe(false);
     expect(c.choices.map((o) => [o.code, o.label, o.charged, o.cost])).toEqual([
       ["moova-flex", "Envío rápido a domicilio", 0, 7_085],
       ["ca-cp-suc", "Retiro en sucursal de Correo", 1_185, 8_270],

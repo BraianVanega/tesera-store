@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/tienda/add-to-cart";
+import { FreeShippingBar } from "@/components/tienda/free-shipping-bar";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -15,10 +16,20 @@ import { hasStockAlert } from "@/lib/account/service";
 import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
 import { availability } from "@/lib/domain/availability";
+import type { FreeThresholds } from "@/lib/domain/free-shipping";
 import { env } from "@/lib/env";
 import { metaDescription } from "@/lib/seo/help";
 import { breadcrumbLd, productLd } from "@/lib/seo/jsonld";
-import { getCatalog, getCatalogProduct, readZone } from "@/lib/shop/data";
+import { buildCartView, productFreeShipping } from "@/lib/shop/cart-view";
+import {
+  getCartProducts,
+  getCatalog,
+  getCatalogProduct,
+  getFreeShipping,
+  readCart,
+  readZone,
+} from "@/lib/shop/data";
+import type { ShopZone } from "@/lib/shop/session";
 import { config } from "@/lib/config";
 import { formatMoney } from "@/lib/shop/format";
 import { deliveryNote, productBadge } from "@/lib/shop/view";
@@ -168,9 +179,9 @@ function PriceBox({ price }: { price: number }) {
 }
 
 async function Purchase({ product }: { product: CatalogProduct }) {
-  const zone = await readZone();
+  const [zone, thresholds] = await Promise.all([readZone(), getFreeShipping()]);
   const badge = productBadge(product, zone);
-  const note = deliveryNote(badge, zone);
+  const note = deliveryNote(badge, zone, thresholds);
   return (
     <>
       {badge.available ? (
@@ -188,10 +199,35 @@ async function Purchase({ product }: { product: CatalogProduct }) {
         </div>
       </div>
       {!zone && <ZoneForm surface="surface" />}
+      {zone && badge.available && (
+        <ProductFreeShipping product={product} zone={zone} thresholds={thresholds} />
+      )}
       {badge.available && <AddToCart productId={product.id} />}
       {!badge.available && <StockAlert product={product} />}
     </>
   );
+}
+
+/** Barra del antifaz en la ficha: cuánto acerca este producto al envío gratis. */
+async function ProductFreeShipping({
+  product,
+  zone,
+  thresholds,
+}: {
+  product: CatalogProduct;
+  zone: ShopZone;
+  thresholds: FreeThresholds;
+}) {
+  const cart = await readCart();
+  const products = await getCartProducts(cart.lines.map((l) => l.id));
+  const view = productFreeShipping(
+    buildCartView(cart, products, zone, thresholds),
+    product,
+    zone,
+    thresholds,
+  );
+  if (view.kind !== "bar") return null;
+  return <FreeShippingBar view={view} note={false} className="m-box" />;
 }
 
 /** "Avisame cuando vuelva" (Club Tésera): sin sesión, lleva a entrar y vuelve acá. */

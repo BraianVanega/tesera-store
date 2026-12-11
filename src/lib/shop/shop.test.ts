@@ -24,6 +24,7 @@ import {
   homePicks,
   productBadge,
   shippingCopy,
+  ambaFreeText,
   stockFirst,
 } from "./view";
 
@@ -206,7 +207,15 @@ describe("orden del catálogo", () => {
   it("home, pestaña principal: solo los destacados con stock", () => {
     expect(ids(homePicks(items, 4, true))).toEqual(["b", "e"]);
     // Si ningún destacado tiene stock, se completa igual que en las pestañas.
-    expect(ids(homePicks(items.filter((p) => !p.featured), 4, true))).toEqual(["d"]);
+    expect(
+      ids(
+        homePicks(
+          items.filter((p) => !p.featured),
+          4,
+          true,
+        ),
+      ),
+    ).toEqual(["d"]);
   });
   it("portada de categoría: la elegida, si no un destacado con stock, si no uno con stock", () => {
     const img = (id: string) => [{ url: `/img/${id}`, position: 1 }];
@@ -253,12 +262,28 @@ describe("orden del catálogo", () => {
 });
 
 describe("textos de envío", () => {
-  it("montos desde config según zona", () => {
-    expect(shippingCopy(null).title).toBe("envío gratis según tu zona");
-    expect(shippingCopy(MDP).title).toBe("envíos a todo el país");
-    expect(shippingCopy(CABA).title).toBe("gratis desde $\u00a030.000");
-    expect(shippingCopy(GBA).title).toBe("gratis desde $\u00a040.000");
-    expect(shippingCopy(INT).title).toBe("envíos a todo el país");
+  it("montos vigentes según zona", () => {
+    const F = { CABA: 30_000, GBA: 40_000, INTERIOR: 60_000 };
+    expect(shippingCopy(null, F).title).toBe("envío gratis según tu zona");
+    expect(shippingCopy(MDP, F).title).toBe("gratis desde $\u00a060.000");
+    expect(shippingCopy(CABA, F).title).toBe("gratis desde $\u00a030.000");
+    expect(shippingCopy(GBA, F).title).toBe("gratis desde $\u00a040.000");
+    expect(shippingCopy(CABA, F).text).toMatch(
+      /desde \$\u00a030\.000 en CABA y desde \$\u00a040\.000 en GBA/,
+    );
+    // Sin monto en la zona.
+    const none = { CABA: null, GBA: 40_000, INTERIOR: null };
+    expect(shippingCopy(INT, none).title).toBe("envíos a todo el país");
+    expect(shippingCopy(CABA, none).title).toBe("llega en 24 h");
+    expect(ambaFreeText({ CABA: null, GBA: null, INTERIOR: 1 })).toBe("");
+    expect(deliveryNote(productBadge(product({ sm: 2 }), INT), INT, none).text).toMatch(
+      /^Pagás el costo/,
+    );
+    expect(deliveryNote(productBadge(product({ sm: 2 }), INT), INT, F).text).toMatch(
+      /^Gratis desde \$\u00a060\.000/,
+    );
+    // Sin montos: los de respaldo de config.
+    expect(shippingCopy(GBA).title).toContain("50.000");
   });
   it("caja de envío de la ficha", () => {
     const note = (p: CatalogProduct, z: Parameters<typeof productBadge>[1]) =>

@@ -14,14 +14,8 @@ import { PinIcon } from "@/components/ui/icons";
 import { CATEGORIES, isCategory } from "@/lib/catalog/categories";
 import { env } from "@/lib/env";
 import { organizationLd, websiteLd } from "@/lib/seo/jsonld";
-import { getCatalog, readZone } from "@/lib/shop/data";
-import {
-  categoryCovers,
-  homeCombos,
-  homePicks,
-  productBadge,
-  shippingCopy,
-} from "@/lib/shop/view";
+import { getCatalog, getFreeShipping, readZone } from "@/lib/shop/data";
+import { categoryCovers, homeCombos, homePicks, productBadge, shippingCopy } from "@/lib/shop/view";
 
 const CATEGORY_NOTES: Record<string, string> = {
   succionadores: "estimulación suave",
@@ -191,7 +185,7 @@ async function ZoneBar() {
       <p className="m-0 flex min-h-[52px] items-center gap-2.5 rounded-full bg-surface px-[18px] text-sm font-medium">
         <PinIcon />
         <span className="flex-1 whitespace-nowrap">CP {zone.cp}</span>
-        <span className="text-text-2 whitespace-nowrap">cambialo arriba</span>
+        <span className="whitespace-nowrap text-text-2">cambialo arriba</span>
       </p>
     </section>
   );
@@ -328,7 +322,8 @@ function CategoryGrid({ covers }: { covers: Record<string, string> }) {
 }
 
 async function ShippingBandForZone() {
-  return <ShippingBand copy={shippingCopy(await readZone())} />;
+  const [zone, free] = await Promise.all([readZone(), getFreeShipping()]);
+  return <ShippingBand copy={shippingCopy(zone, free)} />;
 }
 
 function ShippingBand({ copy }: { copy: ReturnType<typeof shippingCopy> }) {

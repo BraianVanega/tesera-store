@@ -1,15 +1,19 @@
 import { BLOG_CATEGORIES, type Post } from "../blog/schema";
 import { CATEGORIES } from "../catalog/categories";
 import { config } from "../config";
-import { formatMoney } from "../shop/format";
-import { SHIPPING_ANSWER } from "./help";
+import type { FreeThresholds } from "../domain/free-shipping";
+import { freeShippingList, SHIPPING_ANSWER } from "./help";
 import { ORG } from "./jsonld";
 
 /**
  * `/llms.txt` (docs/09, llmstxt.org): resumen del sitio en Markdown con los enlaces clave, para que
  * los buscadores con IA entiendan qué es Tésera y qué páginas citar. Puro.
  */
-export function llmsTxt(site: string, posts: Post[]): string {
+export function llmsTxt(
+  site: string,
+  posts: Post[],
+  free: FreeThresholds = config.freeShipping,
+): string {
   const u = (p: string) => `${site}${p}`;
   const lines = [
     `# ${ORG.name}`,
@@ -17,7 +21,7 @@ export function llmsTxt(site: string, posts: Post[]): string {
     `> ${ORG.description} Sex shop online: succionadores, vibradores, lubricantes, lencería y más.`,
     "",
     "- Envío discreto: caja 100% neutra, sin logos ni descripción del contenido. En el resumen de la tarjeta figura TESERA.",
-    `- Envíos a todo el país. CABA y GBA: llega en 24 h. Envío gratis desde ${formatMoney(config.freeShipping.CABA)} en CABA y ${formatMoney(config.freeShipping.GBA)} en GBA.`,
+    `- Envíos a todo el país. CABA y GBA: llega en 24 h.${freeShippingList(free) ? ` Envío gratis ${freeShippingList(free)}.` : ""}`,
     `- Pagos: Mercado Pago (tarjetas) o transferencia, al mismo precio. Club Tésera: ${config.club.welcomeDiscountPct}% OFF en la primera compra pagando por transferencia.`,
     "- Solo para mayores de 18 años.",
     "",

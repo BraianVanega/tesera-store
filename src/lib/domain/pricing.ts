@@ -1,4 +1,5 @@
 import { config, type Zone } from "../config";
+import type { FreeThresholds } from "./free-shipping";
 import { freeShippingKey } from "./zone";
 
 /** Único lugar donde se redondea dinero. Siempre pesos enteros. */
@@ -70,8 +71,13 @@ export type ShippingQuote = {
 };
 
 /** Estado de la barra de envío gratis. El umbral se calcula sobre lista, antes del descuento. */
-export function freeShippingStatus(subtotalList: number, zone: Zone, cp: string): ShippingQuote {
-  const threshold = config.freeShipping[freeShippingKey(zone, cp)];
+export function freeShippingStatus(
+  subtotalList: number,
+  zone: Zone,
+  cp: string,
+  thresholds: FreeThresholds = config.freeShipping,
+): ShippingQuote {
+  const threshold = thresholds[freeShippingKey(zone, cp)];
   if (threshold === null) return { threshold: null, remaining: null, isFree: false };
   return {
     threshold,

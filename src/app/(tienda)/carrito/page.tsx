@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FreeShippingBar } from "@/components/tienda/free-shipping-bar";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
 import { config } from "@/lib/config";
 import { type CartItemView, buildCartView } from "@/lib/shop/cart-view";
-import { getCartProducts, readCart, readZone } from "@/lib/shop/data";
+import { getCartProducts, getFreeShipping, readCart, readZone } from "@/lib/shop/data";
 import { pluralize } from "@/lib/shop/format";
 import { DISCRETE } from "@/lib/shop/constants";
 import { changeQtyAction, removeLineAction } from "../actions";
@@ -32,7 +33,7 @@ export default function CartPage() {
 }
 
 async function Cart() {
-  const [cart, zone] = await Promise.all([readCart(), readZone()]);
+  const [cart, zone, thresholds] = await Promise.all([readCart(), readZone(), getFreeShipping()]);
   const products = await getCartProducts(cart.lines.map((l) => l.id));
 
   if (products.length === 0) {
@@ -60,31 +61,18 @@ async function Cart() {
     );
   }
 
-  const v = buildCartView(cart, products, zone);
+  const v = buildCartView(cart, products, zone, thresholds);
 
   return (
     <>
       <p className={`${wrap} m-p pt-1.5`}>{pluralize(v.units, "producto", "productos")}</p>
 
       <section aria-label="Envío gratis" className={`${wrap} pt-5`}>
-        <div className="m-box flex flex-col gap-2.5">
-          <span className="text-[15px] font-semibold" aria-live="polite">
-            {v.freeShipping.text}
-          </span>
-          {v.freeShipping.kind === "bar" && (
-            <>
-              <div
-                className="m-bar"
-                role="progressbar"
-                aria-label="Progreso hacia el envío gratis"
-                aria-valuemin={0}
-                aria-valuemax={v.freeShipping.threshold}
-                aria-valuenow={v.freeShipping.base}
-              >
-                <span style={{ width: `${v.freeShipping.pct}%` }} />
-              </div>
-              <span className="text-xs text-text-2">{v.freeShipping.note}</span>
-            </>
+        <div className="m-box">
+          {v.freeShipping.kind === "bar" ? (
+            <FreeShippingBar view={v.freeShipping} />
+          ) : (
+            <span className="text-[15px] font-semibold">{v.freeShipping.text}</span>
           )}
         </div>
       </section>
