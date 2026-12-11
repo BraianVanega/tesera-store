@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"],
+  "regions": ["iad1"],
   "crons": [
     { "path": "/api/cron/sm-sync-full", "schedule": "0 6 * * *" },
     { "path": "/api/cron/sm-sync-stock", "schedule": "0 9 * * *" },
