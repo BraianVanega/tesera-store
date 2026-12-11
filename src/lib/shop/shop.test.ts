@@ -230,6 +230,26 @@ describe("orden del catálogo", () => {
     ];
     expect(ids(homeCombos(combos, 4))).toEqual(["c1"]);
   });
+  it("combos en el orden elegido; los que no están en la lista, después", () => {
+    const c = (id: string, slug: string) => ({ ...product({ id, combo: true, sm: 3 }), slug });
+    const list = [
+      c("nuevo", "combo-nuevo"),
+      c("el", "combo-para-el-masturbador"),
+      c("g", "combo-punto-g-vibrador"),
+      c("frio", "combo-frio-y-calor-geles"),
+      c("otro", "combo-otro"),
+    ];
+    const order = ["combo-frio-y-calor", "combo-punto-g", "combo-para-el"];
+    expect(ids(homeCombos(list, 8, order))).toEqual(["frio", "g", "el", "nuevo", "otro"]);
+    expect(ids(homeCombos(list, 2, order))).toEqual(["frio", "g"]);
+    expect(homeCombos(list, 8).map((p) => p.slug)).toEqual([
+      "combo-frio-y-calor-geles",
+      "combo-punto-g-vibrador",
+      "combo-para-el-masturbador",
+      "combo-nuevo",
+      "combo-otro",
+    ]);
+  });
 });
 
 describe("textos de envío", () => {

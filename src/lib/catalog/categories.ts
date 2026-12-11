@@ -23,6 +23,22 @@ export type CategorySlug = (typeof CATEGORIES)[number]["slug"];
  * Foto de portada de cada categoría en la home (slug del producto). Si falta, o el producto no
  * está publicado, se usa el primer destacado con stock de la categoría, o el primero con stock.
  */
+/**
+ * Orden de los combos en la home (comienzo del slug). Brai, 11/12: "para él" al final por ser el
+ * más explícito, y "punto G" en su lugar. Los que no están en la lista (o un combo nuevo) van
+ * después, si sobra lugar.
+ */
+export const HOME_COMBOS_ORDER = [
+  "combo-frio-y-calor",
+  "combo-atados",
+  "combo-punto-g",
+  "combo-anal-primeros-pasos",
+  "combo-noche-de-masajes",
+  "combo-juego-de-a-dos",
+  "combo-a-distancia",
+  "combo-para-el",
+];
+
 export const CATEGORY_COVERS: Partial<Record<CategorySlug, string>> = {
   anal: "anal-plug-heart-love-metal-small-red",
   "fetiche-bdsm": "antifaz-cupido-dorado",
