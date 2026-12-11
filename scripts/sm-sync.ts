@@ -6,6 +6,7 @@
  *   pnpm sm:sync quote --cp 1824 [--sku ABC123 --qty 1]   # prueba de cotización (no guarda nada)
  *   pnpm sm:sync provinces
  *   pnpm sm:sync free-shipping [--dry-run]   # recalcula los montos de envío gratis
+ *   pnpm sm:sync warm-images [--site https://tesera.com.ar]   # precalienta las fotos de tarjeta
  *
  * Nunca crea pedidos en SM. Logs sin PII. La cache de la tienda se refresca sola en minutos
  * (o en el próximo cron, que invalida el tag "catalog").
@@ -19,6 +20,9 @@ import { recalcFreeShipping } from "../src/lib/shop/free-shipping-store";
 import { syncProducts, syncStock } from "../src/lib/sm/sync";
 import { BY_REFERENCE } from "../src/lib/catalog/images";
 import { scriptDb } from "./lib/db";
+import { listPublished } from "../src/lib/catalog/queries";
+import { config } from "../src/lib/config";
+import { warmImages, warmImageUrls } from "../src/lib/images/warm";
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -29,6 +33,7 @@ const { values: args, positionals } = parseArgs({
     cp: { type: "string" },
     sku: { type: "string" },
     qty: { type: "string", default: "1" },
+    site: { type: "string", default: "https://tesera.com.ar" },
   },
 });
 
@@ -66,6 +71,27 @@ async function main() {
         dryRun: args["dry-run"],
       });
       console.log({ ...r, saved: !args["dry-run"] });
+    } else if (command === "warm-images") {
+      const { widths, concurrency, timeoutMs } = config.imageWarm;
+      const urls = warmImageUrls(args.site, await listPublished(db), widths);
+      const times: number[] = [];
+      const r = await warmImages(
+        urls,
+        async (url) => {
+          const t = Date.now();
+          const res = await fetch(url, {
+            headers: { Accept: "image/avif,image/webp,*/*" },
+            signal: AbortSignal.timeout(timeoutMs),
+          });
+          await res.arrayBuffer();
+          times.push(Date.now() - t);
+          return res.ok;
+        },
+        { concurrency },
+      );
+      times.sort((a, b) => a - b);
+      const p = (q: number) => times[Math.floor((times.length - 1) * q)];
+      console.log({ ...r, p50ms: p(0.5), p90ms: p(0.9), maxMs: p(1) });
     } else if (command === "provinces") {
       console.log((await client.provinces()).items);
     } else {

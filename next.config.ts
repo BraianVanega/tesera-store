@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { IMAGE_DEVICE_SIZES, IMAGE_QUALITY, IMAGE_SIZES } from "./src/lib/images/sizes";
 
 /**
  * Headers de seguridad (Fase 10). `Referrer-Policy: same-origin`: ninguna URL de producto viaja a
@@ -47,6 +48,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./content/blog/**/*.mdx"] },
   // Fotos de producto: solo desde nuestro storage (Vercel Blob), nunca hotlink al proveedor.
   images: {
+    // Pocos anchos (src/lib/images/sizes.ts): más aciertos de caché y menos transformaciones.
+    deviceSizes: IMAGE_DEVICE_SIZES,
+    imageSizes: IMAGE_SIZES,
+    qualities: [IMAGE_QUALITY],
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   turbopack: {

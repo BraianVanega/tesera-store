@@ -8,6 +8,10 @@ import { sendOrderEmail } from "../email/send";
 import { pollOrderStatuses } from "./status";
 import { syncProducts, syncStock } from "./sync";
 import { recalcFreeShipping } from "../shop/free-shipping-store";
+import { listPublished } from "../catalog/queries";
+import { config } from "../config";
+import { env } from "../env";
+import { warmImages, warmImageUrls } from "../images/warm";
 
 /** Jobs de SM que disparan los crons (src/app/api/cron/*). */
 
@@ -46,6 +50,33 @@ export async function runFreeShippingRecalc() {
   });
   revalidateTag("catalog", "max");
   return { thresholds: t, marginPct: r.marginPct, costs: r.costs, failedCps: r.failedCps };
+}
+
+/** Pide al optimizador la foto principal de cada producto publicado (ver src/lib/images/warm.ts). */
+export async function runImageWarm() {
+  const { widths, concurrency, timeoutMs } = config.imageWarm;
+  const urls = warmImageUrls(env().SITE_URL, await listPublished(db()), widths);
+  const r = await warmImages(
+    urls,
+    async (url) => {
+      const res = await fetch(url, {
+        headers: { Accept: "image/avif,image/webp,*/*" },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      await res.arrayBuffer();
+      return res.ok;
+    },
+    { concurrency },
+  );
+  await integrationLogger(
+    db(),
+    "CRON",
+  )({
+    action: "images.warm",
+    ok: r.failed === 0,
+    message: `${r.ok}/${r.requested} fotos en ${Math.round(r.ms / 1000)} s`,
+  });
+  return r;
 }
 
 export async function runOrderPoll() {
