@@ -59,78 +59,85 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
         </div>
       </div>
 
-      {data.isCombo ? (
-        <section className="p-card" aria-label="Productos del combo">
-          <h2 className="p-eyebrow">productos del combo</h2>
-          {data.components.map((c) => (
-            <div className="m-row" key={c.id}>
-              <span className="m-row-k">
-                {c.quantity} × <Link href={`/panel/catalogo/${c.id}`}>{c.name}</Link>
-                <span className="p-hint"> · {c.sku ?? "sin SKU"}</span>
-              </span>
+      {/* En escritorio: el editor a la izquierda y los datos de SM al costado. */}
+      <div className="p-detail">
+        <div className="p-aside">
+          {data.isCombo ? (
+            <section className="p-card" aria-label="Productos del combo">
+              <h2 className="p-eyebrow">productos del combo</h2>
+              {data.components.map((c) => (
+                <div className="m-row" key={c.id}>
+                  <span className="m-row-k">
+                    {c.quantity} × <Link href={`/panel/catalogo/${c.id}`}>{c.name}</Link>
+                    <span className="p-hint"> · {c.sku ?? "sin SKU"}</span>
+                  </span>
+                  <span>
+                    {c.cost != null ? formatMoney(c.cost * c.quantity) : "—"} · stock {c.stock}
+                  </span>
+                </div>
+              ))}
+              <p className="p-hint">
+                Sin fotos propias, la tienda muestra las de estos productos. A SM se le piden por
+                separado, en el mismo envío.
+              </p>
+              <ComponentsForm
+                id={p.id}
+                value={data.components.map((c) => `${c.sku ?? "?"} ${c.quantity}`).join("\n")}
+              />
+            </section>
+          ) : null}
+
+          <section className="p-card" aria-label="Proveedor">
+            <div className="m-row">
+              <span className="m-row-k">{data.isCombo ? "Costo SM (suma)" : "Costo SM"}</span>
+              <strong>{cost != null ? formatMoney(cost) : "—"}</strong>
+            </div>
+            <div className="m-row">
+              <span className="m-row-k">{data.isCombo ? "Combos disponibles" : "Stock SM"}</span>
               <span>
-                {c.cost != null ? formatMoney(c.cost * c.quantity) : "—"} · stock {c.stock}
+                {offer ? `${offer.stock} · ${offer.stockState ?? "sin dato"}` : "sin oferta de SM"}
               </span>
             </div>
-          ))}
-          <p className="p-hint">
-            Sin fotos propias, la tienda muestra las de estos productos. A SM se le piden por
-            separado, en el mismo envío.
-          </p>
-          <ComponentsForm
-            id={p.id}
-            value={data.components.map((c) => `${c.sku ?? "?"} ${c.quantity}`).join("\n")}
+            {p.localStock ? (
+              <div className="m-row">
+                <span className="m-row-k">Stock propio</span>
+                <span>{p.localStock.quantity}</span>
+              </div>
+            ) : null}
+            {data.costChanged ? (
+              <p className="p-error">
+                SM cambió el costo: el precio se calculó con {formatMoney(p.pricedCost ?? 0)}.
+                Guardá para recalcularlo (o revisá el precio fijo).
+              </p>
+            ) : null}
+          </section>
+        </div>
+
+        <div className="p-detail-main">
+          <ProductEditor
+            product={{
+              id: p.id,
+              name: p.name,
+              description: p.description ?? "",
+              category: p.category,
+              marginPct: p.marginPct,
+              fixedPrice: p.fixedPrice,
+              isConsumable: p.isConsumable,
+              published: p.published,
+              featured: p.featured,
+            }}
+            cost={cost}
+            minPrice={data.minPrice}
+            suggested={data.suggested}
+            rules={rules}
+            categories={CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }))}
+            fees={{
+              mpFeePct: config.listPrice.mpFeePct,
+              smDropshipFee: config.smDropshipFeePerOrder,
+            }}
           />
-        </section>
-      ) : null}
-
-      <section className="p-card" aria-label="Proveedor">
-        <div className="m-row">
-          <span className="m-row-k">{data.isCombo ? "Costo SM (suma)" : "Costo SM"}</span>
-          <strong>{cost != null ? formatMoney(cost) : "—"}</strong>
         </div>
-        <div className="m-row">
-          <span className="m-row-k">{data.isCombo ? "Combos disponibles" : "Stock SM"}</span>
-          <span>
-            {offer ? `${offer.stock} · ${offer.stockState ?? "sin dato"}` : "sin oferta de SM"}
-          </span>
-        </div>
-        {p.localStock ? (
-          <div className="m-row">
-            <span className="m-row-k">Stock propio</span>
-            <span>{p.localStock.quantity}</span>
-          </div>
-        ) : null}
-        {data.costChanged ? (
-          <p className="p-error">
-            SM cambió el costo: el precio se calculó con {formatMoney(p.pricedCost ?? 0)}. Guardá
-            para recalcularlo (o revisá el precio fijo).
-          </p>
-        ) : null}
-      </section>
-
-      <ProductEditor
-        product={{
-          id: p.id,
-          name: p.name,
-          description: p.description ?? "",
-          category: p.category,
-          marginPct: p.marginPct,
-          fixedPrice: p.fixedPrice,
-          isConsumable: p.isConsumable,
-          published: p.published,
-          featured: p.featured,
-        }}
-        cost={cost}
-        minPrice={data.minPrice}
-        suggested={data.suggested}
-        rules={rules}
-        categories={CATEGORIES.map((c) => ({ slug: c.slug, name: c.name }))}
-        fees={{
-          mpFeePct: config.listPrice.mpFeePct,
-          smDropshipFee: config.smDropshipFeePerOrder,
-        }}
-      />
+      </div>
     </main>
   );
 }

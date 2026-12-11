@@ -149,16 +149,19 @@ export async function syncStock(deps: Omit<SyncDeps, "images">): Promise<StockSy
     for await (const items of pages<SmStockItem>((page) => client.stockPage(page))) {
       stats.pages++;
       stats.seen += items.length;
-      const results = await db.$transaction(
-        items.map((i) =>
-          db.supplierOffer.updateMany({
-            where: { supplier: "SM", supplierSku: i.sku.trim() },
-            data: { stock: i.stock, stockState: i.estado, syncedAt: now },
-          }),
-        ),
-      );
-      for (const r of results) {
-        if (r.count > 0) stats.updated++;
+      // Una sola consulta por página: 200 updates sueltos en una transacción pasaban los 5 s
+      // desde Vercel (09/12) y el stock quedaba vencido.
+      const skus = items.map((i) => i.sku.trim());
+      const rows = await db.$queryRaw<{ sku: string }[]>`
+        UPDATE "SupplierOffer" AS o
+        SET "stock" = v.stock, "stockState" = v.state, "syncedAt" = ${now}
+        FROM unnest(${skus}::text[], ${items.map((i) => i.stock)}::int[],
+                    ${items.map((i) => i.estado)}::text[]) AS v(sku, stock, state)
+        WHERE o."supplier" = 'SM' AND o."supplierSku" = v.sku
+        RETURNING o."supplierSku" AS sku`;
+      const known = new Set(rows.map((r) => r.sku));
+      for (const sku of skus) {
+        if (known.has(sku)) stats.updated++;
         else stats.unknown++; // SKU de SM que no importamos: se ignora
       }
     }

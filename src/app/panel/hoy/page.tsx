@@ -48,37 +48,41 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
             <h2 id="h-transfers" className="p-section">
               Transferencias a verificar <span className="p-count">{transfers.length}</span>
             </h2>
-            {transfers.map((t) => {
-              const left = timeLeft(t.paymentDueAt, now);
-              return (
-                <article key={t.id} className="p-card">
-                  <div className="m-row">
-                    <Link className="m-row-k" href={`/panel/pedidos/${t.code}`}>
-                      {t.code}
-                    </Link>
-                    <strong>{formatMoney(t.total)}</strong>
-                  </div>
-                  <p className={left.urgent ? "p-urgent" : "p-hint"}>
-                    {left.text === "vencido" ? "Vencido" : `Vence en ${left.text}`} ·{" "}
-                    {t.paymentProofUrl ? "subió el comprobante" : "el comprobante llega por WhatsApp"}
-                  </p>
-                  <div className="p-actions">
-                    {t.paymentProofUrl ? (
-                      <a
-                        className="p-btn-sec"
-                        href={`/panel/pedidos/${t.code}/comprobante`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Ver comprobante
-                      </a>
-                    ) : null}
-                    <OrderButton code={t.code} intent="markPaid" back={BACK} primary />
-                    <OrderButton code={t.code} intent="cancel" back={BACK} />
-                  </div>
-                </article>
-              );
-            })}
+            <div className="p-list flex flex-col gap-3">
+              {transfers.map((t) => {
+                const left = timeLeft(t.paymentDueAt, now);
+                return (
+                  <article key={t.id} className="p-card">
+                    <div className="m-row">
+                      <Link className="m-row-k" href={`/panel/pedidos/${t.code}`}>
+                        {t.code}
+                      </Link>
+                      <strong>{formatMoney(t.total)}</strong>
+                    </div>
+                    <p className={left.urgent ? "p-urgent" : "p-hint"}>
+                      {left.text === "vencido" ? "Vencido" : `Vence en ${left.text}`} ·{" "}
+                      {t.paymentProofUrl
+                        ? "subió el comprobante"
+                        : "el comprobante llega por WhatsApp"}
+                    </p>
+                    <div className="p-actions">
+                      {t.paymentProofUrl ? (
+                        <a
+                          className="p-btn-sec"
+                          href={`/panel/pedidos/${t.code}/comprobante`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Ver comprobante
+                        </a>
+                      ) : null}
+                      <OrderButton code={t.code} intent="markPaid" back={BACK} primary />
+                      <OrderButton code={t.code} intent="cancel" back={BACK} />
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </section>
         ) : null}
 
@@ -87,17 +91,19 @@ async function Today({ searchParams }: PageProps<"/panel/hoy">) {
             <h2 id="h-attention" className="p-section">
               Necesitan atención <span className="p-count">{attention.length}</span>
             </h2>
-            {attention.map((o) => (
-              <article key={o.id} className="p-card">
-                <Link className="m-row-k" href={`/panel/pedidos/${o.code}`}>
-                  {o.code}
-                </Link>
-                <p>{o.attentionNote ?? "Revisar el pedido."}</p>
-                <div className="p-actions">
-                  <OrderButton code={o.code} intent="resolve" back={BACK} />
-                </div>
-              </article>
-            ))}
+            <div className="p-list flex flex-col gap-3">
+              {attention.map((o) => (
+                <article key={o.id} className="p-card">
+                  <Link className="m-row-k" href={`/panel/pedidos/${o.code}`}>
+                    {o.code}
+                  </Link>
+                  <p>{o.attentionNote ?? "Revisar el pedido."}</p>
+                  <div className="p-actions">
+                    <OrderButton code={o.code} intent="resolve" back={BACK} />
+                  </div>
+                </article>
+              ))}
+            </div>
           </section>
         ) : null}
       </main>

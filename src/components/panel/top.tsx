@@ -14,7 +14,7 @@ export function PanelTop({ current }: { current?: "productos" | "precios" | "mar
         </form>
       </header>
       {current ? (
-        <nav className="flex gap-2 px-4" aria-label="Catálogo">
+        <nav className="p-subnav flex gap-2 px-4" aria-label="Catálogo">
           <Link
             className="p-chip"
             href="/panel/catalogo"
@@ -50,7 +50,7 @@ const TABS = [
   { key: "ventas", href: "/panel/ventas", label: "Ventas", icon: "$", ownerOnly: true },
 ] as const;
 
-/** Pestañas de abajo. Catálogo solo para OWNER (docs/08). */
+/** Pestañas de abajo (barra lateral en escritorio). Catálogo solo para OWNER (docs/08). */
 export function PanelTabs({
   current,
   owner,
@@ -60,6 +60,10 @@ export function PanelTabs({
 }) {
   return (
     <nav className="p-tabbar" aria-label="Secciones">
+      {/* Solo en escritorio, arriba de la barra lateral. */}
+      <span className="p-brand" aria-hidden="true">
+        tésera
+      </span>
       {TABS.filter((t) => owner || !t.ownerOnly).map((t) => (
         <Link
           key={t.key}

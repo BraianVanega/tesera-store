@@ -92,7 +92,7 @@ async function Orders({ searchParams }: PageProps<"/panel/pedidos">) {
         </form>
 
         <p className="p-hint">{pluralize(total, "pedido", "pedidos")}</p>
-        <ul className="flex flex-col gap-2">
+        <ul className="p-list flex flex-col gap-2">
           {rows.map((o) => (
             <li key={o.code}>
               <Link className="p-card" href={`/panel/pedidos/${o.code}`} style={{ gap: 4 }}>

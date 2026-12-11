@@ -56,139 +56,143 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
           </Link>
         </nav>
 
-        <section className="p-card" aria-labelledby="h-month" style={{ gap: 8 }}>
-          <h2 id="h-month" className="p-section">
-            Gastos de {monthLabel(month)}
-          </h2>
-          {[...c.recurring, ...c.oneOff].map((e) => (
-            <div key={e.id} className="flex flex-col gap-1">
-              <div className="m-row">
-                <span>
-                  {expenseLabel(e)}
-                  <span className="p-hint">
-                    {e.recurring
-                      ? ` · fijo desde ${monthLabel(parseMonth(undefined, e.date))}${e.endedAt ? `, de baja el ${shortDate(e.endedAt).slice(0, 5)}` : ""}`
-                      : ` · ${shortDate(e.date).slice(0, 5)}`}
+        <div className="p-cols">
+          <section className="p-card" aria-labelledby="h-month" style={{ gap: 8 }}>
+            <h2 id="h-month" className="p-section">
+              Gastos de {monthLabel(month)}
+            </h2>
+            {[...c.recurring, ...c.oneOff].map((e) => (
+              <div key={e.id} className="flex flex-col gap-1">
+                <div className="m-row">
+                  <span>
+                    {expenseLabel(e)}
+                    <span className="p-hint">
+                      {e.recurring
+                        ? ` · fijo desde ${monthLabel(parseMonth(undefined, e.date))}${e.endedAt ? `, de baja el ${shortDate(e.endedAt).slice(0, 5)}` : ""}`
+                        : ` · ${shortDate(e.date).slice(0, 5)}`}
+                    </span>
                   </span>
-                </span>
-                <strong>{formatMoney(e.amount)}</strong>
+                  <strong>{formatMoney(e.amount)}</strong>
+                </div>
+                <form action={costAction} className="flex justify-end">
+                  {Mes}
+                  <input type="hidden" name="id" value={e.id} />
+                  {e.recurring && !e.endedAt ? (
+                    <button className="p-chip" type="submit" name="intent" value="end">
+                      Dar de baja
+                    </button>
+                  ) : null}
+                  {!e.recurring ? (
+                    <button className="p-chip" type="submit" name="intent" value="delete">
+                      Borrar
+                    </button>
+                  ) : null}
+                </form>
               </div>
-              <form action={costAction} className="flex justify-end">
-                {Mes}
-                <input type="hidden" name="id" value={e.id} />
-                {e.recurring && !e.endedAt ? (
-                  <button className="p-chip" type="submit" name="intent" value="end">
-                    Dar de baja
-                  </button>
-                ) : null}
-                {!e.recurring ? (
-                  <button className="p-chip" type="submit" name="intent" value="delete">
-                    Borrar
-                  </button>
-                ) : null}
-              </form>
+            ))}
+            {!c.recurring.length && !c.oneOff.length ? (
+              <p className="p-hint">Todavía no hay gastos en este mes.</p>
+            ) : null}
+            <div className="m-row">
+              <span className="m-row-k">Total del mes</span>
+              <strong>{formatMoney(c.total)}</strong>
             </div>
-          ))}
-          {!c.recurring.length && !c.oneOff.length ? (
-            <p className="p-hint">Todavía no hay gastos en este mes.</p>
-          ) : null}
-          <div className="m-row">
-            <span className="m-row-k">Total del mes</span>
-            <strong>{formatMoney(c.total)}</strong>
-          </div>
-          <p className="p-hint">
-            Se descuentan de la ganancia de la tienda.{" "}
-            <Link href={`/panel/ventas?mes=${mes}`}>Ver ventas</Link>
-          </p>
-        </section>
+            <p className="p-hint">
+              Se descuentan de la ganancia de la tienda.{" "}
+              <Link href={`/panel/ventas?mes=${mes}`}>Ver ventas</Link>
+            </p>
+          </section>
 
-        <section className="p-card" aria-labelledby="h-add" style={{ gap: 8 }}>
-          <h2 id="h-add" className="p-section">
-            Agregar gasto
-          </h2>
-          <form action={costAction} className="flex flex-col gap-2">
-            <input type="hidden" name="intent" value="add" />
-            {Mes}
-            <label className="p-label">
-              Tipo
-              <select className="p-select" name="category" defaultValue="OTRO">
-                {EXPENSE_CATEGORIES.map((k) => (
-                  <option key={k} value={k}>
-                    {EXPENSE_LABEL[k]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="p-label">
-              Monto
-              <input className="p-input" name="amount" inputMode="numeric" required />
-            </label>
-            <label className="p-label">
-              Fecha
-              <input
-                className="p-input"
-                type="date"
-                name="date"
-                defaultValue={todayInput(now)}
-                required
-              />
-            </label>
-            <input className="p-input" name="note" placeholder="Detalle (opcional)" />
-            <label className="p-check">
-              <input type="checkbox" name="recurring" /> Se repite todos los meses
-            </label>
-            <button className="p-btn" type="submit">
-              Agregar
-            </button>
-          </form>
-          <p className="p-hint">
-            El flete de una compra de stock no va acá: cargalo abajo, en su compra.
-          </p>
-        </section>
-
-        <section className="p-card" aria-labelledby="h-freight" style={{ gap: 10 }}>
-          <h2 id="h-freight" className="p-section">
-            Flete de compras de stock
-          </h2>
-          <p className="p-hint">
-            Se reparte entre los productos de la compra según su valor y sube su costo por unidad.
-          </p>
-          {c.restocks.map((r) => (
-            <form key={r.id} action={costAction} className="flex flex-col gap-2">
-              <input type="hidden" name="intent" value="freight" />
-              <input type="hidden" name="restockId" value={r.id} />
+          <section className="p-card" aria-labelledby="h-add" style={{ gap: 8 }}>
+            <h2 id="h-add" className="p-section">
+              Agregar gasto
+            </h2>
+            <form action={costAction} className="flex flex-col gap-2">
+              <input type="hidden" name="intent" value="add" />
               {Mes}
-              <div className="m-row">
-                <span>
-                  {r.supplier} {r.supplierRef ? `NP ${r.supplierRef}` : ""}
-                  <span className="p-hint">
-                    {" "}
-                    · {r._count.lines} productos
-                    {r.total ? ` · ${formatMoney(r.total)}` : ""}
-                  </span>
-                </span>
-                <span className="p-hint">
-                  {r.receivedAt ? shortDate(r.receivedAt).slice(0, 5) : r.status.toLowerCase()}
-                </span>
-              </div>
-              <div className="flex gap-2">
+              <label className="p-label">
+                Tipo
+                <select className="p-select" name="category" defaultValue="OTRO">
+                  {EXPENSE_CATEGORIES.map((k) => (
+                    <option key={k} value={k}>
+                      {EXPENSE_LABEL[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="p-label">
+                Monto
+                <input className="p-input" name="amount" inputMode="numeric" required />
+              </label>
+              <label className="p-label">
+                Fecha
                 <input
                   className="p-input"
-                  name="amount"
-                  inputMode="numeric"
-                  defaultValue={r.shippingCost ?? ""}
-                  placeholder="Flete pagado"
-                  aria-label={`Flete de la compra ${r.supplierRef ?? ""}`}
+                  type="date"
+                  name="date"
+                  defaultValue={todayInput(now)}
                   required
                 />
-                <button className="p-btn-sec" type="submit">
-                  Repartir
-                </button>
-              </div>
+              </label>
+              <input className="p-input" name="note" placeholder="Detalle (opcional)" />
+              <label className="p-check">
+                <input type="checkbox" name="recurring" /> Se repite todos los meses
+              </label>
+              <button className="p-btn" type="submit">
+                Agregar
+              </button>
             </form>
-          ))}
-          {!c.restocks.length ? <p className="p-hint">No hay compras de stock cargadas.</p> : null}
-        </section>
+            <p className="p-hint">
+              El flete de una compra de stock no va acá: cargalo abajo, en su compra.
+            </p>
+          </section>
+
+          <section className="p-card" aria-labelledby="h-freight" style={{ gap: 10 }}>
+            <h2 id="h-freight" className="p-section">
+              Flete de compras de stock
+            </h2>
+            <p className="p-hint">
+              Se reparte entre los productos de la compra según su valor y sube su costo por unidad.
+            </p>
+            {c.restocks.map((r) => (
+              <form key={r.id} action={costAction} className="flex flex-col gap-2">
+                <input type="hidden" name="intent" value="freight" />
+                <input type="hidden" name="restockId" value={r.id} />
+                {Mes}
+                <div className="m-row">
+                  <span>
+                    {r.supplier} {r.supplierRef ? `NP ${r.supplierRef}` : ""}
+                    <span className="p-hint">
+                      {" "}
+                      · {r._count.lines} productos
+                      {r.total ? ` · ${formatMoney(r.total)}` : ""}
+                    </span>
+                  </span>
+                  <span className="p-hint">
+                    {r.receivedAt ? shortDate(r.receivedAt).slice(0, 5) : r.status.toLowerCase()}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    className="p-input"
+                    name="amount"
+                    inputMode="numeric"
+                    defaultValue={r.shippingCost ?? ""}
+                    placeholder="Flete pagado"
+                    aria-label={`Flete de la compra ${r.supplierRef ?? ""}`}
+                    required
+                  />
+                  <button className="p-btn-sec" type="submit">
+                    Repartir
+                  </button>
+                </div>
+              </form>
+            ))}
+            {!c.restocks.length ? (
+              <p className="p-hint">No hay compras de stock cargadas.</p>
+            ) : null}
+          </section>
+        </div>
       </main>
       <PanelTabs current="ventas" owner />
     </>

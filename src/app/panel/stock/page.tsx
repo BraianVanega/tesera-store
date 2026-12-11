@@ -83,7 +83,7 @@ async function Stock({ searchParams }: PageProps<"/panel/stock">) {
           {f.ver === "con" ? ` · ${pluralize(units, "unidad", "unidades")}` : ""}
         </p>
 
-        <ul className="flex flex-col gap-2">
+        <ul className="p-list flex flex-col gap-2">
           {rows.map((r) => (
             <li key={r.id} className="p-card" style={{ gap: 8 }}>
               <div className="m-row">

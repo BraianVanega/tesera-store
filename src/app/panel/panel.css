@@ -1,4 +1,5 @@
-/* Panel interno (docs/08). Clases de design/reference/Panel.dc.html + tienda.css, mobile first. */
+/* Panel interno (docs/08). Clases de design/reference/Panel.dc.html + tienda.css, mobile first.
+   Desde 1024px, versión escritorio (al final): barra lateral, contenido ancho y listas en grilla. */
 
 .p-shell {
   /* Alto de la barra de pestañas de abajo: lo que va pegado al fondo (.p-bulk) se apoya encima. */
@@ -343,4 +344,173 @@
 .p-urgent {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* Envoltorios de layout: en el celular son una columna más; en escritorio arman la grilla. */
+.p-brand {
+  display: none;
+}
+.p-cols,
+.p-detail,
+.p-aside,
+.p-detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* ── Escritorio (Brai, 11/12: "que no parezca una tablet") ─────────────── */
+@media (min-width: 1024px) {
+  .p-shell {
+    --p-side-w: 232px;
+    --p-tabbar-h: 0px; /* sin barra abajo: .p-bulk se pega al fondo */
+    max-width: none;
+  }
+  .p-shell:has(> .p-tabbar) {
+    padding-left: var(--p-side-w);
+  }
+  .p-top,
+  .p-subnav,
+  .p-main {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+  }
+  .p-top {
+    padding: 24px 40px 8px;
+  }
+  /* La marca ya está en la barra lateral. */
+  .p-shell:has(> .p-tabbar) .p-top .p-eyebrow {
+    visibility: hidden;
+  }
+  .p-subnav {
+    padding-inline: 40px;
+  }
+  .p-main {
+    gap: 20px;
+    padding: 8px 40px 48px;
+  }
+  .p-h1 {
+    font-size: 44px;
+  }
+
+  /* Barra lateral oscura: las pestañas de abajo pasan a la izquierda. */
+  .p-tabbar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--p-side-w);
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 28px 16px;
+    background: var(--dark);
+    border-top: 0;
+  }
+  .p-brand {
+    display: block;
+    padding: 0 14px 24px;
+    font: 400 30px var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--ann-fg);
+  }
+  .p-tab {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    border-top: 0;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--piedra);
+  }
+  .p-tab:not([aria-current="page"]) {
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease);
+  }
+  .p-tab:hover {
+    color: var(--ann-fg);
+    background: var(--borra);
+  }
+  .p-tab[aria-current="page"] {
+    color: var(--dark);
+    background: var(--ann-fg);
+  }
+
+  /* Listas de tarjetas en grilla. */
+  .p-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .p-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+  /* Ficha de producto: editor a la izquierda, datos de SM fijos al costado. */
+  .p-detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+    align-items: start;
+  }
+  .p-detail-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .p-aside {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+  }
+
+  /* Formularios de búsqueda en una sola línea. */
+  .p-main > form.flex-col:has(> .p-input[type="search"]) {
+    flex-direction: row;
+  }
+  .p-main > form.flex-col:has(> .p-input[type="search"]) > .p-input {
+    flex: 1;
+  }
+  .p-main > form.flex-col:has(> .p-input[type="search"]) .p-select {
+    width: 240px;
+  }
+
+  /* Con mouse: que se note qué se puede clickear. */
+  a.p-card,
+  .p-row,
+  .p-chip,
+  .p-btn,
+  .p-btn-sec {
+    transition:
+      background-color 200ms var(--ease),
+      color 200ms var(--ease),
+      border-color 200ms var(--ease);
+  }
+  a.p-card:hover,
+  .p-row:hover {
+    background: var(--border);
+  }
+  .p-chip:not([aria-pressed="true"], [aria-current="page"]):hover {
+    border-color: var(--text);
+  }
+  .p-btn:not(:disabled):hover {
+    background: var(--primary-hover-bg);
+    color: var(--primary-hover-fg);
+  }
+  .p-btn-sec:hover {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .p-bulk {
+    border-radius: 20px 20px 0 0;
+    padding-inline: 20px;
+  }
 }

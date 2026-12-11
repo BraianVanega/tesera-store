@@ -102,5 +102,8 @@
 - [ ] Alertas activas (sync SM, webhook MP, transferencias por vencer).
 - [ ] Eric capacitado en el panel con un día de simulación.
 - [ ] **Vercel Blob pausado** (10/12, límite de 2.000 subidas del plan gratis): las fotos ya no dependen de Blob (`/img/<id>` desde SM). Los comprobantes ahora llegan solo por WhatsApp, así que la tienda ya no usa Blob.
+- [x] **Sync de stock caído 09–10/12:** 200 updates por página en una transacción pasaban los 5 s desde Vercel; con 30 h sin sync, 76 de 103 productos quedaron sin stock en la tienda. Ahora es una sola consulta por página (`syncStock`).
+- [ ] **Crons por hora sin configurar:** el workflow `cron.yml` sale con "Faltan CRON_BASE_URL / CRON_SECRET". Cargar esos dos secrets en GitHub para tener stock y vencimientos cada hora (hoy solo corre el cron diario de Vercel).
+- [ ] **`RESEND_API_KEY` falta en Vercel (producción):** sin ella no sale ningún email (verificación de cuenta, olvidé mi contraseña, pedidos).
 - [ ] **Volver a subir comprobantes en la web** cuando Blob se reactive (~09/01/2027, Brai 10/12). Es una subida por pedido con transferencia, muy lejos del límite. El código sacado está en el historial de git (`uploadProofAction`, `ProofForm`, `uploadPrivateProof`, rama `fix/fotos-sin-blob`); se restaura dejando WhatsApp como segunda opción.
 - [ ] Fotos desde SM: si SM cambia o borra la URL de una foto, se ve rota hasta el próximo sync de catálogo (que guarda las URLs nuevas).
