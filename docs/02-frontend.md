@@ -85,7 +85,7 @@ URLs literales: `/sex-shop`, `/sex-shop/succionadores`, `/sex-shop/lubricantes`,
 ## Home (Brai, 11/12)
 
 - "Lo más elegido": la pestaña principal muestra **solo** los destacados del panel con stock; las pestañas de categoría completan con los últimos publicados.
-- Debajo, **combos** con stock (carrusel).
+- Debajo, **combos** con stock (carrusel), en el orden de `HOME_COMBOS_ORDER` (`src/lib/catalog/categories.ts`): "para él" al final por ser el más explícito.
 - "Elegí por categoría": cada portada usa la foto de un producto fundida (multiply) sobre un tono de la paleta. Se elige en `CATEGORY_COVERS` (`src/lib/catalog/categories.ts`); si falta, el primer destacado con stock de la categoría.
 - Zona en una sola línea: "CP 7600".
 

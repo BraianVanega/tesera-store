@@ -1,6 +1,6 @@
 import { config } from "../config";
 import { availability, inStock } from "../domain/availability";
-import { CATEGORIES, CATEGORY_COVERS } from "../catalog/categories";
+import { CATEGORIES, CATEGORY_COVERS, HOME_COMBOS_ORDER } from "../catalog/categories";
 import type { CatalogProduct } from "../catalog/queries";
 import { formatMoney } from "./format";
 import { type ShopZone, zoneLabel } from "./session";
@@ -98,9 +98,22 @@ export function categoryCovers(
   return out;
 }
 
-/** Combos con stock para la home. */
-export function homeCombos(products: CatalogProduct[], count: number): CatalogProduct[] {
-  return products.filter((p) => p.combo && inStock(p.availabilityInput)).slice(0, count);
+/** Combos con stock para la home, en el orden de `HOME_COMBOS_ORDER` y después el resto. */
+export function homeCombos(
+  products: CatalogProduct[],
+  count: number,
+  order: readonly string[] = HOME_COMBOS_ORDER,
+): CatalogProduct[] {
+  const rank = (p: CatalogProduct) => {
+    const i = order.findIndex((prefix) => p.slug.startsWith(prefix));
+    return i === -1 ? order.length : i;
+  };
+  return products
+    .filter((p) => p.combo && inStock(p.availabilityInput))
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i)
+    .map(({ p }) => p)
+    .slice(0, count);
 }
 
 // ── Textos de envío por zona ─────────────────────────
