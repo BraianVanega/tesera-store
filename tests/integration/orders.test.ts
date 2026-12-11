@@ -12,8 +12,24 @@ import type { MpClient } from "../../src/lib/payments/mercadopago";
 import { mpOrderSchema } from "../../src/lib/payments/mp-status";
 import { processMpOrder } from "../../src/lib/payments/process";
 import { createPrisma } from "../../src/lib/prisma";
+import { FREE_SHIPPING_STATE_KEY } from "../../src/lib/shop/free-shipping-store";
 
 const url = process.env.TEST_DATABASE_URL;
+
+/** Montos de envío gratis guardados (como los deja el recálculo): el pedido los lee de la base. */
+async function seedFreeShipping(db: PrismaClient) {
+  const value = JSON.stringify({
+    thresholds: { CABA: 30_000, GBA: 40_000, INTERIOR: null },
+    marginPct: 28,
+    costs: { CABA: 5_800, GBA: 6_300, INTERIOR: null },
+    computedAt: "2026-12-11T09:00:00.000Z",
+  });
+  await db.syncState.upsert({
+    where: { key: FREE_SHIPPING_STATE_KEY },
+    create: { key: FREE_SHIPPING_STATE_KEY, value },
+    update: { value },
+  });
+}
 
 describe.skipIf(!url)("pedidos y pagos (integración)", () => {
   let db: PrismaClient;
@@ -38,6 +54,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     await db.$executeRawUnsafe(
       'TRUNCATE "PaymentEvent", "StockMovement", "Order", "OrderItem", "Product", "SupplierOffer", "LocalStock", "ManualSale", "IntegrationLog" CASCADE',
     );
+    await seedFreeShipping(db);
   });
 
   /** gel y vib: ofertas DROPSHIP de SM (todo se vende por dropship, Brai 08/12). */

@@ -57,7 +57,7 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 - Un solo precio (Brai, 11/12): grande en la ficha, "Con transferencia o Mercado Pago", y la invitación al Club Tésera (10 % OFF en la primera compra por transferencia).
 - Tarjetas de producto: recuadro gris cálido por tarjeta, foto, nombre (máx. 2 líneas, en minúscula con mayúscula inicial) y precio; sin descripción ni "ver opciones" en el celular.
 - Nunca "recargo", "interés" ni "+5 % tarjeta".
-- Barra de envío gratis calculada sobre lista (`config.freeShipping[zone]`).
+- Barra de envío gratis calculada sobre lista con los montos vigentes (`getFreeShipping()`): `FreeShippingBar` se llena hacia el antifaz, que se va coloreando de izquierda a derecha; al llegar queda completo ("¡Listo!"). En el carrito, en la ficha con CP cargado ("Sumando este producto, te faltan…") y en el resumen del checkout. En modo discreto, tonos neutros.
 
 ## Estados de pedido (Seguimiento)
 

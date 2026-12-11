@@ -13,7 +13,14 @@ import {
   webPageLd,
   websiteLd,
 } from "./jsonld";
-import { ALL_FAQ, SHIPPING_ANSWER, metaDescription, shippingTable } from "./help";
+import {
+  allFaq,
+  freeShippingList,
+  SHIPPING_ANSWER,
+  metaDescription,
+  shippingFaq,
+  shippingTable,
+} from "./help";
 import { llmsTxt } from "./llms";
 import { PRIVATE_PATHS, TRAINING_BOTS, robotsRules } from "./robots";
 import { sitemapEntries } from "./sitemap";
@@ -205,12 +212,17 @@ describe("sitemap", () => {
 
 describe("llms.txt", () => {
   it("resume el sitio con catálogo, guías y temas", () => {
-    const txt = llmsTxt(SITE, [post]);
+    const txt = llmsTxt(SITE, [post], { CABA: 30_000, GBA: 40_000, INTERIOR: 60_000 });
     expect(txt.startsWith("# Tésera\n")).toBe(true);
     expect(txt).toContain(`- [Lubricantes](${SITE}/sex-shop/lubricantes)`);
     expect(txt).toContain(`- [${post.title}](${SITE}/blog/guia-lubricantes): ${post.description}`);
     expect(txt).toContain(`${SITE}/blog/categoria/envios-y-discrecion`);
-    expect(txt).toMatch(/Envío gratis desde \$\s?30\.000 en CABA/);
+    expect(txt).toMatch(
+      /Envío gratis desde \$\s?30\.000 en CABA, desde \$\s?40\.000 en GBA y desde \$\s?60\.000 en el resto del país\./,
+    );
+    const none = llmsTxt(SITE, [post], { CABA: null, GBA: null, INTERIOR: null });
+    expect(none).not.toContain("Envío gratis");
+    expect(llmsTxt(SITE, [post])).toContain("Envío gratis desde");
     expect(txt).toContain(`- [Envíos discretos](${SITE}/envios-discretos): ${SHIPPING_ANSWER}`);
     expect(txt).toContain(`${SITE}/preguntas-frecuentes`);
   });
@@ -224,20 +236,36 @@ describe("páginas de ayuda", () => {
     expect(SHIPPING_ANSWER).toContain("llega en 24 h");
     expect(SHIPPING_ANSWER).toContain("TESERA");
   });
-  it("plazos y envío gratis por zona salen de config", () => {
-    const [caba, gba, interior] = shippingTable();
+  it("plazos y envío gratis por zona salen de los montos vigentes", () => {
+    const [caba, gba, interior] = shippingTable({ CABA: 30_000, GBA: 40_000, INTERIOR: null });
     expect(caba).toMatchObject({ zone: "CABA", delivery: "Llega en 24 h" });
     expect(caba!.freeFrom).toMatch(/30\.000/);
     expect(gba!.freeFrom).toMatch(/40\.000/);
     expect(interior!.freeFrom).toBe("Se cotiza con tu CP");
-    expect(shippingTable({ CABA: 1, GBA: 2, INTERIOR: 90_000 })[2]!.freeFrom).toMatch(/90\.000/);
+    expect(shippingTable()[2]!.freeFrom).toMatch(/60\.000/); // respaldo de config
+  });
+  it("lista de montos y pregunta del costo del envío", () => {
+    expect(freeShippingList({ CABA: null, GBA: null, INTERIOR: null })).toBe("");
+    expect(freeShippingList({ CABA: null, GBA: 40_000, INTERIOR: null })).toMatch(
+      /^desde \$\s?40\.000 en GBA$/,
+    );
+    const cost = (f: Parameters<typeof shippingFaq>[0]) =>
+      shippingFaq(f).find((q) => q.q === "¿Cuánto cuesta el envío?")!.a;
+    expect(cost({ CABA: null, GBA: null, INTERIOR: null })).toBe(
+      "El costo se calcula con tu código postal y lo ves antes de pagar.",
+    );
+    expect(cost({ CABA: 45_000, GBA: 50_000, INTERIOR: 60_000 })).toMatch(
+      /^Es gratis desde \$\s?45\.000 en CABA, desde \$\s?50\.000 en GBA y desde \$\s?60\.000 en el resto del país, sobre el precio de lista\./,
+    );
   });
   it("las preguntas usan los valores de config y no hablan de devoluciones", () => {
-    const text = ALL_FAQ.flatMap((g) => g.items.map((f) => `${f.q} ${f.a}`)).join(" ");
+    const text = allFaq()
+      .flatMap((g) => g.items.map((f) => `${f.q} ${f.a}`))
+      .join(" ");
     expect(text).toContain("10% OFF");
     expect(text).toContain("24 horas");
     expect(text).not.toMatch(/devoluci|reembols/i);
-    for (const g of ALL_FAQ) expect(g.items.length).toBeGreaterThan(0);
+    for (const g of allFaq()) expect(g.items.length).toBeGreaterThan(0);
   });
   it("meta description ≤ 155, cortada en una palabra", () => {
     expect(metaDescription("  corta   y   limpia ")).toBe("corta y limpia");

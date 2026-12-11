@@ -499,6 +499,83 @@
   background: var(--accent);
 }
 
+/* ── Envío gratis: barra que se llena hacia el antifaz (Brai, 11/12) ── */
+.fs {
+  --mask-a: #e3a98a;
+  --mask-b: #8c2f3c;
+}
+[data-theme="discreto"] .fs {
+  --mask-a: var(--text-2);
+  --mask-b: var(--text);
+}
+.fs-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fs-track {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg);
+}
+.fs-fill {
+  display: block;
+  height: 100%;
+  width: var(--fs);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--mask-a), var(--mask-b));
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: fs-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fs-mask {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 34px;
+}
+.fs-mask svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fs-mask-base path {
+  fill: var(--border);
+}
+.fs-mask-color {
+  clip-path: inset(0 calc(100% - var(--fs)) 0 0);
+  transition: clip-path 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: fs-reveal 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fs-done .fs-mask {
+  animation: fs-pop 0.5s 0.6s both;
+}
+@keyframes fs-grow {
+  from {
+    width: 0;
+  }
+}
+@keyframes fs-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes fs-pop {
+  50% {
+    transform: scale(1.18) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-fill,
+  .fs-mask-color,
+  .fs-done .fs-mask {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* ── Stepper ── */
 .p-stepper {
   display: inline-flex;

@@ -1,4 +1,5 @@
 import { config } from "../config";
+import type { FreeThresholds } from "../domain/free-shipping";
 import { formatMoney } from "../shop/format";
 
 /**
@@ -10,32 +11,44 @@ import { formatMoney } from "../shop/format";
 export type Faq = { q: string; a: string };
 
 /** Última revisión del contenido (se muestra a buscadores como dateModified). */
-export const HELP_UPDATED = "2026-12-09";
+export const HELP_UPDATED = "2026-12-11";
 
 const money = formatMoney;
-const free = config.freeShipping;
+
+/**
+ * "desde $ 45.000 en CABA, desde $ 50.000 en GBA y desde $ 60.000 en el resto del país" con los
+ * montos calculados (`getFreeShipping()`); vacío si ninguna zona tiene envío gratis.
+ */
+export function freeShippingList(f: FreeThresholds): string {
+  const parts = [
+    f.CABA != null ? `desde ${money(f.CABA)} en CABA` : null,
+    f.GBA != null ? `desde ${money(f.GBA)} en GBA` : null,
+    f.INTERIOR != null ? `desde ${money(f.INTERIOR)} en el resto del país` : null,
+  ].filter((p): p is string => p != null);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : (parts[0] ?? "");
+}
 
 /** Respuesta corta de /envios-discretos (40–60 palabras, se muestra primero). */
 export const SHIPPING_ANSWER = `Enviamos a todo el país en una caja 100% neutra, sin logos ni descripción del contenido. En CABA y GBA ${config.delivery.AMBA.toLowerCase()}; en el resto del país, incluido Mar del Plata, el plazo es el del transporte y lo ves al ingresar tu código postal. En el resumen de tu tarjeta figura ${config.mp.statementDescriptor}.`;
 
 export type ZoneRow = { zone: string; delivery: string; freeFrom: string };
 
-export function shippingTable(
-  f: { CABA: number; GBA: number; INTERIOR: number | null } = free,
-): ZoneRow[] {
+export function shippingTable(f: FreeThresholds = config.freeShipping): ZoneRow[] {
   const interior = "El del transporte: lo ves al ingresar tu código postal";
+  const from = (n: number | null) => (n == null ? "Se cotiza con tu CP" : `Desde ${money(n)}`);
   return [
-    { zone: "CABA", delivery: config.delivery.AMBA, freeFrom: `Desde ${money(f.CABA)}` },
-    { zone: "GBA", delivery: config.delivery.AMBA, freeFrom: `Desde ${money(f.GBA)}` },
+    { zone: "CABA", delivery: config.delivery.AMBA, freeFrom: from(f.CABA) },
+    { zone: "GBA", delivery: config.delivery.AMBA, freeFrom: from(f.GBA) },
     {
       zone: "Resto del país (Mar del Plata incluido)",
       delivery: interior,
-      freeFrom: f.INTERIOR == null ? "Se cotiza con tu CP" : `Desde ${money(f.INTERIOR)}`,
+      freeFrom: from(f.INTERIOR),
     },
   ];
 }
 
-export const SHIPPING_FAQ: Faq[] = [
+/** Preguntas de envíos, con los montos de envío gratis vigentes. */
+export const shippingFaq = (f: FreeThresholds = config.freeShipping): Faq[] => [
   {
     q: "¿Cómo llega el paquete?",
     a: "En una caja 100% neutra, sin logos ni descripción del contenido. Por fuera no hay nada que diga qué hay adentro.",
@@ -46,7 +59,9 @@ export const SHIPPING_FAQ: Faq[] = [
   },
   {
     q: "¿Cuánto cuesta el envío?",
-    a: `Es gratis desde ${money(free.CABA)} en CABA y desde ${money(free.GBA)} en GBA, sobre el precio de lista. En el resto del país el costo se calcula con tu código postal y lo ves antes de pagar.`,
+    a: freeShippingList(f)
+      ? `Es gratis ${freeShippingList(f)}, sobre el precio de lista. Si tu pedido no llega, el costo se calcula con tu código postal y lo ves antes de pagar.`
+      : "El costo se calcula con tu código postal y lo ves antes de pagar.",
   },
   {
     q: "¿Hacen envíos a todo el país?",
@@ -88,8 +103,10 @@ export const PRIVACY_FAQ: Faq[] = [
   },
 ];
 
-export const ALL_FAQ: { title: string; items: Faq[] }[] = [
-  { title: "envíos", items: SHIPPING_FAQ },
+export const allFaq = (
+  f: FreeThresholds = config.freeShipping,
+): { title: string; items: Faq[] }[] => [
+  { title: "envíos", items: shippingFaq(f) },
   { title: "pagos", items: PAYMENT_FAQ },
   { title: "privacidad", items: PRIVACY_FAQ },
 ];

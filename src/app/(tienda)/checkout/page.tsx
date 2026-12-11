@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { type CheckoutAccount, CheckoutFlow } from "@/components/tienda/checkout";
+import { FreeShippingBar } from "@/components/tienda/free-shipping-bar";
 import { currentCustomer } from "@/lib/account/session";
+import { buildCartView } from "@/lib/shop/cart-view";
 import { shipmentLines } from "@/lib/shop/checkout";
 import { getProvinces, loadCheckout } from "@/lib/shop/checkout-server";
 import { DISCRETE } from "@/lib/shop/constants";
@@ -49,6 +51,7 @@ async function Checkout() {
   const loaded = await loadCheckout();
   if (!loaded || loaded.checkout.lines.length === 0) redirect("/carrito");
   const { checkout, zone } = loaded;
+  const bar = buildCartView(loaded.cart, loaded.products, zone, loaded.thresholds).freeShipping;
   const [provinces, customer] = await Promise.all([getProvinces(), currentCustomer()]);
   const account: CheckoutAccount | null = customer && {
     defaults: {
@@ -82,6 +85,7 @@ async function Checkout() {
       lines={shipmentLines(checkout)}
       leftOut={checkout.leftOut}
       account={account}
+      freeShippingBar={bar.kind === "bar" ? <FreeShippingBar view={bar} /> : null}
     />
   );
 }

@@ -9,6 +9,7 @@ import {
   type PaymentMethod,
   type QuotedOption,
 } from "../shop/checkout";
+import { loadFreeThresholds } from "../shop/free-shipping-store";
 import type { CartCookie, ShopZone } from "../shop/session";
 import { loadSmRecipes } from "../sm/recipes";
 import { orderCode, trackingToken } from "./code";
@@ -67,7 +68,14 @@ export async function createOrder(
     db,
     input.cart.lines.map((l) => l.id),
   );
-  const checkout = buildCheckout(input.cart, products, input.zone, input.quote?.options ?? []);
+  // Envío gratis con los montos vigentes de la base (nunca lo que mostró el navegador).
+  const checkout = buildCheckout(
+    input.cart,
+    products,
+    input.zone,
+    input.quote?.options ?? [],
+    await loadFreeThresholds(db),
+  );
   if (checkout.lines.length === 0) {
     throw new CheckoutError("Tu pedido quedó vacío: los productos ya no están disponibles.");
   }

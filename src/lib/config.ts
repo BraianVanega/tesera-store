@@ -10,11 +10,30 @@ export const config = {
    */
   operatorProfitSharePct: 0,
 
-  /** Umbral de envío gratis, sobre subtotal A PRECIO DE LISTA (pesos). */
+  /**
+   * Envío gratis desde un monto por zona, sobre subtotal A PRECIO DE LISTA (pesos). Brai, 11/12:
+   * los montos se calculan solos (`src/lib/domain/free-shipping.ts`, sync diario y panel) y se
+   * guardan en la base; estos son solo el respaldo si todavía no hay cálculo guardado.
+   */
   freeShipping: {
-    CABA: 30_000,
-    GBA: 40_000,
-    INTERIOR: null as number | null, // sin envío gratis por ahora
+    CABA: 45_000,
+    GBA: 50_000,
+    INTERIOR: 60_000,
+  } as Record<"CABA" | "GBA" | "INTERIOR", number | null>,
+
+  /**
+   * Cómo se calcula el envío gratis. Brai, 11/12: el pedido tiene que dejar al menos `floorPct` de
+   * ganancia después de pagar el envío más barato y el cargo de SM. CP de referencia para cotizar:
+   * en el interior se toma el más caro de los tres.
+   */
+  freeShippingRule: {
+    floorPct: 10,
+    roundTo: 5_000,
+    referenceCps: {
+      CABA: ["1425"],
+      GBA: ["1704"],
+      INTERIOR: ["7600", "5000", "2000"],
+    },
   },
 
   /** CABA por CP numérico (C1000–C1499). El resto de AMBA se considera GBA. */

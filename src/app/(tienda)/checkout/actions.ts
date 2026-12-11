@@ -118,7 +118,15 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
       provinceId: f.data.provinceId,
       agencyId: agencyField.parse(form.get("agencyId") || undefined),
     });
-    if (q) checkout = buildCheckout(loaded.cart, loaded.products, loaded.zone, q.options);
+    if (q) {
+      checkout = buildCheckout(
+        loaded.cart,
+        loaded.products,
+        loaded.zone,
+        q.options,
+        loaded.thresholds,
+      );
+    }
   } catch {
     return {
       ok: false,

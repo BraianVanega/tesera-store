@@ -13,15 +13,21 @@ import {
   needsQuote,
   type QuotedOption,
 } from "./checkout";
-import { getCartProducts, readCart, readZone } from "./data";
+import { getCartProducts, getFreeShipping, readCart, readZone } from "./data";
 
 /** Lecturas del checkout (servidor). Leen cookies: siempre dentro de <Suspense> o de una action. */
 
 export async function loadCheckout() {
-  const [cart, zone] = await Promise.all([readCart(), readZone()]);
+  const [cart, zone, thresholds] = await Promise.all([readCart(), readZone(), getFreeShipping()]);
   if (!zone) return null;
   const products = await getCartProducts(cart.lines.map((l) => l.id));
-  return { cart, zone, products, checkout: buildCheckout(cart, products, zone) };
+  return {
+    cart,
+    zone,
+    products,
+    thresholds,
+    checkout: buildCheckout(cart, products, zone, [], thresholds),
+  };
 }
 
 export type CheckoutQuote = { quoteId: string | null; options: QuotedOption[]; agencyId?: string };

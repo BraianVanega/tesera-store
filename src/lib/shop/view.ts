@@ -1,4 +1,5 @@
 import { config } from "../config";
+import type { FreeThresholds } from "../domain/free-shipping";
 import { availability, inStock } from "../domain/availability";
 import { CATEGORIES, CATEGORY_COVERS, HOME_COMBOS_ORDER } from "../catalog/categories";
 import type { CatalogProduct } from "../catalog/queries";
@@ -122,9 +123,20 @@ export type ShippingCopy = { eyebrow: string; title: string; text: string };
 
 const money = formatMoney;
 
-/** Banda de envíos de la home y caja de envío de la ficha. Montos siempre desde config. */
-export function shippingCopy(zone: ShopZone | null): ShippingCopy {
-  const f = config.freeShipping;
+/** "Gratis desde $ X en CABA y desde $ Y en GBA. " (vacío si ninguna de las dos tiene). */
+export function ambaFreeText(f: FreeThresholds): string {
+  const parts = [
+    f.CABA != null ? `desde ${money(f.CABA)} en CABA` : null,
+    f.GBA != null ? `desde ${money(f.GBA)} en GBA` : null,
+  ].filter(Boolean);
+  return parts.length ? `Gratis ${parts.join(" y ")}. ` : "";
+}
+
+/** Banda de envíos de la home. Montos: los calculados (`getFreeShipping()`). */
+export function shippingCopy(
+  zone: ShopZone | null,
+  f: FreeThresholds = config.freeShipping,
+): ShippingCopy {
   if (!zone) {
     return {
       eyebrow: "envíos",
@@ -133,10 +145,18 @@ export function shippingCopy(zone: ShopZone | null): ShippingCopy {
     };
   }
   if (zone.zone === "AMBA") {
+    const own = zoneLabel(zone) === "CABA" ? f.CABA : f.GBA;
     return {
       eyebrow: "caba y gba",
-      title: `gratis desde ${money(zoneLabel(zone) === "CABA" ? f.CABA : f.GBA)}`,
-      text: `En CABA, gratis desde ${money(f.CABA)}; en GBA, desde ${money(f.GBA)}. ${config.delivery.AMBA}.`,
+      title: own != null ? `gratis desde ${money(own)}` : config.delivery.AMBA.toLowerCase(),
+      text: `${ambaFreeText(f)}${config.delivery.AMBA}.`,
+    };
+  }
+  if (f.INTERIOR != null) {
+    return {
+      eyebrow: "todo el país",
+      title: `gratis desde ${money(f.INTERIOR)}`,
+      text: "En caja neutra, a todo el país. El plazo es el del transporte: lo ves antes de pagar.",
     };
   }
   return {
@@ -150,8 +170,8 @@ export function shippingCopy(zone: ShopZone | null): ShippingCopy {
 export function deliveryNote(
   badge: ProductBadge,
   zone: ShopZone | null,
+  f: FreeThresholds = config.freeShipping,
 ): { title: string; text: string } {
-  const f = config.freeShipping;
   if (!zone) return { title: NO_ZONE_TEXT, text: "Con tu CP te mostramos plazo y costo de envío." };
   if (!badge.available)
     return {
@@ -159,9 +179,12 @@ export function deliveryNote(
       text: "Ahora no podemos despacharlo. Mirá el resto del catálogo.",
     };
   if (zone.zone === "AMBA") {
+    return { title: badge.text, text: `${ambaFreeText(f)}Si no, lo ves al elegir el envío.` };
+  }
+  if (f.INTERIOR != null) {
     return {
       title: badge.text,
-      text: `Gratis desde ${money(f.CABA)} en CABA y desde ${money(f.GBA)} en GBA. Si no, lo ves al elegir el envío.`,
+      text: `Gratis desde ${money(f.INTERIOR)}. Si no, pagás el costo cotizado según tu CP y lo ves antes de pagar.`,
     };
   }
   return { title: badge.text, text: "Pagás el costo cotizado según tu CP. Lo ves antes de pagar." };

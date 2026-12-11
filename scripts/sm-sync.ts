@@ -5,6 +5,7 @@
  *   pnpm sm:sync products [--full] [--images]
  *   pnpm sm:sync quote --cp 1824 [--sku ABC123 --qty 1]   # prueba de cotización (no guarda nada)
  *   pnpm sm:sync provinces
+ *   pnpm sm:sync free-shipping [--dry-run]   # recalcula los montos de envío gratis
  *
  * Nunca crea pedidos en SM. Logs sin PII. La cache de la tienda se refresca sola en minutos
  * (o en el próximo cron, que invalida el tag "catalog").
@@ -13,7 +14,8 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { createSmClient } from "../src/lib/sm/client";
 import { integrationLogger } from "../src/lib/sm/log";
-import { buildQuoteRequest, mapQuote } from "../src/lib/sm/quote";
+import { buildQuoteRequest, createQuoter, mapQuote } from "../src/lib/sm/quote";
+import { recalcFreeShipping } from "../src/lib/shop/free-shipping-store";
 import { syncProducts, syncStock } from "../src/lib/sm/sync";
 import { BY_REFERENCE } from "../src/lib/catalog/images";
 import { scriptDb } from "./lib/db";
@@ -23,6 +25,7 @@ const { values: args, positionals } = parseArgs({
   options: {
     full: { type: "boolean", default: false },
     images: { type: "boolean", default: false },
+    "dry-run": { type: "boolean", default: false },
     cp: { type: "string" },
     sku: { type: "string" },
     qty: { type: "string", default: "1" },
@@ -57,6 +60,12 @@ async function main() {
       const items = args.sku ? [{ sku: args.sku, cantidad: Number(args.qty) }] : [];
       const data = await client.quote(buildQuoteRequest({ cp: args.cp, items }));
       console.log(mapQuote(args.cp, data, "checkout"));
+    } else if (command === "free-shipping") {
+      const quote = createQuoter(client);
+      const r = await recalcFreeShipping(db, (cp) => quote({ cp, items: [] }, "cart"), {
+        dryRun: args["dry-run"],
+      });
+      console.log({ ...r, saved: !args["dry-run"] });
     } else if (command === "provinces") {
       console.log((await client.provinces()).items);
     } else {

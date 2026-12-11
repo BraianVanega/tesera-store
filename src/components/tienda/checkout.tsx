@@ -30,6 +30,8 @@ export type CheckoutProps = {
   leftOut: string[];
   /** Club Tésera: datos guardados de la cuenta con sesión (null: compra como invitado). */
   account: CheckoutAccount | null;
+  /** Barra del antifaz (envío gratis), armada en el servidor. */
+  freeShippingBar?: React.ReactNode;
 };
 
 export type CheckoutAccount = {
@@ -330,8 +332,8 @@ export function CheckoutFlow(p: CheckoutProps) {
             <Link href="/cuenta/crear?next=/checkout" className="t-link font-semibold">
               Unite al Club Tésera
             </Link>{" "}
-            y tu primera compra pagando por transferencia tiene{" "}
-            {config.club.welcomeDiscountPct}% OFF.
+            y tu primera compra pagando por transferencia tiene {config.club.welcomeDiscountPct}%
+            OFF.
           </p>
         )}
         <div className="m-box flex flex-col gap-2.5">
@@ -357,6 +359,7 @@ export function CheckoutFlow(p: CheckoutProps) {
             </span>
           ))}
         </div>
+        {p.freeShippingBar}
         {p.leftOut.length > 0 && (
           <p className="m-0 text-xs text-text-2">
             No entran en este pedido (sin stock en este momento): {p.leftOut.join(", ")}.

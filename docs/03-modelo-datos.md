@@ -26,7 +26,7 @@ CABA vs GBA (para el umbral de envío gratis): CABA = CP numérico 1000–1499; 
 - `Product.price`: lista en pesos enteros, ya incluye +5 % para cubrir la comisión de MP.
 - **Mismo precio con transferencia o MP** (Brai, 11/12): se sacó el 10 % OFF general por transferencia. El único descuento es la bienvenida del Club Tésera (abajo).
 - Mercado Libre (canal ML, futuro): siempre MP, precio calculado aparte con su comisión.
-- Umbral de envío gratis sobre subtotal **a lista**: CABA 30.000 · GBA 40.000. Interior (MdP incluido): sin envío gratis.
+- Umbral de envío gratis sobre subtotal **a lista**, por zona (CABA, GBA, Interior). **Calculado** (Brai, 11/12): `monto = (cargo SM + envío más barato) / (margen típico − 10 %)`, redondeado hacia arriba a $ 5.000. Margen típico = mediana de `(precio / 1,05 − costo) / precio` de los productos publicados con stock (sin combos). Envío = la opción más barata cotizada a SM para CP de referencia (CABA 1425, GBA 1704; Interior 7600, 5000 y 2000, el más caro). Si una cotización falla, la zona conserva su monto. Se guarda en `SyncState` (`shipping.freeThresholds`); lo recalculan el cron `sm-sync-full`, "aplicar márgenes" y el botón del panel (`src/lib/shop/free-shipping-store.ts`, `pnpm sm:sync free-shipping [--dry-run]`). 11/12, con datos reales: CABA 50.000 · GBA 50.000 · Interior 60.000 (margen 27,5 %).
 - Comunicación: nunca recargo por tarjeta.
 
 ## Club Tésera (cuentas de clientes, Brai 09/12)

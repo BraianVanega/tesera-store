@@ -22,6 +22,7 @@ import {
   readPricesForm,
 } from "@/lib/panel/catalog-forms";
 import { requirePanelAction } from "@/lib/panel/session";
+import { runFreeShippingRecalc } from "@/lib/sm/jobs";
 
 /**
  * Acciones del catálogo (solo OWNER). Orden fijo: permiso → Zod → cambio + AuditLog →
@@ -89,8 +90,18 @@ export async function marginsAction(_prev: MarginsState, form: FormData): Promis
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
   if (form.get("intent") !== "apply") return { preview: await previewMargins(db(), parsed.data) };
   const applied = await applyMargins(db(), parsed.data, user.id);
+  // Con los precios nuevos cambia el margen típico: se recalcula el envío gratis.
+  await runFreeShippingRecalc().catch(() => {}); // el error queda en IntegrationLog
   updateTag("catalog");
   return { applied };
+}
+
+/** Panel → Márgenes → "Recalcular ahora" (envío gratis). */
+export async function recalcFreeShippingAction(): Promise<void> {
+  await requirePanelAction("OWNER");
+  await runFreeShippingRecalc().catch(() => {});
+  updateTag("catalog");
+  revalidatePath("/panel/catalogo/margenes");
 }
 
 export type ComboState = {
