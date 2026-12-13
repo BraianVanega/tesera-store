@@ -150,3 +150,15 @@ test("apagar el modo discreto restaura el título real", async ({ page }) => {
   await expect(icon).toHaveAttribute("href", realIcon!);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
 });
+
+test("tarjeta: el + agrega al carrito sin salir de la página", async ({ page }) => {
+  await page.goto("/sex-shop/lubricantes");
+  const add = page.getByRole("button", { name: /^Agregar .+ al carrito$/ }).first();
+  await add.click();
+  await expect(page.getByRole("button", { name: /: agregado al carrito$/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/sex-shop\/lubricantes$/);
+  await expect(page.getByRole("link", { name: "Carrito, 1 producto" })).toBeVisible();
+  // La tarjeta sigue llevando a la ficha.
+  await page.locator(".p-card a").first().click();
+  await expect(page).toHaveURL(/\/producto\//);
+});
