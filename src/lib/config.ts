@@ -145,7 +145,7 @@ export const config = {
   /** Banner de la cabecera (Brai, 11/12). El último tramo es un link a crear la cuenta. */
   announcement: {
     short: "Envíos discretos a toda Argentina",
-    long: "Envíos discretos a toda Argentina · Nativos de Mar del Plata",
+    long: "Envíos discretos a toda Argentina · Nacidos en Mar del Plata",
     club: "Unite al Club Tésera",
   },
 } as const;
