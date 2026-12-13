@@ -186,7 +186,7 @@ export async function reorderAction(form: FormData) {
     maxAge: COOKIE_MAX_AGE,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    httpOnly: false, // "Salir ya" la borra desde el cliente
+    httpOnly: false, // el "−  n  +" de las tarjetas lee el carrito desde el cliente
   });
   redirect("/carrito");
 }

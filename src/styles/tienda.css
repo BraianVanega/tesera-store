@@ -407,6 +407,86 @@
     opacity: 1;
   }
 }
+/* Antifaz flotante (Brai, 13/12): modo discreto desde cualquier página. */
+.m-fab {
+  position: fixed;
+  left: 16px; /* a la izquierda: a la derecha están los "+" de las tarjetas */
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  /* Anillo fino: que se vea también sobre fondos oscuros (footer, bandas). */
+  box-shadow:
+    0 0 0 1px rgba(243, 240, 235, 0.18),
+    0 6px 20px rgba(27, 21, 18, 0.28);
+  cursor: pointer;
+  transition:
+    transform 200ms var(--ease),
+    background-color 200ms var(--ease);
+  --mask-a: #e3a98a;
+  --mask-b: #c2566b;
+}
+@media (hover: hover) {
+  .m-fab:hover {
+    background: var(--primary-hover-bg);
+  }
+}
+.m-fab:active {
+  transform: scale(0.94);
+}
+.m-fab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.m-fab-mask {
+  width: 38px;
+  height: auto;
+  flex: none;
+}
+.m-fab-text {
+  display: none;
+  font: 600 14px var(--font-body);
+  white-space: nowrap;
+}
+.m-fab-up {
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+[data-theme="discreto"] .m-fab {
+  --mask-a: var(--text-2);
+  --mask-b: var(--primary-fg);
+}
+@media (min-width: 1024px) {
+  .m-fab {
+    left: 24px;
+    bottom: 24px;
+    width: auto;
+    height: 52px;
+    padding: 0 20px 0 16px;
+  }
+  .m-fab-up {
+    bottom: 96px;
+  }
+  .m-fab-mask {
+    width: 30px;
+  }
+  .m-fab-text {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-fab {
+    transition: none;
+  }
+}
 /* Botón "+" de la tarjeta (Brai, 13/12): capa del tamaño de la foto, solo el botón recibe clics. */
 .m-qadd-zone {
   position: absolute;

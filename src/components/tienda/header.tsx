@@ -5,7 +5,7 @@ import { CATEGORIES } from "@/lib/catalog/categories";
 import { config } from "@/lib/config";
 import { readCart, readZone } from "@/lib/shop/data";
 import { cartUnits, zoneLabel } from "@/lib/shop/session";
-import { DiscreteSync, DiscreteToggle } from "./discrete";
+import { DiscreteSync } from "./discrete";
 import { ZonePopover } from "./zone";
 
 /** El menú de escritorio muestra las más buscadas; el resto está en "catálogo" y en la home. */
@@ -57,7 +57,6 @@ export function Header() {
           <Suspense fallback={<ZoneChipFallback />}>
             <ZoneChip />
           </Suspense>
-          <DiscreteToggle />
           <Suspense fallback={null}>
             <DiscreteSync />
           </Suspense>
@@ -81,9 +80,7 @@ async function ZoneChip() {
   const zone = await readZone();
   if (!zone) return <ZonePopover label="Elegí tu zona" short="Tu CP" />;
   // Una sola línea (Brai, 11/12): "CP 7600"; la zona va en el texto para lectores de pantalla.
-  return (
-    <ZonePopover label={`CP ${zone.cp}`} short={`CP ${zone.cp}`} hint={zoneLabel(zone)} />
-  );
+  return <ZonePopover label={`CP ${zone.cp}`} short={`CP ${zone.cp}`} hint={zoneLabel(zone)} />;
 }
 
 async function CartButton() {

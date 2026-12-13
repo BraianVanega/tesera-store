@@ -11,7 +11,7 @@ import { formatMoney } from "../shop/format";
 export type Faq = { q: string; a: string };
 
 /** Última revisión del contenido (se muestra a buscadores como dateModified). */
-export const HELP_UPDATED = "2026-12-11";
+export const HELP_UPDATED = "2026-12-13";
 
 const money = formatMoney;
 
@@ -95,7 +95,7 @@ export const PAYMENT_FAQ: Faq[] = [
 export const PRIVACY_FAQ: Faq[] = [
   {
     q: "¿Qué es el modo discreto?",
-    a: "Es un modo de la tienda que se activa con el ojo de arriba: el sitio se pone oscuro y neutro, las fotos se difuminan y la pestaña dice «Mi pedido». Queda guardado solo en tu navegador y tenés un botón «Salir ya».",
+    a: "Es un modo de la tienda que se activa con el antifaz flotante, abajo a la izquierda, desde cualquier página: el sitio se pone neutro, las fotos se difuminan y la pestaña dice «Mi pedido». Queda guardado solo en tu navegador y se apaga con el mismo antifaz.",
   },
   {
     q: "¿Necesito crear una cuenta para comprar?",

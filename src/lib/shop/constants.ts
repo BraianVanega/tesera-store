@@ -17,6 +17,4 @@ export const COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 días
 export const DISCRETE = {
   /** Título de pestaña neutro (también en carrito, checkout y pedido). */
   neutralTitle: "Mi pedido",
-  /** Adónde lleva "Salir ya": un sitio neutro cualquiera. TODO(brai): confirmar. */
-  exitUrl: "https://www.smn.gob.ar/",
 } as const;

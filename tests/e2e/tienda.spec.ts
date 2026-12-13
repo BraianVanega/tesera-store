@@ -108,13 +108,16 @@ test("interior: el envío gratis aparece recién en el carrito", async ({ page, 
   ).toBeVisible();
 });
 
-test("modo discreto: persiste, título neutro y 'Salir ya' limpia y se va", async ({ page }) => {
-  await page.route("https://www.smn.gob.ar/**", (r) =>
-    r.fulfill({ body: "<title>Clima</title>ok", contentType: "text/html" }),
-  );
+test("modo discreto: antifaz flotante en cualquier página, persiste y título neutro", async ({
+  page,
+}) => {
   await page.goto("/sex-shop");
-  await page.getByRole("switch", { name: "Modo discreto" }).click();
+  const fab = page.locator("[data-discrete-fab]");
+  await expect(fab).toBeVisible();
+  await expect(fab).toHaveCSS("position", "fixed");
+  await fab.click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "discreto");
+  await expect(fab).toHaveAttribute("aria-checked", "true");
   await expect(page).toHaveTitle("Mi pedido");
 
   await page.reload();
@@ -128,12 +131,11 @@ test("modo discreto: persiste, título neutro y 'Salir ya' limpia y se va", asyn
   await page.getByRole("link", { name: "Lubricantes" }).first().click();
   await expect(page).toHaveURL(/lubricantes/);
   await expect(page).toHaveTitle("Mi pedido");
-
-  await page.getByRole("button", { name: "Salir ya" }).click();
-  await expect(page).toHaveURL(/smn\.gob\.ar/);
-  const names = (await page.context().cookies()).map((c) => c.name);
-  expect(names).not.toContain("tsr_carrito");
-  expect(names).not.toContain("tsr_zona");
+  // Ya no hay "Salir ya" (Brai, 13/12).
+  await expect(page.getByRole("button", { name: "Salir ya" })).toHaveCount(0);
+  // Se apaga desde el mismo antifaz, en otra página.
+  await page.locator("[data-discrete-fab]").click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "discreto");
 });
 
 test("apagar el modo discreto restaura el título real", async ({ page }) => {

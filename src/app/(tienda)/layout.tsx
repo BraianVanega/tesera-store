@@ -1,5 +1,6 @@
 import { SiteAnalytics } from "@/components/analytics";
-import { ExitNow } from "@/components/tienda/discrete";
+import { Suspense } from "react";
+import { DiscreteFab } from "@/components/tienda/discrete";
 import { Footer } from "@/components/tienda/footer";
 import { AnnouncementBar, Header } from "@/components/tienda/header";
 
@@ -18,7 +19,9 @@ export default function TiendaLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <Footer />
-      <ExitNow />
+      <Suspense fallback={null}>
+        <DiscreteFab />
+      </Suspense>
       <SiteAnalytics />
     </div>
   );

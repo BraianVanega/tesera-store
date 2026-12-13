@@ -68,7 +68,7 @@ pnpm sm:sync [stock|products [--full] [--images]|quote --cp 1824|provinces]  # S
 
 - Asuntos de email, títulos de pestaña y notificaciones **neutros** ("Mi pedido", "Novedades de tu compra"). Nada de "sex shop" en ningún texto que salga del sitio.
 - Páginas de pedido/seguimiento/checkout: `noindex`, sin analytics de terceros, sin pixel de Meta/Google con nombres de producto.
-- **Modo discreto** (modo noche neutro, fuentes de sistema, fotos desenfocadas, botón "Salir ya"): persiste en cookie propia; no se manda a ningún tercero.
+- **Modo discreto** (modo noche neutro, fuentes de sistema, fotos desenfocadas): se prende y apaga con el **antifaz flotante** (`DiscreteFab`, abajo a la izquierda en todas las páginas de la tienda; Brai, 13/12, sin "Salir ya" ni ojo en el header). Persiste en cookie propia; no se manda a ningún tercero.
 - Logs sin PII: nunca loguear dirección, teléfono, email completo ni contenido del carrito.
 - Detalle y checklist: `docs/07-discrecion-y-privacidad.md`.
 

@@ -52,7 +52,7 @@
 - [ ] Proveedor del plan B de pagos (cripto u otro) cuando se decida.
 - [x] ~~**GBA sin cotización**~~: resuelto en la Fase 3; la zona sale de la cotización (`moova-flex`). Solo sin SM se vuelve a la detección por CP.
 - [x] ~~**Envío gratis por tanda en MdP**~~: cada tanda paga su cadete salvo que llegue a $ 15.000 (26/11).
-- [ ] **"Salir ya"** lleva a `https://www.smn.gob.ar/` (`src/lib/shop/constants.ts`). Confirmar el sitio neutro. Borra carrito y zona; deja el modo discreto prendido.
+- [x] ~~**"Salir ya"**~~: se sacó (Brai, 13/12); el modo discreto se maneja con el antifaz flotante.
 - [ ] **Lighthouse mobile ≥ 90** en home y ficha (aceptación de la Fase 4): no se pudo correr en esta sesión.
 - [ ] Márgenes del resto de las categorías (hoy 25 %, salvo lubricantes 50 %).
 - [ ] Al publicar los productos reales, despublicar los 12 de ejemplo del seed (`catalog:curate set --sku DEMO-… --unpublish`).

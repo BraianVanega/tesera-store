@@ -33,6 +33,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
+  // El indicador de dev va abajo a la izquierda y tapa el antifaz flotante (DiscreteFab).
+  devIndicators: false,
   // "kits" dejó de ser categoría (Brai, 09/12): sus productos se repartieron entre otras.
   async redirects() {
     return [{ source: "/sex-shop/kits", destination: "/sex-shop", permanent: true }];
