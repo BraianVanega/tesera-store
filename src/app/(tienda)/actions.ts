@@ -2,13 +2,16 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { maxSellable } from "@/lib/domain/cart";
 import { getCartProducts, readCart } from "@/lib/shop/data";
 import { zoneForCp } from "@/lib/sm/server";
 import {
   COOKIES,
   COOKIE_MAX_AGE,
   type CartCookie,
+  MAX_LINE_QTY,
   changeQty,
+  lineQty,
   normalizeCp,
   serializeCart,
   serializeZone,
@@ -57,6 +60,34 @@ export async function addToCartAction(_prev: AddState, form: FormData): Promise<
   if (!exists) return { error: "Este producto ya no está disponible." };
   await saveCart(changeQty(await readCart(), parsed.data.productId, parsed.data.qty));
   return { added: true };
+}
+
+export type StepState = { qty?: number; error?: string };
+
+/**
+ * "−  n  +" de la tarjeta (Brai, 13/12): suma o resta una unidad y devuelve cuántas quedaron.
+ * Al sumar respeta el stock de SM y el tope por línea (no ofrece lo que no se puede vender).
+ */
+export async function stepCartAction(_prev: StepState, form: FormData): Promise<StepState> {
+  const parsed = z
+    .object({ productId, delta: z.coerce.number().int().min(-1).max(1) })
+    .safeParse({ productId: form.get("productId"), delta: form.get("delta") });
+  if (!parsed.success || parsed.data.delta === 0) {
+    return { error: "No pudimos actualizarlo. Probá de nuevo." };
+  }
+  const { productId: id, delta } = parsed.data;
+  const cart = await readCart();
+  const current = lineQty(cart, id);
+  if (delta > 0) {
+    const [p] = await getCartProducts([id]);
+    if (!p) return { qty: current, error: "Este producto ya no está disponible." };
+    if (current >= maxSellable(p.availabilityInput, MAX_LINE_QTY)) {
+      return { qty: current, error: "No hay más unidades disponibles." };
+    }
+  }
+  const next = changeQty(cart, id, delta);
+  await saveCart(next);
+  return { qty: lineQty(next, id) };
 }
 
 export async function changeQtyAction(form: FormData): Promise<void> {
