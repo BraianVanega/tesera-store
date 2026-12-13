@@ -106,6 +106,11 @@ export function setQty(c: CartCookie, id: string, qty: number): CartCookie {
   return { ...c, lines: [...c.lines, { id, qty: q }] };
 }
 
+/** Unidades de un producto en el carrito (0 si no está). */
+export function lineQty(c: CartCookie, id: string): number {
+  return c.lines.find((l) => l.id === id)?.qty ?? 0;
+}
+
 export function cartUnits(c: CartCookie): number {
   return c.lines.reduce((acc, l) => acc + l.qty, 0);
 }

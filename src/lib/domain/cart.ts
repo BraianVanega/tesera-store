@@ -25,6 +25,14 @@ function dropshipStock(p: ProductLike): number {
   return Math.max(0, ...p.offers.filter((o) => o.mode === "DROPSHIP").map((o) => o.stock));
 }
 
+/**
+ * Cuántas unidades de un producto se pueden pedir: el stock DROPSHIP de SM, con el tope por línea
+ * del carrito. Lo usa el "−  n  +" de la tarjeta para no ofrecer más de lo que se puede vender.
+ */
+export function maxSellable(p: ProductLike, cap: number): number {
+  return Math.min(cap, dropshipStock(p));
+}
+
 export function planCart(lines: CartInputLine[], zone: Zone): CartPlan {
   const items: PlannedItem[] = [];
   const unavailable: CartPlan["unavailable"] = [];

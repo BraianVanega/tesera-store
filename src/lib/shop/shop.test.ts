@@ -6,6 +6,7 @@ import {
   MAX_CART_LINES,
   MAX_LINE_QTY,
   cartUnits,
+  lineQty,
   changeQty,
   normalizeCp,
   parseCart,
@@ -109,6 +110,8 @@ describe("cookie de carrito", () => {
       { id: "b", qty: 1 },
     ]);
     expect(cartUnits(c)).toBe(4);
+    expect(lineQty(c, "a")).toBe(3);
+    expect(lineQty(c, "z")).toBe(0);
     c = changeQty(c, "a", -3);
     expect(c.lines).toEqual([{ id: "b", qty: 1 }]);
     expect(setQty(c, "b", 99).lines).toEqual([{ id: "b", qty: MAX_LINE_QTY }]);

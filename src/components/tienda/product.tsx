@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import type { ProductBadge } from "@/lib/shop/view";
+import { maxSellable } from "@/lib/domain/cart";
 import { formatMoney } from "@/lib/shop/format";
+import { MAX_LINE_QTY } from "@/lib/shop/session";
 import { QuickAdd } from "./quick-add";
 
 const AMBIENT = new Set(["sh-glow", "sh-night", "sh-skin"]);
@@ -98,7 +100,11 @@ export function ProductCard({
       </Link>
       {badge.available && (
         <div className="m-qadd-zone">
-          <QuickAdd productId={product.id} name={product.name} />
+          <QuickAdd
+            productId={product.id}
+            name={product.name}
+            max={maxSellable(product.availabilityInput, MAX_LINE_QTY)}
+          />
         </div>
       )}
     </div>

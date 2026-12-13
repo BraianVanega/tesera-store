@@ -462,9 +462,46 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.m-qadd-done {
-  background: var(--accent);
+.m-qadd-step {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--primary-bg);
   color: var(--primary-fg);
+  box-shadow: 0 4px 14px rgba(27, 21, 18, 0.22);
+}
+.m-qadd-step button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.m-qadd-step button:hover:not(:disabled) {
+  background: var(--primary-hover-bg);
+  color: var(--primary-hover-fg);
+}
+.m-qadd-step button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.m-qadd-step button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.m-qadd-n {
+  min-width: 22px;
+  text-align: center;
+  font: 600 15px var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.p-card:has(.m-qadd-step) .m-quick {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .m-qadd {

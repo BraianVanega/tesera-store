@@ -151,13 +151,36 @@ test("apagar el modo discreto restaura el título real", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
 });
 
-test("tarjeta: el + agrega al carrito sin salir de la página", async ({ page }) => {
+test("tarjeta: + agrega y después − n + suma o quita sin salir de la página", async ({ page }) => {
   await page.goto("/sex-shop/lubricantes");
-  const add = page.getByRole("button", { name: /^Agregar .+ al carrito$/ }).first();
-  await add.click();
-  await expect(page.getByRole("button", { name: /: agregado al carrito$/ })).toBeVisible();
-  await expect(page).toHaveURL(/\/sex-shop\/lubricantes$/);
+  await page
+    .getByRole("button", { name: /^Agregar .+ al carrito$/ })
+    .first()
+    .click();
+  const qty = page.locator("[data-quick-qty]").first();
+  await expect(qty).toHaveText("1");
   await expect(page.getByRole("link", { name: "Carrito, 1 producto" })).toBeVisible();
+  await page
+    .getByRole("button", { name: /^Sumar uno de / })
+    .first()
+    .click();
+  await expect(qty).toHaveText("2");
+  await expect(page.getByRole("link", { name: "Carrito, 2 productos" })).toBeVisible();
+  await expect(page).toHaveURL(/\/sex-shop\/lubricantes$/);
+  // Al recargar, la tarjeta recuerda lo que hay en el pedido.
+  await page.reload();
+  await expect(page.locator("[data-quick-qty]").first()).toHaveText("2");
+  await page
+    .getByRole("button", { name: /^Quitar uno de / })
+    .first()
+    .click();
+  await expect(page.locator("[data-quick-qty]").first()).toHaveText("1");
+  await page
+    .getByRole("button", { name: /^Quitar uno de / })
+    .first()
+    .click();
+  await expect(page.locator("[data-quick-qty]")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Carrito, vacío" })).toBeVisible();
   // La tarjeta sigue llevando a la ficha.
   await page.locator(".p-card a").first().click();
   await expect(page).toHaveURL(/\/producto\//);

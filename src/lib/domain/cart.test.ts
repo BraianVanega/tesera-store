@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { ProductLike } from "./availability";
-import { freeShippingBase, planCart } from "./cart";
+import { freeShippingBase, maxSellable, planCart } from "./cart";
 
 const prod = (stock = 10, mode: "DROPSHIP" | "STOCK" = "DROPSHIP"): ProductLike => ({
   offers: [{ supplier: "SM", mode, stock }],
+});
+
+describe("tope de la tarjeta", () => {
+  it("el stock DROPSHIP de SM, con el tope por línea; sin oferta DROPSHIP, 0", () => {
+    expect(maxSellable(prod(3), 20)).toBe(3);
+    expect(maxSellable(prod(50), 20)).toBe(20);
+    expect(maxSellable(prod(9, "STOCK"), 20)).toBe(0);
+    expect(maxSellable({ offers: [] }, 20)).toBe(0);
+  });
 });
 
 describe("carrito (todo por dropship)", () => {
