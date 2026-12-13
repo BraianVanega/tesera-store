@@ -88,17 +88,15 @@ test("carrito en CABA: 24 h y barra de envío gratis", async ({ page, context })
   await expect(page.getByRole("switch", { name: "Prefiero recibir todo junto" })).toHaveCount(0);
 });
 
-test("interior: envío gratis desde su monto, en la ficha y en el carrito", async ({
-  page,
-  context,
-}) => {
+test("interior: el envío gratis aparece recién en el carrito", async ({ page, context }) => {
   const base = test.info().project.use.baseURL!;
   await context.addCookies([{ name: "tsr_zona", value: "INTERIOR:7600", url: base }]);
   await page.goto("/producto/gel-base-agua");
-  await expect(page.getByText(/Gratis desde \$\s60\.000/)).toBeVisible();
   await expect(
-    page.getByText("Sumando este producto, te faltan $ 48.100 para el envío gratis"),
+    page.getByText("El costo del envío lo ves en el carrito, antes de pagar."),
   ).toBeVisible();
+  await expect(page.getByText(/envío gratis/i)).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
   await page.getByRole("button", { name: "agregar al carrito" }).click();
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
   await page.goto("/carrito");

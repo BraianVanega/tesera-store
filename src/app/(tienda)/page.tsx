@@ -14,8 +14,14 @@ import { PinIcon } from "@/components/ui/icons";
 import { CATEGORIES, isCategory } from "@/lib/catalog/categories";
 import { env } from "@/lib/env";
 import { organizationLd, websiteLd } from "@/lib/seo/jsonld";
-import { getCatalog, getFreeShipping, readZone } from "@/lib/shop/data";
-import { categoryCovers, homeCombos, homePicks, productBadge, shippingCopy } from "@/lib/shop/view";
+import { getCatalog, readZone } from "@/lib/shop/data";
+import {
+  SHIPPING_BAND,
+  categoryCovers,
+  homeCombos,
+  homePicks,
+  productBadge,
+} from "@/lib/shop/view";
 
 const CATEGORY_NOTES: Record<string, string> = {
   succionadores: "estimulación suave",
@@ -131,9 +137,8 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <div className="mt-10 grid lg:mt-[72px] lg:grid-cols-2">
         <section aria-label="Envíos" className="t-dark bg-dark text-text">
           <div className="flex h-full flex-col justify-center gap-3.5 px-5 py-10 lg:ml-auto lg:max-w-[640px] lg:gap-[18px] lg:px-14 lg:py-20">
-            <Suspense fallback={<ShippingBand copy={shippingCopy(null)} />}>
-              <ShippingBandForZone />
-            </Suspense>
+            <p className="m-eyebrow">{SHIPPING_BAND.eyebrow}</p>
+            <h2 className="m-h2 !text-[40px] lg:!text-[64px]">{SHIPPING_BAND.title}</h2>
           </div>
         </section>
 
@@ -318,22 +323,5 @@ function CategoryGrid({ covers }: { covers: Record<string, string> }) {
         );
       })}
     </div>
-  );
-}
-
-async function ShippingBandForZone() {
-  const [zone, free] = await Promise.all([readZone(), getFreeShipping()]);
-  return <ShippingBand copy={shippingCopy(zone, free)} />;
-}
-
-function ShippingBand({ copy }: { copy: ReturnType<typeof shippingCopy> }) {
-  return (
-    <>
-      <p className="m-eyebrow">{copy.eyebrow}</p>
-      <h2 className="m-h2 !text-[40px] lg:!text-[64px]">{copy.title}</h2>
-      <p className="m-0 max-w-[36ch] text-base leading-normal text-text-2 lg:text-lg">
-        {copy.text}
-      </p>
-    </>
   );
 }

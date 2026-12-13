@@ -1,10 +1,7 @@
-import { config } from "../config";
-import type { FreeThresholds } from "../domain/free-shipping";
 import { availability, inStock } from "../domain/availability";
 import { CATEGORIES, CATEGORY_COVERS, HOME_COMBOS_ORDER } from "../catalog/categories";
 import type { CatalogProduct } from "../catalog/queries";
-import { formatMoney } from "./format";
-import { type ShopZone, zoneLabel } from "./session";
+import type { ShopZone } from "./session";
 
 /**
  * Modelos de vista de la tienda: traducen lo que decide el dominio (availability, pricing) a
@@ -117,75 +114,27 @@ export function homeCombos(
     .slice(0, count);
 }
 
-// ── Textos de envío por zona ─────────────────────────
+// ── Textos de envío ─────────────────────────
 
-export type ShippingCopy = { eyebrow: string; title: string; text: string };
+/**
+ * Banda de envíos de la home (Brai, 13/12): solo que entregamos a todo el país. El envío gratis y
+ * cuánto falta para llegar se muestran en el carrito, cuando el cliente ya armó su pedido.
+ */
+export const SHIPPING_BAND = { eyebrow: "envíos", title: "entregamos a todo el país" } as const;
 
-const money = formatMoney;
-
-/** "Gratis desde $ X en CABA y desde $ Y en GBA. " (vacío si ninguna de las dos tiene). */
-export function ambaFreeText(f: FreeThresholds): string {
-  const parts = [
-    f.CABA != null ? `desde ${money(f.CABA)} en CABA` : null,
-    f.GBA != null ? `desde ${money(f.GBA)} en GBA` : null,
-  ].filter(Boolean);
-  return parts.length ? `Gratis ${parts.join(" y ")}. ` : "";
-}
-
-/** Banda de envíos de la home. Montos: los calculados (`getFreeShipping()`). */
-export function shippingCopy(
-  zone: ShopZone | null,
-  f: FreeThresholds = config.freeShipping,
-): ShippingCopy {
-  if (!zone) {
-    return {
-      eyebrow: "envíos",
-      title: "envío gratis según tu zona",
-      text: "Ingresá tu CP y te mostramos desde qué monto no pagás envío.",
-    };
-  }
-  if (zone.zone === "AMBA") {
-    const own = zoneLabel(zone) === "CABA" ? f.CABA : f.GBA;
-    return {
-      eyebrow: "caba y gba",
-      title: own != null ? `gratis desde ${money(own)}` : config.delivery.AMBA.toLowerCase(),
-      text: `${ambaFreeText(f)}${config.delivery.AMBA}.`,
-    };
-  }
-  if (f.INTERIOR != null) {
-    return {
-      eyebrow: "todo el país",
-      title: `gratis desde ${money(f.INTERIOR)}`,
-      text: "En caja neutra, a todo el país. El plazo es el del transporte: lo ves antes de pagar.",
-    };
-  }
-  return {
-    eyebrow: "todo el país",
-    title: "envíos a todo el país",
-    text: "En caja neutra. El plazo y el costo son los del transporte: los ves antes de pagar.",
-  };
-}
-
-/** Caja de envío de la ficha según lo que decidió availability(). */
+/**
+ * Caja de envío de la ficha según lo que decidió availability(). Sin montos de envío gratis: eso
+ * vive en el carrito (Brai, 13/12).
+ */
 export function deliveryNote(
   badge: ProductBadge,
   zone: ShopZone | null,
-  f: FreeThresholds = config.freeShipping,
 ): { title: string; text: string } {
-  if (!zone) return { title: NO_ZONE_TEXT, text: "Con tu CP te mostramos plazo y costo de envío." };
+  if (!zone) return { title: NO_ZONE_TEXT, text: "Con tu CP te mostramos el plazo de entrega." };
   if (!badge.available)
     return {
       title: UNAVAILABLE_TEXT,
       text: "Ahora no podemos despacharlo. Mirá el resto del catálogo.",
     };
-  if (zone.zone === "AMBA") {
-    return { title: badge.text, text: `${ambaFreeText(f)}Si no, lo ves al elegir el envío.` };
-  }
-  if (f.INTERIOR != null) {
-    return {
-      title: badge.text,
-      text: `Gratis desde ${money(f.INTERIOR)}. Si no, pagás el costo cotizado según tu CP y lo ves antes de pagar.`,
-    };
-  }
-  return { title: badge.text, text: "Pagás el costo cotizado según tu CP. Lo ves antes de pagar." };
+  return { title: badge.text, text: "El costo del envío lo ves en el carrito, antes de pagar." };
 }
