@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogProduct } from "../catalog/queries";
-import { buildCartView, productFreeShipping, zoneWhere } from "./cart-view";
+import { buildCartView, zoneWhere } from "./cart-view";
 import { MAX_LINE_QTY } from "./session";
 
 const p = (id: string, price: number, sm: number): CatalogProduct => ({
@@ -88,24 +88,6 @@ describe("vista del carrito", () => {
     // Sin montos: los de respaldo de config (el interior también tiene).
     expect(buildCartView(cart([["vib", 1]]), products, MDP).freeShipping.kind).toBe("bar");
     expect(zoneWhere(CABA)).toBe("CABA");
-  });
-
-  it("barra de la ficha: el carrito más este producto", () => {
-    const inCart = buildCartView(cart([["gel", 1]]), products, GBA, F);
-    expect(inCart.listBase).toBe(11_900);
-    // Ya está en el carrito: la barra del carrito tal cual.
-    expect(productFreeShipping(inCart, gel, GBA, F)).toEqual(inCart.freeShipping);
-    // Sumándolo: 11.900 + 42.500 ya pasa los 40.000.
-    expect(productFreeShipping(inCart, vib, GBA, F)).toMatchObject({
-      isFree: true,
-      text: "Con este producto, tu pedido tiene envío gratis",
-    });
-    const empty = buildCartView(cart([]), products, GBA, F);
-    expect(productFreeShipping(empty, gel, GBA, F).text).toBe(
-      nbsp("Sumando este producto, te faltan $ 28.100 para el envío gratis"),
-    );
-    // Zona sin envío gratis: sin barra.
-    expect(productFreeShipping(empty, gel, MDP, F).kind).toBe("none");
   });
 
   it("más unidades que el stock de SM → la línea queda afuera; tope de cantidad", () => {

@@ -403,8 +403,72 @@
     transition: opacity 200ms var(--ease);
   }
   .p-card:hover .m-quick,
-  .p-card:focus-visible .m-quick {
+  .p-card:focus-within .m-quick {
     opacity: 1;
+  }
+}
+/* Botón "+" de la tarjeta (Brai, 13/12): capa del tamaño de la foto, solo el botón recibe clics. */
+.m-qadd-zone {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  aspect-ratio: 4 / 5;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .m-qadd-zone {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+}
+.p-card:has(.m-qadd) .m-quick {
+  right: 66px; /* "ver opciones" deja lugar al + */
+}
+.m-qadd-form {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  pointer-events: auto;
+}
+.m-qadd {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+  box-shadow: 0 4px 14px rgba(27, 21, 18, 0.22);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ease),
+    transform 200ms var(--ease);
+}
+.m-qadd:hover {
+  background: var(--primary-hover-bg);
+  color: var(--primary-hover-fg);
+}
+.m-qadd:active {
+  transform: scale(0.92);
+}
+.m-qadd:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.m-qadd:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.m-qadd-done {
+  background: var(--accent);
+  color: var(--primary-fg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-qadd {
+    transition: none;
   }
 }
 

@@ -88,17 +88,15 @@ test("carrito en CABA: 24 h y barra de envío gratis", async ({ page, context })
   await expect(page.getByRole("switch", { name: "Prefiero recibir todo junto" })).toHaveCount(0);
 });
 
-test("interior: envío gratis desde su monto, en la ficha y en el carrito", async ({
-  page,
-  context,
-}) => {
+test("interior: el envío gratis aparece recién en el carrito", async ({ page, context }) => {
   const base = test.info().project.use.baseURL!;
   await context.addCookies([{ name: "tsr_zona", value: "INTERIOR:7600", url: base }]);
   await page.goto("/producto/gel-base-agua");
-  await expect(page.getByText(/Gratis desde \$\s60\.000/)).toBeVisible();
   await expect(
-    page.getByText("Sumando este producto, te faltan $ 48.100 para el envío gratis"),
+    page.getByText("El costo del envío lo ves en el carrito, antes de pagar."),
   ).toBeVisible();
+  await expect(page.getByText(/envío gratis/i)).toHaveCount(0);
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
   await page.getByRole("button", { name: "agregar al carrito" }).click();
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
   await page.goto("/carrito");
@@ -151,4 +149,16 @@ test("apagar el modo discreto restaura el título real", async ({ page }) => {
   await expect(page).toHaveTitle(real);
   await expect(icon).toHaveAttribute("href", realIcon!);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "claro");
+});
+
+test("tarjeta: el + agrega al carrito sin salir de la página", async ({ page }) => {
+  await page.goto("/sex-shop/lubricantes");
+  const add = page.getByRole("button", { name: /^Agregar .+ al carrito$/ }).first();
+  await add.click();
+  await expect(page.getByRole("button", { name: /: agregado al carrito$/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/sex-shop\/lubricantes$/);
+  await expect(page.getByRole("link", { name: "Carrito, 1 producto" })).toBeVisible();
+  // La tarjeta sigue llevando a la ficha.
+  await page.locator(".p-card a").first().click();
+  await expect(page).toHaveURL(/\/producto\//);
 });

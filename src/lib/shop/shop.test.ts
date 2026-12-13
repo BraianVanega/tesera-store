@@ -23,8 +23,7 @@ import {
   homeCombos,
   homePicks,
   productBadge,
-  shippingCopy,
-  ambaFreeText,
+  SHIPPING_BAND,
   stockFirst,
 } from "./view";
 
@@ -262,28 +261,18 @@ describe("orden del catálogo", () => {
 });
 
 describe("textos de envío", () => {
-  it("montos vigentes según zona", () => {
-    const F = { CABA: 30_000, GBA: 40_000, INTERIOR: 60_000 };
-    expect(shippingCopy(null, F).title).toBe("envío gratis según tu zona");
-    expect(shippingCopy(MDP, F).title).toBe("gratis desde $\u00a060.000");
-    expect(shippingCopy(CABA, F).title).toBe("gratis desde $\u00a030.000");
-    expect(shippingCopy(GBA, F).title).toBe("gratis desde $\u00a040.000");
-    expect(shippingCopy(CABA, F).text).toMatch(
-      /desde \$\u00a030\.000 en CABA y desde \$\u00a040\.000 en GBA/,
+  it("la home solo dice que entregamos a todo el país; la ficha no habla de envío gratis", () => {
+    expect(SHIPPING_BAND).toEqual({ eyebrow: "envíos", title: "entregamos a todo el país" });
+    const texts = [null, MDP, CABA, GBA, INT].flatMap((z) =>
+      [product({ sm: 2 }), product()].map((p) => deliveryNote(productBadge(p, z), z).text),
     );
-    // Sin monto en la zona.
-    const none = { CABA: null, GBA: 40_000, INTERIOR: null };
-    expect(shippingCopy(INT, none).title).toBe("envíos a todo el país");
-    expect(shippingCopy(CABA, none).title).toBe("llega en 24 h");
-    expect(ambaFreeText({ CABA: null, GBA: null, INTERIOR: 1 })).toBe("");
-    expect(deliveryNote(productBadge(product({ sm: 2 }), INT), INT, none).text).toMatch(
-      /^Pagás el costo/,
+    expect(texts.join(" ")).not.toMatch(/gratis|\$/i);
+    expect(deliveryNote(productBadge(product({ sm: 2 }), INT), INT).text).toBe(
+      "El costo del envío lo ves en el carrito, antes de pagar.",
     );
-    expect(deliveryNote(productBadge(product({ sm: 2 }), INT), INT, F).text).toMatch(
-      /^Gratis desde \$\u00a060\.000/,
+    expect(deliveryNote(productBadge(product(), null), null).text).toBe(
+      "Con tu CP te mostramos el plazo de entrega.",
     );
-    // Sin montos: los de respaldo de config.
-    expect(shippingCopy(GBA).title).toContain("50.000");
   });
   it("caja de envío de la ficha", () => {
     const note = (p: CatalogProduct, z: Parameters<typeof productBadge>[1]) =>
@@ -296,7 +285,7 @@ describe("textos de envío", () => {
   });
   it("nunca dice 'encargo' ni 'recargo' de cara al cliente", () => {
     const all = [null, MDP, CABA, GBA, INT].flatMap((z) => [
-      ...Object.values(shippingCopy(z)),
+      ...Object.values(SHIPPING_BAND),
       ...[product({ sm: 1 }), product()].flatMap((p) =>
         Object.values(deliveryNote(productBadge(p, z), z)),
       ),

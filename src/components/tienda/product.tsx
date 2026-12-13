@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CatalogProduct } from "@/lib/catalog/queries";
 import type { ProductBadge } from "@/lib/shop/view";
 import { formatMoney } from "@/lib/shop/format";
+import { QuickAdd } from "./quick-add";
 
 const AMBIENT = new Set(["sh-glow", "sh-night", "sh-skin"]);
 
@@ -55,7 +56,8 @@ export function Badge({ badge, className = "" }: { badge: ProductBadge; classNam
 
 /**
  * Tarjeta de producto (Brai, 11/12): cada una en su recuadro gris cálido para que se distingan,
- * foto, nombre (máx. 2 líneas) y un solo precio. Sin descripción.
+ * foto, nombre (máx. 2 líneas) y un solo precio. Sin descripción. Con stock, botón "+" sobre la
+ * foto para agregar sin entrar a la ficha (Brai, 13/12): va al lado del link, no adentro.
  */
 export function ProductCard({
   product,
@@ -69,30 +71,37 @@ export function ProductCard({
   className?: string;
 }) {
   return (
-    <Link
-      href={`/producto/${product.slug}`}
-      className={`p-card flex flex-col gap-3 rounded-[22px] bg-surface p-2 pb-4 text-text no-underline lg:p-2.5 lg:pb-5 ${badge.available ? "" : "opacity-70"} ${className}`}
-    >
-      <ProductMedia product={product} sizes={sizes}>
-        <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 lg:top-3 lg:left-3">
-          <Badge badge={badge} />
-          {product.lowStock && badge.available && (
-            <span className="b b-envio">Últimas unidades</span>
-          )}
-        </span>
-        <span className="m-quick max-lg:!hidden">ver opciones</span>
-      </ProductMedia>
-      <div className="flex flex-1 flex-col gap-1.5 px-1.5 lg:px-2">
-        <span className="line-clamp-2 text-[15px] leading-snug font-medium lowercase first-letter:uppercase lg:text-base">
-          {product.name}
-        </span>
-        {badge.available && (
-          <span className="mt-auto text-[17px] font-semibold lg:text-lg">
-            {formatMoney(product.price)}
+    <div className={`p-card relative ${className}`}>
+      <Link
+        href={`/producto/${product.slug}`}
+        className={`flex h-full flex-col gap-3 rounded-[22px] bg-surface p-2 pb-4 text-text no-underline lg:p-2.5 lg:pb-5 ${badge.available ? "" : "opacity-70"}`}
+      >
+        <ProductMedia product={product} sizes={sizes}>
+          <span className="absolute top-2.5 left-2.5 flex flex-col items-start gap-1.5 lg:top-3 lg:left-3">
+            <Badge badge={badge} />
+            {product.lowStock && badge.available && (
+              <span className="b b-envio">Últimas unidades</span>
+            )}
           </span>
-        )}
-      </div>
-    </Link>
+          <span className="m-quick max-lg:!hidden">ver opciones</span>
+        </ProductMedia>
+        <div className="flex flex-1 flex-col gap-1.5 px-1.5 lg:px-2">
+          <span className="line-clamp-2 text-[15px] leading-snug font-medium lowercase first-letter:uppercase lg:text-base">
+            {product.name}
+          </span>
+          {badge.available && (
+            <span className="mt-auto text-[17px] font-semibold lg:text-lg">
+              {formatMoney(product.price)}
+            </span>
+          )}
+        </div>
+      </Link>
+      {badge.available && (
+        <div className="m-qadd-zone">
+          <QuickAdd productId={product.id} name={product.name} />
+        </div>
+      )}
+    </div>
   );
 }
 

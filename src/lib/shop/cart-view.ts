@@ -121,27 +121,6 @@ export function freeShippingView(
   };
 }
 
-/**
- * Barra de la ficha: el carrito más este producto (si todavía no está), para mostrar cuánto
- * acerca al envío gratis sumarlo.
- */
-export function productFreeShipping(
-  cart: CartView,
-  product: { id: string; price: number },
-  zone: ShopZone,
-  thresholds: FreeThresholds,
-): FreeShippingView {
-  const inCart = cart.items.some((i) => i.product.id === product.id);
-  const v = freeShippingView(cart.listBase + (inCart ? 0 : product.price), zone, thresholds);
-  if (v.kind === "none" || inCart) return v;
-  return {
-    ...v,
-    text: v.isFree
-      ? "Con este producto, tu pedido tiene envío gratis"
-      : `Sumando este producto, te faltan ${formatMoney(v.remaining)} para el envío gratis`,
-  };
-}
-
 /** "CABA", "GBA" o "el resto del país" (para textos: "en …"). */
 export function zoneWhere(zone: ShopZone): string {
   const label = zoneLabel(zone);
