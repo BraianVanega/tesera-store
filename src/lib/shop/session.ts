@@ -7,7 +7,8 @@ import { detectZone, isCaba, postalNumber } from "../domain/zone";
  * - `tsr_zona`: CP y zona (no es PII fuerte).
  * - `tsr_carrito`: ids y cantidades, sin nombres de producto.
  * - `tsr_discreto`: modo discreto (lo lee un script inline antes del primer pintado).
- * No son httpOnly a propósito: "Salir ya" las borra del lado del cliente en el acto.
+ * No son httpOnly a propósito: el cliente las lee (cantidad en las tarjetas) y el antifaz
+ * flotante escribe la del modo discreto.
  * Todo lo que se lee de una cookie pasa por Zod: la cookie es input externo.
  */
 

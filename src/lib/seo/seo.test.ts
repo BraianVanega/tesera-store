@@ -242,7 +242,7 @@ describe("páginas de ayuda", () => {
     expect(caba!.freeFrom).toMatch(/30\.000/);
     expect(gba!.freeFrom).toMatch(/40\.000/);
     expect(interior!.freeFrom).toBe("Se cotiza con tu CP");
-    expect(shippingTable()[2]!.freeFrom).toMatch(/60\.000/); // respaldo de config
+    expect(shippingTable()[2]!.freeFrom).toMatch(/80\.000/); // respaldo de config
   });
   it("lista de montos y pregunta del costo del envío", () => {
     expect(freeShippingList({ CABA: null, GBA: null, INTERIOR: null })).toBe("");

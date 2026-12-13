@@ -78,8 +78,15 @@ export function CheckoutFlow(p: CheckoutProps) {
       setErrors({});
       setNotice(null);
       setChoices(r.choices);
+      // Arranca en la opción gratis a domicilio (si hay), si no en la gratis, si no en la primera.
       setShip((cur) =>
-        r.choices.some((c) => c.code === cur) ? cur : (r.choices[0]?.code ?? null),
+        r.choices.some((c) => c.code === cur)
+          ? cur
+          : ((
+              r.choices.find((c) => c.free && !c.toAgency) ??
+              r.choices.find((c) => c.free) ??
+              r.choices[0]
+            )?.code ?? null),
       );
       setStep((s) => Math.max(s, 2));
     });
@@ -107,7 +114,7 @@ export function CheckoutFlow(p: CheckoutProps) {
         {STEPS.map((label, i) => (
           <li
             key={label}
-            className={`m-step${i + 1 <= step ? "on" : ""}`}
+            className={i + 1 <= step ? "m-step on" : "m-step"}
             aria-current={i + 1 === step ? "step" : undefined}
           >
             <span>
@@ -234,7 +241,7 @@ export function CheckoutFlow(p: CheckoutProps) {
               type="button"
               role="radio"
               aria-checked={ship === c.code}
-              className={`m-opt${ship === c.code ? "on" : ""}`}
+              className={ship === c.code ? "m-opt on" : "m-opt"}
               onClick={() => pickShipping(c)}
             >
               <span className="m-radio" />
@@ -307,7 +314,7 @@ export function CheckoutFlow(p: CheckoutProps) {
               type="button"
               role="radio"
               aria-checked={method === o.id}
-              className={`m-opt${method === o.id ? "on" : ""}`}
+              className={method === o.id ? "m-opt on" : "m-opt"}
               onClick={() => setMethod(o.id)}
             >
               <span className="m-radio" />
@@ -371,7 +378,7 @@ export function CheckoutFlow(p: CheckoutProps) {
           <span>{p.subtotal}</span>
         </div>
         <div className="m-row">
-          <span className="m-row-k">Envío</span>
+          <span className="m-row-k">{selected?.difference ? "Diferencia de envío" : "Envío"}</span>
           <span>{selected ? selected.charged : "En el paso de envío"}</span>
         </div>
         {step === 3 && method === "TRANSFER" && selected?.discount ? (

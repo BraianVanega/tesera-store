@@ -128,9 +128,11 @@ export function buildCheckout(
   const choices = quotedShippingChoices(quoted, freeShipping).map((o) => ({
     code: o.code,
     label: quotedLabel(o),
-    detail: o.toAgency
-      ? `Retirás con tu DNI. ${days(o.minDays, o.maxDays)}.`
-      : `${days(o.minDays, o.maxDays)}.`,
+    detail:
+      (o.toAgency
+        ? `Retirás con tu DNI. ${days(o.minDays, o.maxDays)}.`
+        : `${days(o.minDays, o.maxDays)}.`) +
+      (freeShipping && o.charged > 0 ? " Con tu envío gratis, pagás solo la diferencia." : ""),
     charged: o.charged,
     cost: o.cost,
     toAgency: o.toAgency,

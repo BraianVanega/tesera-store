@@ -3,7 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { syncDiscreetAction } from "@/app/(tienda)/cuenta/actions";
-import { CloseIcon, EyeIcon } from "@/components/ui/icons";
+import { EyeIcon } from "@/components/ui/icons";
+import { MaskMark } from "./mask-mark";
 import { discreteGuard } from "@/lib/discrete/guard";
 import { COOKIES, COOKIE_MAX_AGE, DISCRETE } from "@/lib/shop/constants";
 
@@ -53,20 +54,33 @@ export function DiscreteSync() {
   return null;
 }
 
-/** Ojo del header. */
-export function DiscreteToggle() {
+/**
+ * Antifaz flotante (Brai, 13/12): prende y apaga el modo discreto desde cualquier página. En el
+ * celular es un círculo con el antifaz; en la compu, una píldora con el antifaz y el texto. Con el
+ * modo prendido, el antifaz pasa a tonos neutros. Va abajo a la izquierda (a la derecha están los
+ * "+" de las tarjetas) y en el carrito y el checkout sube para no tapar la barra fija.
+ */
+/** Páginas con barra fija abajo (botón de pagar): el antifaz sube para no taparla. */
+const RAISED = new Set(["/carrito", "/checkout"]);
+
+export function DiscreteFab() {
   const on = useDiscrete();
+  const pathname = usePathname();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label="Modo discreto"
-      title="Modo discreto"
-      className="m-icon-btn"
+      title={on ? "Volver al modo normal" : "Modo discreto"}
+      className={RAISED.has(pathname) ? "m-fab m-fab-up" : "m-fab"}
+      data-discrete-fab=""
       onClick={() => setDiscrete(!on)}
     >
-      <EyeIcon slashed={on} />
+      <MaskMark className="m-fab-mask" />
+      <span className="m-fab-text" aria-hidden="true">
+        {on ? "modo normal" : "modo discreto"}
+      </span>
     </button>
   );
 }
@@ -84,27 +98,6 @@ export function DiscreteTry() {
     >
       <EyeIcon size={20} slashed={on} />
       {on ? "volver al modo normal" : "probar el modo discreto"}
-    </button>
-  );
-}
-
-/** "Salir ya": borra carrito y zona y se va a un sitio neutro sin dejar esta página en el historial. */
-export function ExitNow() {
-  return (
-    <button
-      type="button"
-      className="m-pill only-discreto fixed right-4 bottom-4 z-50 min-h-12 shadow-lg"
-      onClick={() => {
-        writeCookie(COOKIES.cart, null);
-        writeCookie(COOKIES.zone, null);
-        try {
-          sessionStorage.clear();
-        } catch {}
-        location.replace(DISCRETE.exitUrl);
-      }}
-    >
-      <CloseIcon />
-      Salir ya
     </button>
   );
 }

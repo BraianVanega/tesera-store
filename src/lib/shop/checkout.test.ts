@@ -50,7 +50,7 @@ const quoted: QuotedOption[] = [
 ];
 
 describe("checkout (todo cotizado por SM)", () => {
-  it("GBA sobre el umbral: la más barata gratis, las demás pagan la diferencia", () => {
+  it("GBA sobre el umbral: gratis hasta el domicilio más barato, lo demás paga la diferencia", () => {
     const c = buildCheckout(cart([["vib", 1]]), products, GBA, quoted, {
       CABA: 30_000,
       GBA: 40_000,
@@ -64,8 +64,13 @@ describe("checkout (todo cotizado por SM)", () => {
       ["ca-cp-suc", "Retiro en sucursal de Correo", 1_185, 8_270],
       ["ca-cp-dom", "Correo a domicilio", 6_218, 13_303],
     ]);
-    expect(c.choices[1].detail).toBe("Retirás con tu DNI. 3 a 6 días hábiles.");
-    expect(c.choices[2].detail).toBe("3 días hábiles.");
+    expect(c.choices[0].detail).toBe("1 a 2 días hábiles.");
+    expect(c.choices[1].detail).toBe(
+      "Retirás con tu DNI. 3 a 6 días hábiles. Con tu envío gratis, pagás solo la diferencia.",
+    );
+    expect(c.choices[2].detail).toBe(
+      "3 días hábiles. Con tu envío gratis, pagás solo la diferencia.",
+    );
     expect(needsQuote(c)).toBe(true);
     expect(shipmentLines(c)).toEqual(["vib × 1"]);
     expect(c.lines[0]!.source).toBe("DROPSHIP");

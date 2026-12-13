@@ -28,7 +28,7 @@ const cookieOptions = {
   maxAge: COOKIE_MAX_AGE,
   sameSite: "lax" as const,
   secure: process.env.NODE_ENV === "production",
-  httpOnly: false, // "Salir ya" las borra desde el cliente
+  httpOnly: false, // el "−  n  +" de las tarjetas lee el carrito desde el cliente
 };
 
 async function saveCart(cart: CartCookie) {

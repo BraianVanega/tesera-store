@@ -43,6 +43,8 @@ export type ChoiceView = {
   toAgency: boolean;
   charged: string;
   free: boolean;
+  /** El pedido tiene envío gratis pero esta opción cuesta más: paga solo la diferencia. */
+  difference: boolean;
   totalMp: string;
   totalTransfer: string;
   /** Bienvenida del club pagando por transferencia ("" si no hay). */
@@ -93,6 +95,7 @@ function views(c: CheckoutPlan, club?: ClubContext): ChoiceView[] {
       toAgency: ch.toAgency,
       charged: ch.charged === 0 ? "Gratis" : formatMoney(ch.charged),
       free: ch.charged === 0,
+      difference: c.freeShipping && ch.charged > 0,
       totalMp: formatMoney(mp.total),
       totalTransfer: formatMoney(tr.total),
       discount: tr.discount ? formatMoney(tr.discount) : "",
