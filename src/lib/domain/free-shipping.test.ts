@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogMarginPct,
-  cheapestPrice,
   computeThresholds,
   freeShippingProgress,
   parseFreeShippingRecord,
@@ -61,8 +60,6 @@ describe("envío gratis calculado", () => {
   });
 
   it("cotizaciones: la opción más barata; en la zona, el CP más caro", () => {
-    expect(cheapestPrice([{ price: 9_000 }, { price: 7_700 }])).toBe(7_700);
-    expect(cheapestPrice([])).toBeNull();
     expect(zoneCost([7_700, null, 8_000])).toBe(8_000);
     expect(zoneCost([null])).toBeNull();
   });

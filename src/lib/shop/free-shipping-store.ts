@@ -1,8 +1,8 @@
 import type { PrismaClient } from "@prisma/client";
+import { freeShippingCap } from "../domain/shipping";
 import { config } from "../config";
 import {
   catalogMarginPct,
-  cheapestPrice,
   computeThresholds,
   FREE_SHIPPING_KEYS,
   type FreeShippingKey,
@@ -30,7 +30,9 @@ export async function loadFreeThresholds(db: PrismaClient): Promise<FreeThreshol
 }
 
 /** Cotizador mínimo que necesita el recálculo (el de SM en producción; uno falso en los tests). */
-export type ReferenceQuoter = (cp: string) => Promise<{ options: { price: number }[] }>;
+export type ReferenceQuoter = (
+  cp: string,
+) => Promise<{ options: { price: number; toAgency: boolean }[] }>;
 
 /** Precio y costo de SM de cada producto publicado con stock (sin combos: sus partes ya cuentan). */
 async function catalogPrices(db: PrismaClient, now: Date) {
@@ -68,7 +70,8 @@ export async function recalcFreeShipping(
   const failedCps: string[] = [];
   const priceFor = async (cp: string) => {
     try {
-      return cheapestPrice((await quote(cp)).options);
+      // Lo que se regala: hasta el domicilio más barato (domain/shipping.ts).
+      return freeShippingCap((await quote(cp)).options);
     } catch {
       failedCps.push(cp);
       return null;

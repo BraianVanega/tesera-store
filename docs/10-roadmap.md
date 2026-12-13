@@ -75,7 +75,7 @@ Fuera de alcance de v1: facturación electrónica ARCA, verificación formal de 
 ## Fase 5 · Checkout y pagos
 - _Definido por Brai (26/11):_
   - Cadete en MdP: **$ 2.500 por tanda**, gratis cada tanda desde $ 15.000.
-  - Envío gratis en AMBA: **solo la opción más barata** queda en $ 0; las demás pagan la diferencia.
+  - Envío gratis: ~~solo la opción más barata en $ 0~~ → desde el 13/12, gratis hasta el domicilio más barato (sucursal y domicilio estándar en $ 0); lo más caro paga la diferencia.
   - Comprobante de transferencia: **por WhatsApp** (la subida a Blob se sacó el 10/12).
   - MP se integra con ayuda del MCP oficial (`.mcp.json`).
 - [x] Checkout 3 pasos (`/checkout`); cotización de checkout con calle, número y sucursal; se guarda `quoteId`/`agencyId`. Todo se recalcula en el servidor (`createOrder`); la reserva de stock local es atómica (no sobrevende con dos compras simultáneas).

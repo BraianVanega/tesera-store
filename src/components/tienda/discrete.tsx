@@ -58,8 +58,11 @@ export function DiscreteSync() {
  * Antifaz flotante (Brai, 13/12): prende y apaga el modo discreto desde cualquier página. En el
  * celular es un círculo con el antifaz; en la compu, una píldora con el antifaz y el texto. Con el
  * modo prendido, el antifaz pasa a tonos neutros. Va abajo a la izquierda (a la derecha están los
- * "+" de las tarjetas) y en el carrito sube para no tapar el botón fijo.
+ * "+" de las tarjetas) y en el carrito y el checkout sube para no tapar la barra fija.
  */
+/** Páginas con barra fija abajo (botón de pagar): el antifaz sube para no taparla. */
+const RAISED = new Set(["/carrito", "/checkout"]);
+
 export function DiscreteFab() {
   const on = useDiscrete();
   const pathname = usePathname();
@@ -70,7 +73,7 @@ export function DiscreteFab() {
       aria-checked={on}
       aria-label="Modo discreto"
       title={on ? "Volver al modo normal" : "Modo discreto"}
-      className={`m-fab ${pathname === "/carrito" ? "m-fab-up" : ""}`}
+      className={RAISED.has(pathname) ? "m-fab m-fab-up" : "m-fab"}
       data-discrete-fab=""
       onClick={() => setDiscrete(!on)}
     >

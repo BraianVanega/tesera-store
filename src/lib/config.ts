@@ -16,14 +16,15 @@ export const config = {
    * guardan en la base; estos son solo el respaldo si todavía no hay cálculo guardado.
    */
   freeShipping: {
-    CABA: 45_000,
-    GBA: 50_000,
-    INTERIOR: 60_000,
+    CABA: 50_000,
+    GBA: 65_000,
+    INTERIOR: 80_000,
   } as Record<"CABA" | "GBA" | "INTERIOR", number | null>,
 
   /**
    * Cómo se calcula el envío gratis. Brai, 11/12: el pedido tiene que dejar al menos `floorPct` de
-   * ganancia después de pagar el envío más barato y el cargo de SM. CP de referencia para cotizar:
+   * ganancia después de pagar el envío y el cargo de SM. Desde el 13/12 el envío gratis es también
+   * a domicilio, así que se calcula con el domicilio más barato (`freeShippingCap`). CP de referencia para cotizar:
    * en el interior se toma el más caro de los tres.
    */
   freeShippingRule: {

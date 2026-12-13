@@ -111,12 +111,18 @@ test("GBA: opciones reales de SM, la más barata gratis y retiro en sucursal", a
   await fillData(page, { province: "Buenos Aires" });
   await page.getByRole("button", { name: "Continuar al envío" }).click();
 
-  await expect(page.getByRole("radio", { name: /Envío rápido a domicilio/ })).toContainText(
-    "Gratis",
-  );
+  // Envío gratis también a domicilio: arranca elegida la opción gratis a domicilio, y se ve.
+  const home = page.getByRole("radio", { name: /Envío rápido a domicilio/ });
+  await expect(home).toContainText("Gratis");
+  await expect(home).toHaveAttribute("aria-checked", "true");
+  await expect(home).toHaveClass(/\bm-opt on\b/);
   const suc = page.getByRole("radio", { name: /Retiro en sucursal/ });
-  await expect(suc).toContainText("$ 1.185"); // 8.270 − 7.085
+  await expect(suc).toContainText("$ 1.185"); // 8.270 − 7.085 (el domicilio más barato)
+  await expect(suc).toContainText("pagás solo la diferencia");
   await suc.click();
+  await expect(suc).toHaveClass(/\bm-opt on\b/);
+  await expect(home).not.toHaveClass(/\bon\b/);
+  await expect(page.getByText("Diferencia de envío")).toBeVisible();
   const continuar = page.getByRole("button", { name: "Continuar al pago" });
   await expect(continuar).toBeDisabled(); // falta elegir la sucursal
   await page.getByLabel("Sucursal donde retirás").selectOption({ index: 1 });

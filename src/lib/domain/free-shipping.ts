@@ -102,11 +102,6 @@ export function computeThresholds(args: {
   return out;
 }
 
-/** Envío más barato de una cotización (el que se regala); `null` sin opciones. */
-export function cheapestPrice(options: { price: number }[]): number | null {
-  return options.length ? Math.min(...options.map((o) => o.price)) : null;
-}
-
 /** Peor caso entre los CP de referencia de una zona (los que fallaron no cuentan). */
 export function zoneCost(prices: (number | null)[]): number | null {
   const ok = prices.filter((p): p is number => p != null);

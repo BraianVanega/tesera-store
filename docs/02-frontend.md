@@ -22,7 +22,7 @@ Referencia visual aprobada: `design/reference/*.dc.html` + `design/reference/tie
 
 Paleta de marca: nocturno `#14100E`, borra `#251917`, vino `#5C1A2C`, oro rosa `#D9A27E`, cobre `#8A4B2A`, piedra `#A8998C`, travertino `#EFE6DA`.
 
-**Modo discreto** = tema aparte (no es el `.t-dark` de marca): fondo `#121212` neutro, **fuente de sistema**, fotos desenfocadas, wordmark reemplazado por un título neutro, `document.title = "Mi pedido"`. Se prende y apaga con el **antifaz flotante** (`DiscreteFab`, Brai 13/12): círculo con el antifaz abajo a la izquierda en el celular (a la derecha están los + de las tarjetas), píldora con el antifaz y "modo discreto" en la compu; en el carrito sube para no tapar el botón fijo. Con el modo prendido, el antifaz pasa a tonos neutros. Se sacaron el ojo del header y el botón "Salir ya". Persiste en cookie propia `tsr_discreto=1`. Ver `07-discrecion-y-privacidad.md`.
+**Modo discreto** = tema aparte (no es el `.t-dark` de marca): fondo `#121212` neutro, **fuente de sistema**, fotos desenfocadas, wordmark reemplazado por un título neutro, `document.title = "Mi pedido"`. Se prende y apaga con el **antifaz flotante** (`DiscreteFab`, Brai 13/12): círculo con el antifaz abajo a la izquierda en el celular (a la derecha están los + de las tarjetas), píldora con el antifaz y "modo discreto" en la compu; en el carrito y el checkout sube para no tapar la barra fija. Con el modo prendido, el antifaz pasa a tonos neutros. Se sacaron el ojo del header y el botón "Salir ya". Persiste en cookie propia `tsr_discreto=1`. Ver `07-discrecion-y-privacidad.md`.
 
 ## Pantallas (mobile first 390 px, desktop 1280 px)
 

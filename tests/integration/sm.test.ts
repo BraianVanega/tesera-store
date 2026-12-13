@@ -415,7 +415,7 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
     });
     const prices: Record<string, number> = { "1425": 5_800, "1704": 6_300, "7600": 7_700 };
     const r = await recalcFreeShipping(db, async (cp) => ({
-      options: cp in prices ? [{ price: prices[cp]! }] : [],
+      options: cp in prices ? [{ price: prices[cp]!, toAgency: false }] : [],
     }));
     expect(r.marginPct).toBe(28.6);
     // Interior: solo 7600 cotiza → (2.300 + 7.700) / 0,186 = 53.763 → 55.000.

@@ -36,7 +36,14 @@ const prices: Record<string, number> = {
 };
 const quote = async (cp: string) => {
   if (!(cp in prices)) throw new Error("SM caído");
-  return { options: [{ price: prices[cp]! + 3_000 }, { price: prices[cp]! }] };
+  // Se regala hasta el domicilio más barato: la sucursal (más barata) y el expreso no cuentan.
+  return {
+    options: [
+      { price: prices[cp]! + 3_000, toAgency: false },
+      { price: prices[cp]!, toAgency: false },
+      { price: prices[cp]! - 1_000, toAgency: true },
+    ],
+  };
 };
 
 describe("montos de envío gratis guardados", () => {
