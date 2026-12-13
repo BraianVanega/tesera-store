@@ -21,7 +21,7 @@ const marcellus = Marcellus({
 
 const PREVIEW = {
   title: "Tésera · bienestar íntimo con envío discreto",
-  description: "Caja 100% neutra, envíos discretos a toda Argentina. Nativos de Mar del Plata.",
+  description: "Caja 100% neutra, envíos discretos a toda Argentina. Nacidos en Mar del Plata.",
 };
 
 export const metadata: Metadata = {
