@@ -1,3 +1,4 @@
+import { revocationCode } from "../domain/revocation";
 import { formatMoney } from "../shop/format";
 
 /**
@@ -5,7 +6,7 @@ import { formatMoney } from "../shop/format";
  * producto. El detalle se ve en la página del pedido (con token). Puro: arma el mensaje.
  */
 
-export type OrderEmailKind = "transfer" | "paid" | "shipped";
+export type OrderEmailKind = "transfer" | "paid" | "shipped" | "revocation";
 
 export type OrderEmailData = {
   code: string;
@@ -62,11 +63,22 @@ export function orderEmail(kind: OrderEmailKind, d: OrderEmailData): OrderEmail 
             `Recibimos el pago de tu pedido ${d.code}. Ya lo estamos preparando.`,
             "Te avisamos cuando salga.",
           ]
-        : [
-            `Tu pedido ${d.code} va en camino.`,
-            ...(d.trackingCode ? [`Código de seguimiento: ${d.trackingCode}.`] : []),
-          ];
-  const subject = kind === "shipped" ? "Novedades de tu compra" : `Tu pedido ${d.code}`;
+        : kind === "shipped"
+          ? [
+              `Tu pedido ${d.code} va en camino.`,
+              ...(d.trackingCode ? [`Código de seguimiento: ${d.trackingCode}.`] : []),
+            ]
+          : [
+              `Recibimos tu pedido de arrepentimiento de la compra ${d.code}.`,
+              `Tu código de trámite es ${revocationCode(d.code)}.`,
+              "Te escribimos dentro de las 24 h para coordinar la devolución, sin costo para vos.",
+            ];
+  const subject =
+    kind === "shipped"
+      ? "Novedades de tu compra"
+      : kind === "revocation"
+        ? "Recibimos tu solicitud"
+        : `Tu pedido ${d.code}`;
   return simpleEmail(subject, lines, "Ver mi pedido", d.orderUrl);
 }
 

@@ -142,11 +142,26 @@ export const config = {
     INTERIOR: "Envío a todo el país", // el plazo es el del transporte: se muestra al cotizar
   },
 
+  /**
+   * Datos del vendedor que la ley pide mostrar (Ley 24.240 y Res. 424/2020; Brai, 13/12). Van en el
+   * pie y en las páginas legales. Sin email de contacto por ahora: el canal es WhatsApp.
+   */
+  legal: {
+    sellerName: "Braian Vanega",
+    cuit: "20-39600004-1",
+    address: "Invado 1535, Mar del Plata, Buenos Aires",
+    updated: "2026-12-13",
+    /** Días corridos para arrepentirse, desde que se recibe el pedido (art. 34, Ley 24.240). */
+    revocationDays: 10,
+    consumerComplaintsUrl: "https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario",
+    dataProtectionUrl: "https://www.argentina.gob.ar/aaip/datospersonales",
+  },
   /** Banner de la cabecera (Brai, 08/12): el plazo de CABA es el diferencial. */
   /** Banner de la cabecera (Brai, 11/12). El último tramo es un link a crear la cuenta. */
   announcement: {
     short: "Envíos discretos a toda Argentina",
     long: "Envíos discretos a toda Argentina · Nacidos en Mar del Plata",
-    club: "Unite al Club Tésera",
+    /** El link suma el descuento de bienvenida: "Club Tésera: 10% OFF en tu primera compra". */
+    club: "Club Tésera",
   },
 } as const;

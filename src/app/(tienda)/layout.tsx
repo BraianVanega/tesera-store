@@ -1,5 +1,6 @@
 import { SiteAnalytics } from "@/components/analytics";
 import { Suspense } from "react";
+import { AgeGate } from "@/components/tienda/age-gate";
 import { DiscreteFab } from "@/components/tienda/discrete";
 import { Footer } from "@/components/tienda/footer";
 import { AnnouncementBar, Header } from "@/components/tienda/header";
@@ -22,6 +23,7 @@ export default function TiendaLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <DiscreteFab />
       </Suspense>
+      <AgeGate />
       <SiteAnalytics />
     </div>
   );

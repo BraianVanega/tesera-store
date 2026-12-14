@@ -36,11 +36,13 @@ La discreción **es** el producto. Cada feature nueva pasa por el checklist del 
 
 > No soy abogado: Brai debe validar estos textos con un profesional antes de lanzar.
 
+**Estado (13/12):** publicados como borrador. Datos del vendedor en `config.legal` (pie y páginas legales). Botón de arrepentimiento en `/arrepentimiento` (`requestRevocation`): código del pedido + email o teléfono de la compra, sin cuenta; da el código de trámite `ARR-…` en el momento y por email, deja `AuditLog` y marca el pedido para el panel. Link "Defensa de las y los consumidores. Para reclamos ingresá acá" en el pie. Cookies explicadas en `/privacidad`, sin cartel (Brai, 13/12): solo cookies propias necesarias.
+
 - **Botón de arrepentimiento**: visible y funcional (cancelar una compra dentro del plazo legal de 10 días corridos desde la entrega, según la normativa de defensa del consumidor; verificar redacción vigente). Debe poder usarse sin cuenta (por código de pedido + email/token). Ver nota de excepciones por higiene: los productos íntimos usados suelen tener restricciones de cambio; definir y comunicar la política en términos.
 - **Términos y condiciones**, **política de privacidad**, **cambios y devoluciones**, **envíos y plazos por zona**, **medios de pago**.
 - **Precios**: finales, en pesos, impuestos incluidos. Descuento por transferencia comunicado como descuento, nunca como recargo por tarjeta.
 - **Defensa del consumidor**: datos de la autoridad y del proveedor (razón social/CUIT) en el sitio, como exige la normativa.
-- **Mayores de 18**: contenido y compra para adultos. Aviso visible en la home y en el checkout ("Solo para mayores de 18 años"). Verificación formal de edad: no entra en v1; Brai decide si la agrega.
+- **Mayores de 18**: contenido y compra para adultos. Aviso visible en la home y en el checkout ("Solo para mayores de 18 años"). Desde el 13/12 (Brai): aviso de edad la primera vez (`AgeGate`: "¿Tenés 18 años o más?", Sí / Salir), recordado en la cookie propia `tsr_mayor` por un año; se arma en el navegador, así el HTML sigue completo para buscadores. Verificación formal de edad (documento): no entra en v1.
 - **Lenguaje**: descripciones y fotos no explícitas (sin desnudos), alineadas con las políticas de MP y de buscadores/redes.
 
 ## Checklist de discreción por feature

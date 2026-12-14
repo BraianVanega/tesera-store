@@ -31,8 +31,15 @@ describe("emails de pedido", () => {
     expect(orderEmail("shipped", base).text).not.toContain("seguimiento:");
   });
 
+  it("arrepentimiento: código de trámite y plazo de respuesta", () => {
+    const m = orderEmail("revocation", base);
+    expect(m.subject).toBe("Recibimos tu solicitud");
+    expect(m.text).toContain("Tu código de trámite es ARR-7K3QX9.");
+    expect(m.text).toContain("dentro de las 24 h");
+  });
+
   it("nunca menciona el rubro", () => {
-    for (const k of ["transfer", "paid", "shipped"] as const) {
+    for (const k of ["transfer", "paid", "shipped", "revocation"] as const) {
       const m = orderEmail(k, base);
       expect(`${m.subject} ${m.text} ${m.html}`).not.toMatch(/sex|íntim|juguete|lubric|vibr/i);
     }

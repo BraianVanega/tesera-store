@@ -98,7 +98,10 @@ test("modo discreto guardado en la cuenta: se prende al entrar desde otro dispos
   await expect(page.getByRole("switch", { name: "Modo discreto prendido" })).toBeVisible();
 
   // "Otro dispositivo": contexto nuevo, sin la cookie del modo discreto.
-  const other = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const other = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    storageState: test.info().project.use.storageState,
+  });
   const p2 = await other.newPage();
   await p2.goto("/cuenta/entrar");
   await expect(p2.locator("html")).not.toHaveAttribute("data-theme", "discreto");

@@ -45,8 +45,10 @@
 - [ ] **`config.mpHoldHours`** (cuánto se reserva el stock mientras el cliente paga con MP): hoy **2 h**. ¿Va?
 - [ ] Nombre de fantasía definitivo para `statement_descriptor` (hoy `"TESERA"`; MP acepta hasta 13 caracteres).
 - [ ] Página del pedido sin token: con PPR el 404 es "blando" (HTTP 200 + noindex + "no encontramos ese pedido"). No expone datos; si se quiere un 404 real, hay que sacar la página del prerender parcial.
-- [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento).
-- [ ] **`NOTIFY_EMAIL` en Vercel** (13/12): el email donde llegan los avisos de cuentas nuevas del club. Sin la variable no se mandan.
+- [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento). **Borradores publicados el 13/12** (`/terminos`, `/privacidad`, `/cambios-y-devoluciones`, `/arrepentimiento`) con los datos de Brai en `config.legal`; revisar sobre todo la regla de higiene (producto sin uso y cerrado) y el plazo de garantía.
+- [ ] Email de contacto propio (Workspace con el dominio, Brai 13/12): sumarlo a `config.legal` y a las páginas legales; hoy el contacto es WhatsApp.
+- [ ] Consultar con el contador si hace falta mostrar el "Data Fiscal" de ARCA en el sitio.
+- [x] **`NOTIFY_EMAIL` en Vercel** (13/12): el email donde llegan los avisos de cuentas nuevas del club. Cargada en Production.
 - [ ] Retención de datos (`PII_RETENTION_MONTHS`).
 - [ ] Confirmar: ¿email transaccional al cliente? (el panel de Eric es el único aviso interno; el cliente necesita al menos la confirmación y el link de seguimiento).
 - [ ] Qué ve Eric de costos y de la liquidación.
@@ -95,10 +97,10 @@
 - [ ] Regenerar el secret de Protection Bypass de Vercel (quedó en el chat) y actualizar la URL del webhook de prueba de MP.
 - [ ] Emails neutros revisados en Gmail/Outlook (asunto, remitente, vista previa).
 - [ ] Todas las páginas sensibles con `noindex` y sin trackers de terceros.
-- [ ] Textos legales publicados y botón de arrepentimiento probado.
+- [x] Textos legales publicados (borrador) y botón de arrepentimiento probado (e2e, 13/12).
 - [ ] Search Console (propiedad de dominio, por DNS) y Bing Webmaster, con el sitemap enviado. Sitemap, robots y `llms.txt` ya están (08/12).
 - [x] Redes oficiales en `sameAs` de `Organization`: Instagram `tesera.sexshop` (09/12). Sumar otras redes en `ORG.sameAs` (`src/lib/seo/jsonld.ts`) cuando existan.
-- [ ] Páginas de E-E-A-T que faltan: quiénes somos, contacto, términos, privacidad y cambios y devoluciones (esperan los textos legales; las FAQ no hablan de devoluciones a propósito).
+- [ ] Páginas de E-E-A-T que faltan: quiénes somos y contacto (términos, privacidad y cambios y devoluciones ya están desde el 13/12).
 - [ ] Backups de la base y plan de recuperación.
 - [ ] Alertas activas (sync SM, webhook MP, transferencias por vencer).
 - [ ] Eric capacitado en el panel con un día de simulación.
