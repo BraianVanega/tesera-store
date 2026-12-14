@@ -56,8 +56,7 @@ export function Footer() {
           <span className="brand-neutral">Tienda</span>
         </div>
         <p className="m-0 text-xs text-text-2 lg:border-t lg:border-[var(--wordmark-ghost)] lg:pt-5 lg:text-[13px]">
-          © 2026 Tésera · {L.sellerName} · CUIT {L.cuit} · {L.address} · Sitio para mayores de 18
-          años
+          © 2026 Tésera · Sitio para mayores de 18 años
         </p>
       </div>
     </footer>

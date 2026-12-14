@@ -149,8 +149,8 @@ export const config = {
   },
 
   /**
-   * Datos del vendedor que la ley pide mostrar (Ley 24.240 y Res. 424/2020; Brai, 13/12). Van en el
-   * pie y en las páginas legales. Sin email de contacto por ahora: el canal es WhatsApp.
+   * Datos del vendedor que la ley pide mostrar (Ley 24.240 y Res. 424/2020; Brai, 13/12). Van en las
+   * páginas legales, no en el pie (Brai, 14/12). Sin email de contacto por ahora: el canal es WhatsApp.
    */
   legal: {
     sellerName: "Braian Vanega",
@@ -159,7 +159,8 @@ export const config = {
     updated: "2026-12-13",
     /** Días corridos para arrepentirse, desde que se recibe el pedido (art. 34, Ley 24.240). */
     revocationDays: 10,
-    consumerComplaintsUrl: "https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario",
+    consumerComplaintsUrl:
+      "https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario",
     dataProtectionUrl: "https://www.argentina.gob.ar/aaip/datospersonales",
   },
   /** Banner de la cabecera (Brai, 08/12): el plazo de CABA es el diferencial. */
