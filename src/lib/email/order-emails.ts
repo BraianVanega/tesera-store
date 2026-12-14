@@ -108,3 +108,26 @@ export function accountEmail(kind: AccountEmailKind, url: string): OrderEmail {
     url,
   );
 }
+
+// ── Avisos internos (a Brai, no al cliente) ──────────────
+
+export type SignupNotice = { name: string | null; email: string; totalAccounts: number };
+
+/**
+ * Aviso a Brai de una cuenta nueva del Club Tésera (Brai, 13/12). Va a `NOTIFY_EMAIL`, nunca al
+ * cliente. Asunto neutro igual: puede verse en la bandeja o en una notificación del celular.
+ */
+export function signupNoticeEmail(n: SignupNotice): OrderEmail {
+  const lines = [
+    "Se registró una cuenta nueva en el Club Tésera.",
+    `Nombre: ${n.name || "sin nombre"}`,
+    `Email: ${n.email}`,
+    n.totalAccounts === 1 ? "Es la primera cuenta." : `Ya son ${n.totalAccounts} cuentas.`,
+  ];
+  const html = [
+    '<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;font-size:16px;line-height:1.5;color:#1d1a17;max-width:520px">',
+    ...lines.map((l) => `<p style="margin:0 0 12px">${escape(l)}</p>`),
+    "</div>",
+  ].join("");
+  return { subject: "Nueva cuenta en el club", text: lines.join("\n"), html };
+}

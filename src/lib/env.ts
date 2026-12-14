@@ -51,6 +51,8 @@ export const envSchema = z.object({
   RESEND_API_KEY: optional(z.string().min(1)),
   // Remitente neutro en un dominio verificado en Resend, ej. "Tésera <pedidos@tudominio.com.ar>".
   EMAIL_FROM: optional(z.string().min(3)),
+  // Email de Brai para avisos internos (cuentas nuevas del club). Solo en Vercel, nunca en el código.
+  NOTIFY_EMAIL: optional(z.string().email()),
   // Dos stores de Vercel Blob (cada store es entero público o privado):
   // fotos de producto en uno PÚBLICO; comprobantes de transferencia en uno PRIVADO (docs/07).
   BLOB_READ_WRITE_TOKEN: optional(z.string().min(1)),

@@ -46,6 +46,7 @@
 - [ ] Nombre de fantasía definitivo para `statement_descriptor` (hoy `"TESERA"`; MP acepta hasta 13 caracteres).
 - [ ] Página del pedido sin token: con PPR el 404 es "blando" (HTTP 200 + noindex + "no encontramos ese pedido"). No expone datos; si se quiere un 404 real, hay que sacar la página del prerender parcial.
 - [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento).
+- [ ] **`NOTIFY_EMAIL` en Vercel** (13/12): el email donde llegan los avisos de cuentas nuevas del club. Sin la variable no se mandan.
 - [ ] Retención de datos (`PII_RETENTION_MONTHS`).
 - [ ] Confirmar: ¿email transaccional al cliente? (el panel de Eric es el único aviso interno; el cliente necesita al menos la confirmación y el link de seguimiento).
 - [ ] Qué ve Eric de costos y de la liquidación.

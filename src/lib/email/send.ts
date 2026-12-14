@@ -6,6 +6,7 @@ import {
   accountEmail,
   orderEmail,
   type OrderEmailKind,
+  signupNoticeEmail,
 } from "./order-emails";
 
 /** Los errores del proveedor pueden repetir la dirección: nunca llega al log (docs/07). */
@@ -105,6 +106,54 @@ export async function sendAccountEmail(
         data: {
           service: "EMAIL",
           action: `account.${kind}`,
+          ok: false,
+          message: noEmails(e instanceof Error ? e.message : String(e)),
+        },
+      })
+      .catch(() => {});
+  }
+}
+
+/**
+ * Aviso interno a Brai cuando alguien crea una cuenta (Brai, 13/12). Sin `NOTIFY_EMAIL` (o sin
+ * Resend) no hace nada. Nunca tira: el alta de la cuenta no depende de este email. El log no
+ * lleva el email de la persona.
+ */
+export async function sendSignupNotice(
+  db: PrismaClient,
+  customer: { name?: string | null; email: string },
+): Promise<void> {
+  const { RESEND_API_KEY, EMAIL_FROM, NOTIFY_EMAIL } = env();
+  if (!RESEND_API_KEY || !EMAIL_FROM || !NOTIFY_EMAIL) return;
+  const action = "notify.signup";
+  try {
+    const totalAccounts = await db.customer.count();
+    const mail = signupNoticeEmail({
+      name: customer.name || null,
+      email: customer.email,
+      totalAccounts,
+    });
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: EMAIL_FROM, to: [NOTIFY_EMAIL], ...mail }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    await db.integrationLog.create({
+      data: {
+        service: "EMAIL",
+        action,
+        ok: res.ok,
+        httpStatus: res.status,
+        message: res.ok ? null : noEmails(await res.text()),
+      },
+    });
+  } catch (e) {
+    await db.integrationLog
+      .create({
+        data: {
+          service: "EMAIL",
+          action,
           ok: false,
           message: noEmails(e instanceof Error ? e.message : String(e)),
         },
