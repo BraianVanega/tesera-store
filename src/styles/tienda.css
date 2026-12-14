@@ -237,6 +237,37 @@
   border-color: var(--focus);
   outline: none;
 }
+/* Campo con error: borde y texto en el color de acento, con un "!" para que se note (13/12). */
+.t-input[aria-invalid="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.m-err {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.m-err::before {
+  content: "!";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.m-err-box {
+  border: 1.5px solid var(--accent);
+}
 
 /* ── Cajas ── */
 .m-box {

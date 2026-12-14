@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeCp } from "../shop/session";
 
 /** Formularios de la cuenta (Club Tésera). Puro: todo lo del navegador pasa por Zod. */
 
@@ -42,6 +43,8 @@ const text = (max: number) =>
     .max(max)
     .transform((v) => v || null);
 
+export const CP_ERROR = "Revisá el código postal: son 4 números, por ej. 7600.";
+
 /** Datos de entrega guardados (todos opcionales: se completan en el checkout). */
 export const profileSchema = z.object({
   name: text(120),
@@ -55,11 +58,12 @@ export const profileSchema = z.object({
   streetNumber: text(12),
   floor: text(40),
   locality: text(80),
+  // Acepta el CP completo que autocompleta el navegador ("B7602XAB") y guarda los 4 números.
   postalCode: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\d{4}$/.test(v), "El código postal tiene 4 números.")
-    .transform((v) => v || null),
+    .refine((v) => v === "" || normalizeCp(v) !== null, CP_ERROR)
+    .transform((v) => (v ? normalizeCp(v) : null)),
   province: text(60),
   provinceId: z.coerce.number().int().positive().nullable().catch(null),
   deliveryNotes: text(200),

@@ -109,9 +109,14 @@ describe("formularios de la cuenta", () => {
     expect(
       profileSchema.parse({ ...emptyProfile, phone: "223 555-1234", postalCode: "" }),
     ).toMatchObject({ phone: "223 555-1234", postalCode: null, provinceId: null });
+    // El CP completo que autocompleta Chrome se acepta y se guarda con los 4 números.
+    expect(profileSchema.parse({ ...emptyProfile, postalCode: "B7602XAB" }).postalCode).toBe(
+      "7602",
+    );
+    expect(profileSchema.parse({ ...emptyProfile, postalCode: " b7602 " }).postalCode).toBe("7602");
     expect(fieldErrors(bad.error!)).toEqual({
       phone: "Revisá el teléfono.",
-      postalCode: "El código postal tiene 4 números.",
+      postalCode: "Revisá el código postal: son 4 números, por ej. 7600.",
     });
   });
   it("volver después de entrar: solo rutas propias y nunca el panel", () => {

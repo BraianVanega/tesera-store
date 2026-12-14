@@ -71,8 +71,14 @@ export function CheckoutFlow(p: CheckoutProps) {
       const r = await shippingOptionsAction(fd);
       if (!r.ok) {
         setErrors(r.errors ?? {});
-        setNotice(r.error ?? "Revisá tus datos.");
-        if (r.errors) setStep(1);
+        setNotice(r.error ?? "Revisá los datos marcados.");
+        if (r.errors) {
+          setStep(1);
+          // Foco (y vista) en el primer campo marcado, para que se note qué falta.
+          requestAnimationFrame(() =>
+            formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+          );
+        }
         return;
       }
       setErrors({});
@@ -126,7 +132,7 @@ export function CheckoutFlow(p: CheckoutProps) {
       </ol>
 
       {(notice || placed.error) && (
-        <p role="alert" className="m-box m-0 !text-[15px] font-medium">
+        <p role="alert" className="m-box m-err-box m-0 !text-[15px] font-medium">
           {placed.error ?? notice}
         </p>
       )}
@@ -469,7 +475,7 @@ function Field({
         {...input}
       />
       {err ? (
-        <span id={`${name}-err`} role="alert" className="text-[13px] font-normal text-text-2">
+        <span id={`${name}-err`} role="alert" className="m-err">
           {err}
         </span>
       ) : (
@@ -505,6 +511,7 @@ function ProvinceSelect({
         className="t-input"
         value={id}
         onChange={(e) => setId(e.target.value)}
+        autoComplete="address-level1"
         aria-invalid={err ? true : undefined}
       >
         <option value="">Elegí tu provincia</option>
@@ -516,7 +523,7 @@ function ProvinceSelect({
       </select>
       <input type="hidden" name="province" value={name} />
       {err && (
-        <span role="alert" className="text-[13px] font-normal text-text-2">
+        <span role="alert" className="m-err">
           {err}
         </span>
       )}
