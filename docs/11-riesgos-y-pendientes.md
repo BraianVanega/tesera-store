@@ -48,6 +48,7 @@
 - [ ] Textos legales con un profesional (términos, privacidad, cambios, arrepentimiento). **Borradores publicados el 13/12** (`/terminos`, `/privacidad`, `/cambios-y-devoluciones`, `/arrepentimiento`) con los datos de Brai en `config.legal`; revisar sobre todo la regla de higiene (producto sin uso y cerrado) y el plazo de garantía.
 - [ ] Email de contacto propio (Workspace con el dominio, Brai 13/12): sumarlo a `config.legal` y a las páginas legales; hoy el contacto es WhatsApp.
 - [ ] Consultar con el contador si hace falta mostrar el "Data Fiscal" de ARCA en el sitio.
+- [x] **`NOTIFY_EMAIL` en Vercel** (13/12): el email donde llegan los avisos de cuentas nuevas del club. Cargada en Production.
 - [ ] Retención de datos (`PII_RETENTION_MONTHS`).
 - [ ] Confirmar: ¿email transaccional al cliente? (el panel de Eric es el único aviso interno; el cliente necesita al menos la confirmación y el link de seguimiento).
 - [ ] Qué ve Eric de costos y de la liquidación.

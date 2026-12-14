@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountEmail, orderEmail } from "./order-emails";
+import { accountEmail, orderEmail, signupNoticeEmail } from "./order-emails";
 
 const base = {
   code: "TS-7K3QX9",
@@ -60,5 +60,28 @@ describe("emails de la cuenta", () => {
       expect(m.html).toContain(url);
       expect(`${m.subject} ${m.text}`).not.toMatch(/sex|vibrador|lubricante/i);
     }
+  });
+});
+
+describe("aviso interno de cuenta nueva", () => {
+  it("lleva nombre, email y el total de cuentas, con asunto neutro", () => {
+    const m = signupNoticeEmail({ name: "Ana", email: "ana@example.com", totalAccounts: 7 });
+    expect(m.subject).toBe("Nueva cuenta en el club");
+    expect(m.text).toContain("Nombre: Ana");
+    expect(m.text).toContain("Email: ana@example.com");
+    expect(m.text).toContain("Ya son 7 cuentas.");
+    expect(`${m.subject} ${m.text}`).not.toMatch(/sex/i);
+  });
+
+  it("sin nombre lo dice, y celebra la primera cuenta", () => {
+    const m = signupNoticeEmail({ name: null, email: "x@example.com", totalAccounts: 1 });
+    expect(m.text).toContain("Nombre: sin nombre");
+    expect(m.text).toContain("Es la primera cuenta.");
+  });
+
+  it("escapa el HTML del nombre", () => {
+    const m = signupNoticeEmail({ name: "<b>Ana</b>", email: "a@example.com", totalAccounts: 2 });
+    expect(m.html).not.toContain("<b>Ana</b>");
+    expect(m.html).toContain("&#60;b&#62;Ana&#60;/b&#62;");
   });
 });

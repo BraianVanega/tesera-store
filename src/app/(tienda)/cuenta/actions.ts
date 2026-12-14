@@ -28,7 +28,7 @@ import {
 } from "@/lib/account/service";
 import { clientIp, currentCustomer, endSession, startSession } from "@/lib/account/session";
 import { db } from "@/lib/db";
-import { sendAccountEmail } from "@/lib/email/send";
+import { sendAccountEmail, sendSignupNotice } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE } from "@/lib/orders/code";
 import { getCartProducts, readCart } from "@/lib/shop/data";
@@ -76,6 +76,8 @@ export async function registerAction(_prev: FormState, form: FormData): Promise<
   if (!r.ok) return { error: r.error, values };
   await startSession(r.customerId);
   sendVerify(r.customerId, parsed.data.email);
+  // Aviso interno a Brai (Brai, 13/12): después de responder, no demora el alta.
+  after(() => sendSignupNotice(db(), parsed.data));
   redirect(safeNext(str(form, "next")));
 }
 
