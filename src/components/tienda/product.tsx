@@ -85,7 +85,7 @@ export function ProductCard({
               <span className="b b-envio">Últimas unidades</span>
             )}
           </span>
-          <span className="m-quick max-lg:!hidden">ver opciones</span>
+          <span className="m-quick max-lg:!hidden">ver producto</span>
         </ProductMedia>
         <div className="flex flex-1 flex-col gap-1.5 px-1.5 lg:px-2">
           <span className="line-clamp-2 text-[15px] leading-snug font-medium lowercase first-letter:uppercase lg:text-base">

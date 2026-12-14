@@ -504,7 +504,7 @@
   }
 }
 .p-card:has(.m-qadd) .m-quick {
-  right: 66px; /* "ver opciones" deja lugar al + */
+  right: 66px; /* "ver producto" deja lugar al + */
 }
 .m-qadd-form {
   position: absolute;
@@ -1051,4 +1051,60 @@
   .rail::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Aviso de edad (AgeGate): tarjeta centrada sobre un velo oscuro. */
+.m-age {
+  margin: auto;
+  width: min(440px, calc(100% - 40px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 24px 24px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--text);
+}
+.m-age:not([open]) {
+  display: none;
+}
+.m-age::backdrop {
+  background: rgb(20 12 14 / 0.72);
+  backdrop-filter: blur(6px);
+}
+.m-age-mask {
+  width: 56px;
+  --mask-a: #e3a98a;
+  --mask-b: #c2566b;
+}
+[data-theme="discreto"] .m-age-mask {
+  --mask-a: var(--text-2);
+  --mask-b: var(--text);
+}
+
+/* Texto de las páginas legales: párrafos y listas legibles. */
+.m-legal p,
+.m-legal li {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--text-2);
+}
+.m-legal ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: disc;
+}
+.m-legal strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.m-legal a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

@@ -20,7 +20,11 @@ export default function Crear({ searchParams }: PageProps<"/cuenta/crear">) {
       <div className="flex flex-col gap-3">
         <p className="m-eyebrow">club tésera</p>
         <h1 className="m-h2 lg:!text-[52px]">creá tu cuenta</h1>
-        <p className="m-p">Es opcional: podés comprar sin cuenta. Con tu cuenta tenés:</p>
+        <p className="m-p">
+          Es opcional: podés comprar sin cuenta.
+          <br />
+          Con tu cuenta tenés:
+        </p>
         <ul className="m-p flex list-disc flex-col gap-1.5 pl-5 !text-[15px]">
           {BENEFITS.map((b) => (
             <li key={b}>{b}</li>

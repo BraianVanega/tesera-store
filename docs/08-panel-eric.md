@@ -28,6 +28,7 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 - Entrega (`src/lib/orders/fulfill.ts`): todo lo manda SM; el poll lo pasa a SHIPPED y "Llegó lo de SM" lo pasa a DELIVERED. "Reintentar envío a SM" si quedó pagado sin despachar.
 - Contacto: botón de WhatsApp al cliente con saludo neutro (sin nombres de productos) y "Llamar".
 - Cada acción deja `AuditLog` (`order.paid`, `order.cancel`, `order.delivered`, `order.attention.resolved`).
+- **Arrepentimiento** (13/12): cuando un cliente usa el botón de arrepentimiento, el pedido queda en "requiere atención" (Hoy) con la nota "Arrepentimiento ARR-…, pedido el dd/mm… Responder dentro de las 24 h." y `AuditLog` `order.revocation_requested`. Se coordina la devolución con el cliente y se resuelve a mano.
 - **Stock** (`/panel/stock`, OWNER y OPERATOR): lista del stock propio (en mano) y "Sumar otro producto" para cargar algo que todavía no tenía stock.
   - "Entrada" (`IN`): unidades que llegaron. El costo por unidad solo lo carga y lo ve OWNER; a Eric se le ignora.
   - "Contar" (`ADJUST` por la diferencia, con motivo obligatorio).

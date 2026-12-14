@@ -28,7 +28,7 @@ export function AnnouncementBar() {
       <span className="lg:hidden">{a.short}</span>
       <span className="hidden lg:inline">{a.long}</span> ·{" "}
       <Link href="/cuenta/crear" className="underline underline-offset-2">
-        {a.club}
+        {a.club}: {config.club.welcomeDiscountPct}% OFF en tu primera compra
       </Link>
     </div>
   );

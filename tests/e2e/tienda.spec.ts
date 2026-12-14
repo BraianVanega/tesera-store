@@ -187,3 +187,53 @@ test("tarjeta: + agrega y después − n + suma o quita sin salir de la página"
   await page.locator(".p-card a").first().click();
   await expect(page).toHaveURL(/\/producto\//);
 });
+
+test.describe("aviso de edad", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("la primera vez pregunta la edad y después lo recuerda", async ({ page }) => {
+    await page.goto("/");
+    const gate = page.getByRole("dialog", { name: "solo para mayores de 18" });
+    await expect(gate).toBeVisible();
+    await expect(gate.getByRole("link", { name: "No, salir" })).toHaveAttribute(
+      "href",
+      /google\.com/,
+    );
+    await gate.getByRole("button", { name: "Sí, tengo 18 o más" }).click();
+    await expect(gate).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator("#contenido")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+test("lencería: talle de la ficha; banner con el 10 % y +18 en el pie", async ({ page }) => {
+  await page.goto("/producto/conjunto-de-encaje");
+  await expect(page.getByText("Talle:")).toBeVisible();
+  await expect(page.getByRole("link", { name: "consultanos por WhatsApp" })).toHaveAttribute(
+    "href",
+    /^https:\/\/wa\.me\/\d+\?text=.*conjunto-de-encaje/,
+  );
+  await expect(
+    page.getByRole("link", { name: "Club Tésera: 10% OFF en tu primera compra" }),
+  ).toBeVisible();
+  await expect(page.getByRole("contentinfo").getByText("Solo mayores de 18 años")).toBeVisible();
+});
+
+test("pie con los datos del vendedor y las páginas legales", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer.getByText(/CUIT 20-39600004-1/)).toBeVisible();
+  await expect(
+    footer.getByRole("link", { name: /Defensa de las y los consumidores/ }),
+  ).toHaveAttribute("href", /argentina\.gob\.ar/);
+  for (const [link, h1] of [
+    ["Términos y condiciones", "términos y condiciones"],
+    ["Privacidad", "política de privacidad"],
+    ["Cambios y devoluciones", "cambios y devoluciones"],
+  ] as const) {
+    await page.getByRole("contentinfo").getByRole("link", { name: link, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+    await expect(page.getByText("Braian Vanega").first()).toBeVisible();
+  }
+});

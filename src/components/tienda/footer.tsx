@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { CATEGORIES } from "@/lib/catalog/categories";
+import { config } from "@/lib/config";
+
+const L = config.legal;
 
 export function Footer() {
   return (
@@ -27,11 +30,22 @@ export function Footer() {
             <FooterLink href="/envios-discretos">Envíos discretos</FooterLink>
             <FooterLink href="/preguntas-frecuentes">Preguntas frecuentes</FooterLink>
             <FooterLink href="/blog">Guías</FooterLink>
-            {/* TODO(fase-8): contacto, términos, privacidad y cambios y devoluciones. */}
           </div>
-          <div className="hidden flex-col gap-1 lg:flex">
+          <div className="col-span-2 flex flex-col gap-1 lg:col-span-1">
             <span className="mb-1 text-text-2">legal</span>
-            <span className="text-text-2">Solo mayores de 18 años</span>
+            <FooterLink href="/arrepentimiento">Botón de arrepentimiento</FooterLink>
+            <FooterLink href="/cambios-y-devoluciones">Cambios y devoluciones</FooterLink>
+            <FooterLink href="/terminos">Términos y condiciones</FooterLink>
+            <FooterLink href="/privacidad">Privacidad</FooterLink>
+            <a
+              href={L.consumerComplaintsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="t-link inline-flex min-h-9 items-center"
+            >
+              Defensa de las y los consumidores. Para reclamos ingresá acá
+            </a>
+            <span className="mt-1 text-text-2">Solo mayores de 18 años</span>
           </div>
         </div>
         <div
@@ -42,7 +56,8 @@ export function Footer() {
           <span className="brand-neutral">Tienda</span>
         </div>
         <p className="m-0 text-xs text-text-2 lg:border-t lg:border-[var(--wordmark-ghost)] lg:pt-5 lg:text-[13px]">
-          © 2026 Tésera · Sitio para mayores de 18 años · Argentina
+          © 2026 Tésera · {L.sellerName} · CUIT {L.cuit} · {L.address} · Sitio para mayores de 18
+          años
         </p>
       </div>
     </footer>

@@ -15,6 +15,7 @@ import { hasStockAlert } from "@/lib/account/service";
 import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
 import { availability } from "@/lib/domain/availability";
+import { sizeFromName } from "@/lib/domain/size";
 import { env } from "@/lib/env";
 import { metaDescription } from "@/lib/seo/help";
 import { breadcrumbLd, productLd } from "@/lib/seo/jsonld";
@@ -121,6 +122,7 @@ async function Product({ params }: Pick<Props, "params">) {
           </Suspense>
           <h1 className="m-h2 lg:!text-[64px]">{p.name}</h1>
           {p.description && <p className="m-p lg:!text-[17px]">{p.description}</p>}
+          {p.category === "lenceria" && <SizeNote name={p.name} slug={p.slug} site={site} />}
           <Suspense fallback={<PriceBox price={p.price} />}>
             <Purchase product={p} />
           </Suspense>
@@ -146,6 +148,40 @@ async function Product({ params }: Pick<Props, "params">) {
 async function ZoneBadge({ product }: { product: CatalogProduct }) {
   const badge = productBadge(product, await readZone());
   return <Badge badge={badge} className="self-start" />;
+}
+
+/**
+ * Talle de la lencería: SM no lo manda como dato, solo en el nombre (src/lib/domain/size.ts).
+ * Si el nombre no lo dice, se consulta por WhatsApp; nunca se inventa.
+ */
+function SizeNote({ name, slug, site }: { name: string; slug: string; site: string }) {
+  const size = sizeFromName(name);
+  if (size) {
+    return (
+      <p className="m-0 text-[15px]">
+        <span className="text-text-2">Talle:</span> {size}
+      </p>
+    );
+  }
+  const wa = env().WHATSAPP_NUMBER;
+  const text = `Hola, quiero consultar el talle de este producto: ${site}/producto/${slug}`;
+  return (
+    <p className="m-0 text-[15px]">
+      <span className="text-text-2">Talle:</span>{" "}
+      {wa ? (
+        <a
+          href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="t-link font-medium underline underline-offset-[3px]"
+        >
+          consultanos por WhatsApp
+        </a>
+      ) : (
+        "el proveedor no lo informa"
+      )}
+    </p>
+  );
 }
 
 function PriceBox({ price }: { price: number }) {
