@@ -25,6 +25,7 @@ export default defineConfig({
         "src/lib/payments/webhook.ts",
         "src/lib/catalog/curate.ts",
         "src/lib/catalog/combo-art.ts",
+        "src/lib/catalog/image-src.ts",
         "src/lib/panel/access.ts",
         "src/lib/panel/catalog-forms.ts",
         "src/lib/panel/order-forms.ts",
