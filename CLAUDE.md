@@ -70,7 +70,7 @@ pnpm sm:sync [stock|products [--full] [--images]|quote --cp 1824|provinces]  # S
 - Páginas de pedido/seguimiento/checkout: `noindex`, sin analytics de terceros, sin pixel de Meta/Google con nombres de producto.
 - **Modo discreto** (modo noche neutro, fuentes de sistema, fotos desenfocadas): se prende y apaga con el **antifaz flotante** (`DiscreteFab`, abajo a la izquierda en todas las páginas de la tienda; Brai, 13/12, sin "Salir ya" ni ojo en el header). Persiste en cookie propia; no se manda a ningún tercero.
 - **Mayores de 18** (Brai, 13/12): la primera vez, aviso de edad (`AgeGate`, `<dialog>` armado en el navegador, cookie propia `tsr_mayor`); "Solo mayores de 18 años" en el pie, también en el celular.
-- **Legales** (Brai, 13/12): datos del vendedor en `config.legal` (pie y páginas `/terminos`, `/privacidad`, `/cambios-y-devoluciones`); botón de arrepentimiento en `/arrepentimiento` (sin cuenta, marca el pedido para el panel). Textos en borrador hasta que los revise un profesional.
+- **Legales** (Brai, 13/12): datos del vendedor en `config.legal`, solo en las páginas `/terminos`, `/privacidad`, `/cambios-y-devoluciones` (fuera del pie desde el 14/12); botón de arrepentimiento en `/arrepentimiento` (sin cuenta, marca el pedido para el panel). Textos en borrador hasta que los revise un profesional.
 - Logs sin PII: nunca loguear dirección, teléfono, email completo ni contenido del carrito.
 - Detalle y checklist: `docs/07-discrecion-y-privacidad.md`.
 

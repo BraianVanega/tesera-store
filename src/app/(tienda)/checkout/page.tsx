@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { type CheckoutAccount, CheckoutFlow } from "@/components/tienda/checkout";
 import { FreeShippingBar } from "@/components/tienda/free-shipping-bar";
+import { whatsappUrl } from "@/components/tienda/legal";
 import { currentCustomer } from "@/lib/account/session";
 import { buildCartView } from "@/lib/shop/cart-view";
 import { shipmentLines } from "@/lib/shop/checkout";
@@ -77,15 +78,45 @@ async function Checkout() {
   }
 
   return (
-    <CheckoutFlow
-      cp={zone.cp}
-      zoneLabel={zoneLabel(zone)}
-      provinces={provinces}
-      subtotal={formatMoney(checkout.subtotal)}
-      lines={shipmentLines(checkout)}
-      leftOut={checkout.leftOut}
-      account={account}
-      freeShippingBar={bar.kind === "bar" ? <FreeShippingBar view={bar} /> : null}
-    />
+    <>
+      <CheckoutFlow
+        cp={zone.cp}
+        zoneLabel={zoneLabel(zone)}
+        provinces={provinces}
+        subtotal={formatMoney(checkout.subtotal)}
+        lines={shipmentLines(checkout)}
+        leftOut={checkout.leftOut}
+        account={account}
+        freeShippingBar={bar.kind === "bar" ? <FreeShippingBar view={bar} /> : null}
+      />
+      <HelpBox />
+    </>
+  );
+}
+
+/**
+ * Consultas antes de pagar (Brai, 14/12): WhatsApp ayuda, pero el pedido se cierra acá. El
+ * mensaje no nombra productos: el chat queda en el celular de la persona.
+ */
+function HelpBox() {
+  const href = whatsappUrl("Hola, tengo una consulta antes de terminar mi compra.");
+  if (!href) return null;
+  return (
+    <div className="m-box flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-0.5">
+        <span className="font-semibold">¿Tenés dudas antes de pagar?</span>
+        <span className="m-p !text-sm">
+          Escribinos y te respondemos. Tu carrito queda guardado.
+        </span>
+      </div>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="m-pill m-pill-ghost min-h-12 flex-none"
+      >
+        Consultar por WhatsApp
+      </a>
+    </div>
   );
 }
