@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/tienda/add-to-cart";
+import { ProductGallery } from "@/components/tienda/gallery";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -58,7 +59,6 @@ async function Product({ params }: Pick<Props, "params">) {
   if (!p) notFound();
   const cat = categoryBySlug(p.category);
   const care = careGuideFor(p.category);
-  const thumbs = p.images.length > 1 ? p.images.slice(0, 4) : [];
   const site = env().SITE_URL;
 
   return (
@@ -85,27 +85,7 @@ async function Product({ params }: Pick<Props, "params">) {
           </Link>
         </nav>
 
-        <div
-          className={
-            thumbs.length ? "grid gap-2.5 lg:grid-cols-[96px_minmax(0,1fr)] lg:gap-3.5" : ""
-          }
-        >
-          <div className="lg:order-2">
-            <ProductMedia
-              product={p}
-              aspect="aspect-square lg:aspect-[4/5]"
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              priority
-            />
-          </div>
-          {thumbs.length > 0 && (
-            <div className="grid grid-cols-4 gap-2 lg:order-1 lg:flex lg:flex-col lg:gap-2.5">
-              {thumbs.map((_, i) => (
-                <ProductMedia key={i} product={p} image={i} aspect="aspect-square" sizes="96px" />
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductGallery product={{ name: p.name, images: p.images, silhouette: p.silhouette }} />
 
         <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:gap-5">
           <nav aria-label="Ruta" className="hidden text-sm text-text-2 lg:block">

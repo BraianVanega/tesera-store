@@ -1114,6 +1114,96 @@
   --mask-b: var(--text);
 }
 
+/* Galería de la ficha: miniatura elegida y visor de fotos a pantalla completa. */
+.m-thumb {
+  cursor: pointer;
+  transition: opacity 200ms var(--ease);
+}
+.m-thumb:not(.m-thumb-on) {
+  opacity: 0.6;
+}
+.m-thumb:hover,
+.m-thumb:focus-visible {
+  opacity: 1;
+}
+.m-lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+}
+.m-lightbox:not([open]) {
+  display: none;
+}
+.m-lightbox::backdrop {
+  background: rgb(20 12 14 / 0.72);
+}
+.m-lightbox-strip {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.m-lightbox-strip::-webkit-scrollbar {
+  display: none;
+}
+.m-lightbox-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: center;
+}
+.m-lightbox-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+}
+.m-lightbox-close .m-icon-btn,
+.m-lightbox-nav {
+  border-radius: 999px;
+  background: var(--bg);
+}
+.m-lightbox-count {
+  position: absolute;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 14px;
+}
+.m-lightbox-nav {
+  position: absolute;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translateY(-50%);
+  border: 0;
+  color: var(--text);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+.m-lightbox-nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.m-lightbox-prev {
+  left: 20px;
+}
+.m-lightbox-next {
+  right: 20px;
+}
+
 /* Texto de las páginas legales: párrafos y listas legibles. */
 .m-legal p,
 .m-legal li {
