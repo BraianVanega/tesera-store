@@ -37,7 +37,7 @@ export function AgeGate() {
     >
       <MaskMark className="m-age-mask" />
       <h2 id="age-title" className="m-h3">
-        solo para mayores de 18
+        Solo para mayores de 18
       </h2>
       <p id="age-text" className="m-p">
         Tésera es una tienda de bienestar íntimo para adultos. ¿Tenés 18 años o más?

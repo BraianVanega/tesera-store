@@ -193,7 +193,7 @@ test.describe("aviso de edad", () => {
 
   test("la primera vez pregunta la edad y después lo recuerda", async ({ page }) => {
     await page.goto("/");
-    const gate = page.getByRole("dialog", { name: "solo para mayores de 18" });
+    const gate = page.getByRole("dialog", { name: "Solo para mayores de 18" });
     await expect(gate).toBeVisible();
     await expect(gate.getByRole("link", { name: "No, salir" })).toHaveAttribute(
       "href",
