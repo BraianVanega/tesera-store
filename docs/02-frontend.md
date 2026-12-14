@@ -55,6 +55,7 @@ Pantallas aún sin rediseño "vivo" (heredaron estilos nuevos pero conservan el 
 ## Precio
 
 - Un solo precio (Brai, 11/12): grande en la ficha, "Con transferencia o Mercado Pago", y la invitación al Club Tésera (10 % OFF en la primera compra por transferencia).
+- Formularios (13/12): el CP acepta el formato completo que autocompleta el navegador ("B7602XAB" → 7602) y, si no hay provincia elegida, la deduce por la letra (`provinceFromCpa`). El nombre de la provincia lo pone el servidor desde la lista de SM por id. Errores visibles: campo con borde de acento, texto con "!" (`m-err`), aviso arriba "Revisá los datos marcados." y foco en el primer campo marcado.
 - Lencería: "Talle: …" sacado del nombre de SM (`sizeFromName`, la API no trae el talle como dato); si el nombre no lo dice, "consultanos por WhatsApp" con el link de la ficha. Nunca se inventa un talle.
 - Tarjetas de producto: recuadro gris cálido por tarjeta, foto, nombre (máx. 2 líneas, en minúscula con mayúscula inicial) y precio; sin descripción ni "ver producto" en el celular. Con stock, botón redondo **+** abajo a la derecha de la foto (Brai, 13/12, `QuickAdd`): agrega 1 unidad sin salir de la página y pasa a **− n +** para sumar o quitar (con 0 vuelve al +). El + se apaga al llegar al stock de SM o al tope por línea (`maxSellable`). La cantidad se lee de la cookie del carrito, así que la tarjeta recuerda lo que ya hay en el pedido; el contador de la cabecera se actualiza solo. Va al lado del link de la tarjeta, no adentro.
 - Nunca "recargo", "interés" ni "+5 % tarjeta".

@@ -28,6 +28,8 @@ import {
 } from "@/lib/account/service";
 import { clientIp, currentCustomer, endSession, startSession } from "@/lib/account/session";
 import { db } from "@/lib/db";
+import { provinceFromCpa, provinceName } from "@/lib/domain/postal";
+import { getProvinces } from "@/lib/shop/checkout-server";
 import { sendAccountEmail, sendSignupNotice } from "@/lib/email/send";
 import { env } from "@/lib/env";
 import { ORDER_CODE_RE } from "@/lib/orders/code";
@@ -156,8 +158,21 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
   const values = keep(form, keys);
   const parsed = profileSchema.safeParse(values);
   if (!parsed.success) return { errors: fieldErrors(parsed.error), values };
-  await saveProfile(db(), c.id, parsed.data);
-  return { ok: "Guardamos tus datos.", values };
+  // Provincia: la elegida; si no, la de la letra del CP completo ("B7602" → Buenos Aires). El
+  // nombre sale siempre de la lista de SM por id (el autocompletado puede no avisar al formulario).
+  const provinces = await getProvinces();
+  const provinceId =
+    parsed.data.provinceId ?? provinceFromCpa(values.postalCode ?? "", provinces)?.id ?? null;
+  const province = provinceName(provinceId, provinces) ?? parsed.data.province;
+  await saveProfile(db(), c.id, { ...parsed.data, provinceId, province });
+  return {
+    ok: "Guardamos tus datos.",
+    values: {
+      ...values,
+      postalCode: parsed.data.postalCode ?? "",
+      provinceId: provinceId ? String(provinceId) : "",
+    },
+  };
 }
 
 export async function deleteAccountAction(_prev: FormState, form: FormData): Promise<FormState> {

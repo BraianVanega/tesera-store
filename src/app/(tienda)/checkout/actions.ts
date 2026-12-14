@@ -7,6 +7,7 @@ import { z } from "zod";
 import { currentCustomer } from "@/lib/account/session";
 import { db } from "@/lib/db";
 import type { WelcomeState } from "@/lib/domain/club";
+import { provinceName } from "@/lib/domain/postal";
 import { sendOrderEmail } from "@/lib/email/send";
 import { CheckoutError, createOrder } from "@/lib/orders/create";
 import { mercadoPago, transfer } from "@/lib/payments/server";
@@ -22,6 +23,7 @@ import {
 import {
   clubContextFor,
   getAgencies,
+  getProvinces,
   loadCheckout,
   quoteForCheckout,
 } from "@/lib/shop/checkout-server";
@@ -56,7 +58,7 @@ export type ShippingResult =
   | { ok: true; choices: ChoiceView[]; leftOut: string[]; subtotal: string }
   | { ok: false; errors?: FieldErrors; error?: string };
 
-function readForm(form: FormData) {
+async function readForm(form: FormData) {
   const get = (k: string) => {
     const v = form.get(k);
     return typeof v === "string" ? v : undefined;
@@ -67,7 +69,10 @@ function readForm(form: FormData) {
     phone: get("phone"),
     locality: get("locality"),
     provinceId: get("provinceId") || undefined,
-    province: get("province"),
+    // El nombre sale de la lista de SM por id: si el navegador autocompletó la provincia sin que
+    // el formulario se enterara, el campo oculto llega vacío (13/12).
+    province:
+      get("province") || provinceName(Number(get("provinceId")), await getProvinces()) || "",
     street: get("street"),
     number: get("number"),
     floor: get("floor") || undefined,
@@ -106,7 +111,7 @@ function views(c: CheckoutPlan, club?: ClubContext): ChoiceView[] {
 
 /** Paso "Envío": valida los datos y devuelve opciones reales (cotización de SM). */
 export async function shippingOptionsAction(form: FormData): Promise<ShippingResult> {
-  const f = readForm(form);
+  const f = await readForm(form);
   if (!f.ok) return { ok: false, errors: f.errors };
   const loaded = await loadCheckout();
   if (!loaded || loaded.checkout.lines.length === 0) {
@@ -165,7 +170,7 @@ export type PlaceState = { error?: string; errors?: FieldErrors };
 
 /** Confirmar: crea el pedido, vacía el carrito y manda a MP o a la página de transferencia. */
 export async function placeOrderAction(_prev: PlaceState, form: FormData): Promise<PlaceState> {
-  const f = readForm(form);
+  const f = await readForm(form);
   if (!f.ok) return { errors: f.errors, error: "Revisá tus datos." };
   const method = paymentMethodSchema.safeParse(form.get("method"));
   const shippingCode = z.string().trim().min(1).max(40).safeParse(form.get("shippingCode"));

@@ -43,7 +43,7 @@ export function ZoneForm({
         </button>
       </div>
       {state.error && (
-        <p id={`${id}-err`} role="alert" className="m-0 text-[13px] text-text-2">
+        <p id={`${id}-err`} role="alert" className="m-err m-0">
           {state.error}
         </p>
       )}

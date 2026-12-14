@@ -122,3 +122,33 @@ test("avisame cuando vuelva: sin cuenta pide entrar y vuelve a la ficha", async 
   await page.getByRole("button", { name: "Avisame cuando vuelva" }).click();
   await expect(page).toHaveURL(/\/cuenta\/entrar\?next=%2Fproducto%2Fbody-de-tul$/);
 });
+
+test("datos de entrega: CP completo del autocompletado, error visible y provincia por la letra", async ({
+  page,
+}) => {
+  const email = `cp-${Date.now()}@tesera.test`;
+  await page.goto("/cuenta/crear");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Contraseña").fill("una-clave-larga");
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page).toHaveURL(/\/cuenta$/);
+
+  // CP inválido: aviso arriba, campo marcado y con el foco.
+  const cp = page.locator('input[name="postalCode"]');
+  await cp.fill("76");
+  await page.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(page.getByText("Revisá los datos marcados.")).toBeVisible();
+  await expect(cp).toHaveAttribute("aria-invalid", "true");
+  await expect(cp).toBeFocused();
+
+  // Lo que autocompleta Chrome ("B7602XAB") se acepta; sin provincia elegida, sale de la "B".
+  await cp.fill("B7602XAB");
+  await cp.blur();
+  await expect(page.getByLabel("Provincia")).toHaveValue(/\d+/);
+  await page.getByLabel("Provincia").selectOption("");
+  await page.getByRole("button", { name: "Guardar datos" }).click();
+  await expect(page.getByText("Guardamos tus datos.")).toBeVisible();
+  await page.reload();
+  await expect(cp).toHaveValue("7602");
+  await expect(page.getByLabel("Provincia").locator("option:checked")).toHaveText("Buenos Aires");
+});

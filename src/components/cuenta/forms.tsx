@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { provinceFromCpa } from "@/lib/domain/postal";
+import { useActionState, useEffect, useRef } from "react";
 import {
   deleteAccountAction,
   forgotAction,
@@ -44,7 +45,7 @@ function Field({
         defaultValue={kept ?? input.defaultValue}
       />
       {err ? (
-        <span id={`${name}-err`} role="alert" className="text-[13px] font-normal text-text-2">
+        <span id={`${name}-err`} role="alert" className="m-err">
           {err}
         </span>
       ) : hint ? (
@@ -56,7 +57,23 @@ function Field({
   );
 }
 
+/** Después de un envío con errores, lleva el foco (y la vista) al primer campo marcado. */
+function useFocusFirstInvalid(state: FormState) {
+  const ref = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.errors) ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state]);
+  return ref;
+}
+
 function Notice({ state }: { state: FormState }) {
+  if (state.errors && !state.error) {
+    return (
+      <p role="alert" className="m-box m-err-box m-0 !text-[15px] font-medium">
+        Revisá los datos marcados.
+      </p>
+    );
+  }
   if (state.error) {
     return (
       <p role="alert" className="m-box m-0 !text-[15px] font-medium">
@@ -188,11 +205,18 @@ export function ProfileForm({
   d: ProfileDefaults;
   provinces: { id: number; name: string }[];
 }) {
-  const [provinceId, setProvinceId] = useState(d.provinceId ? String(d.provinceId) : "");
-  const provinceName = provinces.find((p) => String(p.id) === provinceId)?.name ?? "";
   const [state, action, pending] = useActionState(saveProfileAction, {});
+  const formRef = useFocusFirstInvalid(state);
+  const provinceRef = useRef<HTMLSelectElement>(null);
+  const provinceId = state.values?.provinceId ?? (d.provinceId ? String(d.provinceId) : "");
+  // CP completo autocompletado ("B7602"): si no hay provincia elegida, se elige por la letra.
+  function inferProvince(cp: string) {
+    const sel = provinceRef.current;
+    const p = provinceFromCpa(cp, provinces);
+    if (sel && !sel.value && p) sel.value = String(p.id);
+  }
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form ref={formRef} action={action} className="flex flex-col gap-4" noValidate>
       <Notice state={state} />
       <Field
         name="name"
@@ -240,16 +264,21 @@ export function ProfileForm({
           inputMode="numeric"
           autoComplete="postal-code"
           defaultValue={d.postalCode}
+          onBlur={(e) => inferProvince(e.currentTarget.value)}
           state={state}
         />
       </div>
       <label className="c-label">
         Provincia
+        {/* Sin estado propio: lo que quede elegido (también por el autocompletado) es lo que se
+            manda; el nombre lo pone el servidor desde la lista de SM. */}
         <select
+          ref={provinceRef}
+          key={provinceId}
           name="provinceId"
           className="t-input"
-          value={provinceId}
-          onChange={(e) => setProvinceId(e.target.value)}
+          defaultValue={provinceId}
+          autoComplete="address-level1"
         >
           <option value="">Elegí tu provincia</option>
           {provinces.map((p) => (
@@ -258,7 +287,6 @@ export function ProfileForm({
             </option>
           ))}
         </select>
-        <input type="hidden" name="province" value={provinceName} />
       </label>
       <Field
         name="deliveryNotes"
