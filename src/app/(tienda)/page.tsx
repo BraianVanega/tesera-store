@@ -58,7 +58,7 @@ const DISCRETION = [
   { title: "En tu resumen figura TESERA", text: "Así aparece el cargo en tu tarjeta o banco." },
   {
     title: "Modo discreto",
-    text: "Con un toque en el ojo, la tienda se ve oscura y neutra, con fotos difuminadas.",
+    text: "Con un toque en el antifaz de abajo a la izquierda, la tienda se ve oscura y neutra, con fotos difuminadas.",
   },
 ];
 

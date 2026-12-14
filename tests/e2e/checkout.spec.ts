@@ -11,9 +11,10 @@ async function addToCart(page: Page, slug: string) {
   await expect(page.getByText("Listo, está en tu pedido.")).toBeVisible();
 }
 
-async function fillData(page: Page, opts: { province?: string } = {}) {
+async function fillData(page: Page, opts: { province?: string } = {}): Promise<string> {
+  const email = `e2e-${Date.now()}@tesera.test`;
   await page.getByLabel("Nombre y apellido").fill("Prueba E2E");
-  await page.getByLabel("Email").fill(`e2e-${Date.now()}@tesera.test`);
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Teléfono").fill(`223${String(Date.now()).slice(-7)}`);
   if (opts.province) {
     await page.getByLabel("Localidad").fill("Lanús");
@@ -21,6 +22,7 @@ async function fillData(page: Page, opts: { province?: string } = {}) {
   }
   await page.getByLabel("Calle").fill("Colón");
   await page.getByRole("textbox", { name: /^Número/ }).fill("1234");
+  return email;
 }
 
 async function goToCheckout(page: Page) {
@@ -44,7 +46,7 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
   await page.getByRole("button", { name: "Continuar al envío" }).click();
   await expect(page.getByText("Escribí tu nombre y apellido.")).toBeVisible();
 
-  await fillData(page, { province: "Buenos Aires" });
+  const email = await fillData(page, { province: "Buenos Aires" });
   await page.getByRole("button", { name: "Continuar al envío" }).click();
   await expect(page.getByRole("radio", { name: /Cadete|Retiro en Plaza|en el día/ })).toHaveCount(
     0,
@@ -76,6 +78,20 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
   // El carrito quedó vacío.
   await page.goto("/carrito");
   await expect(page.getByText("Todavía no agregaste nada.")).toBeVisible();
+
+  // Botón de arrepentimiento (desde el pie): sin cuenta, con el código y el email de la compra.
+  await page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Botón de arrepentimiento" })
+    .click();
+  await expect(page).toHaveURL(/\/arrepentimiento$/);
+  await page.getByLabel("Código del pedido").fill(code.toLowerCase().replace("ts-", ""));
+  await page.getByLabel("Email o teléfono de la compra").fill("otra@tesera.test");
+  await page.getByRole("button", { name: "Pedir el arrepentimiento" }).click();
+  await expect(page.getByText(/No encontramos un pedido/)).toBeVisible();
+  await page.getByLabel("Email o teléfono de la compra").fill(email);
+  await page.getByRole("button", { name: "Pedir el arrepentimiento" }).click();
+  await expect(page.getByText(code.replace("TS-", "ARR-"))).toBeVisible();
 });
 
 test("Mercado Pago: redirect, webhook firmado y pedido pagado", async ({ page, context }) => {
