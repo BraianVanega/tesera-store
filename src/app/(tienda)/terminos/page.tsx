@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, LegalSection } from "@/components/tienda/legal";
 import { config } from "@/lib/config";
+import { formatMoney } from "@/lib/shop/format";
 
 export const metadata: Metadata = {
   title: "Términos y condiciones",
@@ -30,6 +31,12 @@ export default function Terminos() {
       <LegalSection id="t-precios" title="Precios y descuentos">
         <ul>
           <li>Los precios están en pesos argentinos y son finales.</li>
+          {config.minOrderSubtotal > 0 && (
+            <li>
+              La compra mínima es de {formatMoney(config.minOrderSubtotal)} en productos, sin contar
+              el envío.
+            </li>
+          )}
           <li>Es el mismo precio pagando con transferencia o con Mercado Pago.</li>
           <li>
             Los precios pueden cambiar sin aviso. Vale el precio que ves al confirmar tu pedido.

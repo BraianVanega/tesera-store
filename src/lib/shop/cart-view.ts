@@ -2,7 +2,7 @@ import type { CatalogProduct } from "../catalog/queries";
 import { freeShippingBase, planCart } from "../domain/cart";
 import { config } from "../config";
 import { type FreeThresholds, freeShippingProgress } from "../domain/free-shipping";
-import { freeShippingStatus, listSubtotal } from "../domain/pricing";
+import { freeShippingStatus, listSubtotal, minOrderRemaining } from "../domain/pricing";
 import { formatMoney } from "./format";
 import { type CartCookie, MAX_LINE_QTY, type ShopZone, zoneLabel } from "./session";
 
@@ -29,6 +29,8 @@ export type CartView = {
   /** Base del envío gratis (precio de lista de lo que entra en el pedido). */
   listBase: number;
   subtotal: string;
+  /** Si no llega a la compra mínima: cuánto falta y por qué. */
+  minOrder: { text: string; note: string } | null;
   canCheckout: boolean;
 };
 
@@ -78,6 +80,7 @@ export function buildCartView(
 
   const sellable = plan.items.map((i) => ({ unitPrice: price(i.productId), quantity: i.quantity }));
   const subtotal = listSubtotal(sellable);
+  const missing = items.length > 0 ? minOrderRemaining(subtotal) : 0;
 
   return {
     units: lines.reduce((a, l) => a + l.qty, 0),
@@ -90,7 +93,14 @@ export function buildCartView(
     freeShipping: freeShippingView(freeShippingBase(plan, price), zone, thresholds),
     listBase: freeShippingBase(plan, price),
     subtotal: formatMoney(subtotal),
-    canCheckout: plan.items.length > 0,
+    minOrder:
+      missing > 0
+        ? {
+            text: `Te faltan ${formatMoney(missing)} para la compra mínima`,
+            note: `La compra mínima es de ${formatMoney(config.minOrderSubtotal)}, sin contar el envío.`,
+          }
+        : null,
+    canCheckout: plan.items.length > 0 && missing === 0,
   };
 }
 

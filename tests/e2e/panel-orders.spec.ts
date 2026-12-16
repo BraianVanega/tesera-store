@@ -41,7 +41,7 @@ test("el operador marca pagada una transferencia y se despacha a SM", async ({ p
   test.slow(); // en `pnpm dev` la primera visita compila las páginas del panel
   const gel = await db.product.findUniqueOrThrow({ where: { slug: "gel-base-agua" } });
   const order = await createOrder(db, {
-    cart: { lines: [{ id: gel.id, qty: 1 }] },
+    cart: { lines: [{ id: gel.id, qty: 2 }] },
     zone: { zone: "INTERIOR", cp: "7600" },
     form: {
       name: "Prueba Panel",

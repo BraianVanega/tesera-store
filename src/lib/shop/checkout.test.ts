@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CatalogProduct } from "../catalog/queries";
 import {
+  minOrderError,
   buildCheckout,
   checkoutFormSchema,
   checkoutTotals,
@@ -155,6 +156,15 @@ describe("checkout (todo cotizado por SM)", () => {
       { code: "nuevo", label: "Algo nuevo", toAgency: false, price: 1, minDays: 1, maxDays: 1 },
     ]);
     expect(c.choices[0]).toMatchObject({ label: "Algo nuevo", detail: "1 día hábil." });
+  });
+});
+
+describe("compra mínima", () => {
+  it("avisa cuánto falta; desde el monto exacto no hay error", () => {
+    expect(minOrderError({ subtotal: 12_500 })?.replace(/\u00a0/g, " ")).toBe(
+      "La compra mínima es de $ 20.000. Te faltan $ 7.500.",
+    );
+    expect(minOrderError({ subtotal: 20_000 })).toBeNull();
   });
 });
 

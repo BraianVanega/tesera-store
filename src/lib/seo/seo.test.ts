@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { config } from "../config";
+import { formatMoney } from "../shop/format";
 import { parsePost } from "../blog/parse";
 import type { Post } from "../blog/schema";
 import {
@@ -262,6 +264,9 @@ describe("páginas de ayuda", () => {
     );
   });
   it("las preguntas usan los valores de config y no hablan de devoluciones", () => {
+    const min = (n?: number) => shippingFaq(undefined, n).find((q) => /compra mínima/.test(q.q));
+    expect(min()!.a).toContain(formatMoney(config.minOrderSubtotal));
+    expect(min(0)).toBeUndefined();
     const text = allFaq()
       .flatMap((g) => g.items.map((f) => `${f.q} ${f.a}`))
       .join(" ");

@@ -92,6 +92,12 @@ export const config = {
     marginPctByCategory: { lubricantes: 50 } as Record<string, number>,
   },
 
+  /**
+   * Compra mínima (pesos), sobre el subtotal a precio de lista, sin envío. Brai, 16/12. Cubre el
+   * cargo fijo de SM por pedido, que en compras chicas se come la ganancia. 0 = sin mínimo.
+   */
+  minOrderSubtotal: 20_000,
+
   /** Cargo de acondicionamiento de SM en dropshipping, POR PEDIDO (pesos). Confirmado 25/11/2026. */
   smDropshipFeePerOrder: 2_300,
 
@@ -158,7 +164,7 @@ export const config = {
     sellerName: "Braian Vanega",
     cuit: "20-39600004-1",
     address: "Invado 1535, Mar del Plata, Buenos Aires",
-    updated: "2026-12-13",
+    updated: "2026-12-16",
     /** Días corridos para arrepentirse, desde que se recibe el pedido (art. 34, Ley 24.240). */
     revocationDays: 10,
     consumerComplaintsUrl:

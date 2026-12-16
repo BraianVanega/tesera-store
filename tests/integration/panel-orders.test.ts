@@ -55,7 +55,7 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
       data: {
         slug: "gel",
         name: "Gel",
-        price: 3_990,
+        price: 20_990, // supera la compra mínima (config.minOrderSubtotal)
         category: "lubricantes",
         isConsumable: true,
         published: true,
