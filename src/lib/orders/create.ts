@@ -5,6 +5,7 @@ import { config } from "../config";
 import {
   buildCheckout,
   checkoutTotals,
+  minOrderError,
   type CheckoutForm,
   type PaymentMethod,
   type QuotedOption,
@@ -79,6 +80,8 @@ export async function createOrder(
   if (checkout.lines.length === 0) {
     throw new CheckoutError("Tu pedido quedó vacío: los productos ya no están disponibles.");
   }
+  const belowMin = minOrderError(checkout);
+  if (belowMin) throw new CheckoutError(belowMin);
   // Costo al momento (para la liquidación y el piso de la bienvenida): el de la oferta DROPSHIP
   // de SM (combo: sus partes).
   const { costs } = await loadSmRecipes(

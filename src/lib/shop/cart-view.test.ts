@@ -99,6 +99,20 @@ describe("vista del carrito", () => {
     expect(buildCartView(cart([["gel", 1]]), products, CABA).items[0]!.canAdd).toBe(true);
   });
 
+  it("compra mínima: dice cuánto falta y no deja seguir; justo en el monto, sí", () => {
+    const below = buildCartView(cart([["gel", 1]]), products, MDP);
+    expect(below.minOrder).toEqual({
+      text: nbsp("Te faltan $ 8.100 para la compra mínima"),
+      note: nbsp("La compra mínima es de $ 20.000, sin contar el envío."),
+    });
+    expect(below.canCheckout).toBe(false);
+    const exact = buildCartView(cart([["min", 1]]), [p("min", 20_000, 5)], MDP);
+    expect(exact.minOrder).toBeNull();
+    expect(exact.canCheckout).toBe(true);
+    // Lo que no tiene stock no suma; sin productos no se habla del mínimo.
+    expect(buildCartView(cart([["sin", 3]]), products, MDP).minOrder).toBeNull();
+  });
+
   it("descarta productos que ya no están publicados; vacío no se puede pagar", () => {
     const v = buildCartView(cart([["borrado", 1]]), products, CABA);
     expect(v.units).toBe(0);

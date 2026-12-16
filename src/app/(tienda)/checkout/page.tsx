@@ -6,7 +6,7 @@ import { FreeShippingBar } from "@/components/tienda/free-shipping-bar";
 import { whatsappUrl } from "@/components/tienda/legal";
 import { currentCustomer } from "@/lib/account/session";
 import { buildCartView } from "@/lib/shop/cart-view";
-import { shipmentLines } from "@/lib/shop/checkout";
+import { minOrderError, shipmentLines } from "@/lib/shop/checkout";
 import { getProvinces, loadCheckout } from "@/lib/shop/checkout-server";
 import { DISCRETE } from "@/lib/shop/constants";
 import { formatMoney } from "@/lib/shop/format";
@@ -51,6 +51,7 @@ export default function CheckoutPage() {
 async function Checkout() {
   const loaded = await loadCheckout();
   if (!loaded || loaded.checkout.lines.length === 0) redirect("/carrito");
+  if (minOrderError(loaded.checkout)) redirect("/carrito"); // el carrito dice cuánto falta
   const { checkout, zone } = loaded;
   const bar = buildCartView(loaded.cart, loaded.products, zone, loaded.thresholds).freeShipping;
   const [provinces, customer] = await Promise.all([getProvinces(), currentCustomer()]);

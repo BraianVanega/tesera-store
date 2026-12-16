@@ -38,6 +38,13 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
   const base = test.info().project.use.baseURL!;
   await context.addCookies([{ name: "tsr_zona", value: "INTERIOR:7600", url: base }]);
   await addToCart(page, "gel-base-agua");
+  // Compra mínima: con una sola unidad no se puede seguir, tampoco entrando directo al checkout.
+  await page.goto("/checkout");
+  await expect(page).toHaveURL(/\/carrito$/);
+  await expect(page.getByText("Te faltan $ 8.100 para la compra mínima")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Continuar con tus datos" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Agregar una unidad" }).click();
+  await expect(page.getByRole("link", { name: "Continuar con tus datos" })).toBeVisible();
   await goToCheckout(page);
   await expect(page).toHaveTitle("Mi pedido");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -52,19 +59,19 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
     0,
   );
   const home = page.getByRole("radio", { name: /Correo a domicilio/ });
-  await expect(home).toContainText("$ 13.303"); // Interior: 11.900 no llega a los 60.000
+  await expect(home).toContainText("$ 13.303"); // Interior: 23.800 no llega a los 60.000
   await home.click();
   await page.getByRole("button", { name: "Continuar al pago" }).click();
 
   const transfer = page.getByRole("radio", { name: /Transferencia/ });
-  await expect(transfer).toContainText("$ 25.203"); // 11.900 + 13.303, sin cuenta: precio de lista
+  await expect(transfer).toContainText("$ 37.103"); // 23.800 + 13.303, sin cuenta: precio de lista
   await expect(page.getByRole("link", { name: "Unite al Club Tésera" }).last()).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Mercado Pago/ })).toContainText("$ 25.203");
+  await expect(page.getByRole("radio", { name: /Mercado Pago/ })).toContainText("$ 37.103");
   await page.getByRole("button", { name: "Confirmar y ver datos de transferencia" }).click();
 
   await expect(page).toHaveURL(/\/pedido\/TS-[A-Z0-9]{6}\?t=/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("falta tu transferencia");
-  await expect(page.getByText("$ 25.203").first()).toBeVisible();
+  await expect(page.getByText("$ 37.103").first()).toBeVisible();
   await expect(page.getByText("Tiempo para pagar")).toBeVisible();
   await expect(page.getByText("tesera.prueba")).toBeVisible();
   await expect(page.getByText("0000003100000000000001")).toBeVisible();

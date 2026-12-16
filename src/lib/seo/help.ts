@@ -11,7 +11,7 @@ import { formatMoney } from "../shop/format";
 export type Faq = { q: string; a: string };
 
 /** Última revisión del contenido (se muestra a buscadores como dateModified). */
-export const HELP_UPDATED = "2026-12-13";
+export const HELP_UPDATED = "2026-12-16";
 
 const money = formatMoney;
 
@@ -51,7 +51,10 @@ export function shippingTable(f: FreeThresholds = config.freeShipping): ZoneRow[
 }
 
 /** Preguntas de envíos, con los montos de envío gratis vigentes. */
-export const shippingFaq = (f: FreeThresholds = config.freeShipping): Faq[] => [
+export const shippingFaq = (
+  f: FreeThresholds = config.freeShipping,
+  minOrder: number = config.minOrderSubtotal,
+): Faq[] => [
   {
     q: "¿Cómo llega el paquete?",
     a: "En una caja 100% neutra, sin logos ni descripción del contenido. Por fuera no hay nada que diga qué hay adentro.",
@@ -66,6 +69,14 @@ export const shippingFaq = (f: FreeThresholds = config.freeShipping): Faq[] => [
       ? `Es gratis ${freeShippingList(f)}, sobre el precio de lista. Si tu pedido no llega, el costo se calcula con tu código postal y lo ves antes de pagar.`
       : "El costo se calcula con tu código postal y lo ves antes de pagar.",
   },
+  ...(minOrder > 0
+    ? [
+        {
+          q: "¿Hay una compra mínima?",
+          a: `Sí, de ${money(minOrder)} en productos, sin contar el envío. En el carrito ves cuánto te falta.`,
+        },
+      ]
+    : []),
   {
     q: "¿Hacen envíos a todo el país?",
     a: "Sí. Enviamos a cualquier código postal de Argentina, en una sola entrega por pedido.",

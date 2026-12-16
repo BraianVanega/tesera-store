@@ -120,6 +120,12 @@ async function Cart() {
           <span className="font-semibold">Subtotal</span>
           <span className="text-[22px] font-semibold">{v.subtotal}</span>
         </div>
+        {v.minOrder && (
+          <div className="m-box flex flex-col gap-0.5" aria-live="polite">
+            <span className="font-semibold">{v.minOrder.text}</span>
+            <span className="m-p !text-sm">{v.minOrder.note}</span>
+          </div>
+        )}
         <p className="m-0 text-xs text-text-2">
           El envío se elige en el siguiente paso, con precio y plazo. Mismo precio con transferencia
           o Mercado Pago.
@@ -145,13 +151,19 @@ async function Cart() {
 
       <div className="sticky bottom-0 z-10 border-t border-border bg-bg py-3">
         <div className={wrap}>
-          <Link
-            href="/checkout"
-            className={`m-pill min-h-12 w-full ${v.canCheckout ? "" : "pointer-events-none"}`}
-            aria-disabled={!v.canCheckout || undefined}
-          >
-            Continuar con tus datos
-          </Link>
+          {v.minOrder ? (
+            <Link href="/sex-shop" className="m-pill min-h-12 w-full">
+              Agregar más productos
+            </Link>
+          ) : (
+            <Link
+              href="/checkout"
+              className={`m-pill min-h-12 w-full ${v.canCheckout ? "" : "pointer-events-none"}`}
+              aria-disabled={!v.canCheckout || undefined}
+            >
+              Continuar con tus datos
+            </Link>
+          )}
         </div>
       </div>
     </>

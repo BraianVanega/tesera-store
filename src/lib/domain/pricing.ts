@@ -64,6 +64,14 @@ export function listSubtotal(lines: CartLine[]): number {
   return lines.reduce((acc, l) => acc + l.unitPrice * l.quantity, 0);
 }
 
+/** Compra mínima: cuánto falta (0 si llega). Sobre lista, antes del descuento y sin envío. */
+export function minOrderRemaining(
+  subtotalList: number,
+  min: number = config.minOrderSubtotal,
+): number {
+  return Math.max(0, min - subtotalList);
+}
+
 export type ShippingQuote = {
   threshold: number | null;
   remaining: number | null; // cuánto falta para envío gratis (null si la zona no tiene)

@@ -18,6 +18,7 @@ import {
   type CheckoutForm,
   type CheckoutPlan,
   type ClubContext,
+  minOrderError,
   paymentMethodSchema,
 } from "@/lib/shop/checkout";
 import {
@@ -117,6 +118,8 @@ export async function shippingOptionsAction(form: FormData): Promise<ShippingRes
   if (!loaded || loaded.checkout.lines.length === 0) {
     return { ok: false, error: "Tu pedido está vacío o no tiene productos para tu zona." };
   }
+  const belowMin = minOrderError(loaded.checkout);
+  if (belowMin) return { ok: false, error: belowMin };
   let checkout = loaded.checkout;
   try {
     const q = await quoteForCheckout(checkout, {

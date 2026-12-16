@@ -179,6 +179,12 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
     await expect(empty).rejects.toThrow("Tu pedido quedó vacío");
   });
 
+  it("compra mínima: el servidor la exige aunque el navegador se la saltee", async () => {
+    const { gel } = await seed();
+    await expect(createOrder(db, input([[gel.id, 1]]))).rejects.toThrow("La compra mínima es de");
+    expect(await db.order.count()).toBe(0);
+  });
+
   it("tope de pedidos sin pagar por cliente", async () => {
     const { vib } = await seed();
     for (let i = 0; i < 3; i++) await createOrder(db, input([[vib.id, 1]]));
@@ -306,7 +312,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
 
   it("webhook: aprobado paga una vez; duplicado no hace nada; reembolso cancela", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, input([[gel.id, 1]], { method: "MP" }));
+    const o = await createOrder(db, input([[gel.id, 2]], { method: "MP" }));
     const total = (await db.order.findUniqueOrThrow({ where: { id: o.id } })).total;
     const approved = {
       id: "ORD77",
@@ -337,7 +343,7 @@ describe.skipIf(!url)("pedidos y pagos (integración)", () => {
 
   it("webhook: ticket pendiente extiende la reserva; rechazado y monto distinto no pagan", async () => {
     const { gel } = await seed();
-    const o = await createOrder(db, input([[gel.id, 1]], { method: "MP" }));
+    const o = await createOrder(db, input([[gel.id, 2]], { method: "MP" }));
     const before = (await db.order.findUniqueOrThrow({ where: { id: o.id } })).paymentDueAt!;
     const base = {
       id: "ORD1",

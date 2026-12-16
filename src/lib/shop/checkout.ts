@@ -4,9 +4,14 @@ import { type CartPlan, planCart } from "../domain/cart";
 import { config } from "../config";
 import { applyWelcome, type WelcomeState } from "../domain/club";
 import type { FreeThresholds } from "../domain/free-shipping";
-import { freeShippingStatus, listSubtotal, type OrderTotals } from "../domain/pricing";
+import {
+  freeShippingStatus,
+  listSubtotal,
+  minOrderRemaining,
+  type OrderTotals,
+} from "../domain/pricing";
 import { quotedShippingChoices } from "../domain/shipping";
-import { pluralize } from "./format";
+import { formatMoney, pluralize } from "./format";
 import { type CartCookie, type ShopZone } from "./session";
 
 /**
@@ -147,6 +152,14 @@ export function buildCheckout(
     freeShipping,
     choices,
   };
+}
+
+/** Mensaje si el pedido no llega a la compra mínima; `null` si llega. */
+export function minOrderError(c: Pick<CheckoutPlan, "subtotal">): string | null {
+  const remaining = minOrderRemaining(c.subtotal);
+  return remaining > 0
+    ? `La compra mínima es de ${formatMoney(config.minOrderSubtotal)}. Te faltan ${formatMoney(remaining)}.`
+    : null;
 }
 
 /** ¿Falta cotizar con SM? (con productos). */
