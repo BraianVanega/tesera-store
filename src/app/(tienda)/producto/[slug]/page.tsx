@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCart } from "@/components/tienda/add-to-cart";
 import { ProductGallery } from "@/components/tienda/gallery";
+import { whatsappUrl } from "@/components/tienda/legal";
 import { Badge, ProductMedia } from "@/components/tienda/product";
 import { ZoneForm } from "@/components/tienda/zone";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -106,6 +107,7 @@ async function Product({ params }: Pick<Props, "params">) {
           <Suspense fallback={<PriceBox price={p.price} />}>
             <Purchase product={p} />
           </Suspense>
+          <AskButton slug={p.slug} site={site} />
           <ul className="m-0 flex list-none flex-col gap-3 border-t border-border p-0 pt-5 text-[15px]">
             {PRIVACY.map((t) => (
               <li key={t}>{t}</li>
@@ -143,14 +145,15 @@ function SizeNote({ name, slug, site }: { name: string; slug: string; site: stri
       </p>
     );
   }
-  const wa = env().WHATSAPP_NUMBER;
-  const text = `Hola, quiero consultar el talle de este producto: ${site}/producto/${slug}`;
+  const href = whatsappUrl(
+    `Hola, quiero consultar el talle de este producto: ${site}/producto/${slug}`,
+  );
   return (
     <p className="m-0 text-[15px]">
       <span className="text-text-2">Talle:</span>{" "}
-      {wa ? (
+      {href ? (
         <a
-          href={`https://wa.me/${wa}?text=${encodeURIComponent(text)}`}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="t-link font-medium underline underline-offset-[3px]"
@@ -161,6 +164,27 @@ function SizeNote({ name, slug, site }: { name: string; slug: string; site: stri
         "el proveedor no lo informa"
       )}
     </p>
+  );
+}
+
+/**
+ * Consultas sobre el producto (Brai, 16/12), con o sin stock. El mensaje lleva solo el link de la
+ * ficha, que en el chat se ve con la vista previa neutra (docs/07).
+ */
+function AskButton({ slug, site }: { slug: string; site: string }) {
+  const href = whatsappUrl(
+    `Hola, tengo una consulta sobre este producto: ${site}/producto/${slug}`,
+  );
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="m-pill m-pill-ghost min-h-12 w-full"
+    >
+      Consultar por WhatsApp
+    </a>
   );
 }
 

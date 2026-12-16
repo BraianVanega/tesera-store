@@ -50,6 +50,19 @@ test("consumible: se vende por dropship", async ({ page, context }) => {
   await expect(page.getByRole("button", { name: "agregar al carrito" })).toBeVisible();
 });
 
+test("ficha: consultar por WhatsApp con el link del producto, con y sin stock", async ({
+  page,
+}) => {
+  for (const slug of ["gel-base-agua", "body-de-tul"]) {
+    await page.goto(`/producto/${slug}`);
+    const href = await page
+      .getByRole("link", { name: "Consultar por WhatsApp" })
+      .getAttribute("href");
+    expect(href).toContain("https://wa.me/5492230000000?text=");
+    expect(decodeURIComponent(href!)).toContain(`/producto/${slug}`);
+  }
+});
+
 test("agregar al carrito desde la ficha y cambiar cantidad", async ({ page, context }) => {
   await context.addCookies([
     { name: "tsr_zona", value: "INTERIOR:7600", url: test.info().project.use.baseURL! },
