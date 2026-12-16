@@ -38,7 +38,7 @@
 - [ ] Secrets del repo de GitHub `CRON_BASE_URL` y `CRON_SECRET` (el mismo de Vercel) para los crons frecuentes de SM. Alternativa: Vercel Pro y todo en `vercel.json`.
 - [x] ~~**Precio del cadete en MdP**~~: $ 2.500 por tanda (26/11), `config.mdpCourierFee`.
 - [x] **Número de WhatsApp** para el comprobante de transferencia (`WHATSAPP_NUMBER`, cargado en Vercel). Es el único canal del comprobante: sin él no se muestra el botón.
-- [ ] **Datos de la cuenta para transferir** (`TRANSFER_HOLDER`, `TRANSFER_CBU`, `TRANSFER_ALIAS`, solo en Vercel). Sin ellos la página del pedido dice "te pasamos los datos por WhatsApp".
+- [ ] **Datos de la cuenta para transferir** (`TRANSFER_CBU`, `TRANSFER_ALIAS`, solo en Vercel). Sin ellos la página del pedido dice "te pasamos los datos por WhatsApp".
 - [x] ~~**Credenciales de prueba de MP** y **`MP_WEBHOOK_SECRET`**~~ (Fase 5, cargadas en Preview). El MCP ayuda a integrar, pero la tienda llama a la API de MP con `MP_ACCESS_TOKEN`. Configurar la URL del webhook (`/api/webhooks/mercadopago`, evento **"Order (Mercado Pago)"**) en "Configuración de Webhooks" de la app.
 - [x] ~~**Probar la firma del webhook con el simulador de MP**~~ (30/11: valida; compra de prueba pagada de punta a punta). La plantilla ya está confirmada con la doc oficial de Checkout Pro (Orders).
 - [ ] **Pago con tarjeta después de vencida la reserva de MP**: con la API de Orders, MP no corta el link a las 2 h (la order dura `P4D` para cubrir el ticket de efectivo). Hoy ese pago cae en `late` y Eric lo resuelve. Si pasa seguido: cancelar la order de MP al vencer la reserva (guardar el id de la order).

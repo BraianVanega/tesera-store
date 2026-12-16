@@ -55,12 +55,12 @@ async function catalogPrices(db: PrismaClient, now: Date) {
 /**
  * Recalcula los montos con el margen típico del catálogo y lo que cuesta hoy el envío más barato
  * a los CP de referencia. Una cotización que falla no cuenta (la zona conserva su monto).
- * Con `dryRun` no guarda nada.
+ * Con `dryRun` no guarda nada; `fixedAmount: null` fuerza el cálculo aunque config tenga monto fijo.
  */
 export async function recalcFreeShipping(
   db: PrismaClient,
   quote: ReferenceQuoter,
-  opts: { now?: Date; dryRun?: boolean } = {},
+  opts: { now?: Date; dryRun?: boolean; fixedAmount?: number | null } = {},
 ): Promise<FreeShippingRecord & { previous: FreeThresholds; failedCps: string[] }> {
   const now = opts.now ?? new Date();
   const rule = config.freeShippingRule;
@@ -90,6 +90,7 @@ export async function recalcFreeShipping(
       feePerOrder: config.smDropshipFeePerOrder,
       floorPct: rule.floorPct,
       roundTo: rule.roundTo,
+      fixedAmount: opts.fixedAmount === undefined ? rule.fixedAmount : opts.fixedAmount,
     }),
     marginPct,
     costs,

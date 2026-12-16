@@ -35,6 +35,8 @@ const products = [gel, vib, succ, sin];
 const GBA = { zone: "AMBA", cp: "1824" } as const;
 const INT = { zone: "INTERIOR", cp: "5000" } as const;
 const MDP = { zone: "INTERIOR", cp: "7600" } as const;
+/** Montos altos a propósito: estos pedidos no llegan al envío gratis. */
+const HIGH = { CABA: 50_000, GBA: 65_000, INTERIOR: 80_000 };
 const cart = (lines: [string, number][]) => ({ lines: lines.map(([id, qty]) => ({ id, qty })) });
 const quoted: QuotedOption[] = [
   { code: "moova-flex", label: "YIP", toAgency: false, price: 7_085, minDays: 1, maxDays: 2 },
@@ -57,8 +59,8 @@ describe("checkout (todo cotizado por SM)", () => {
       INTERIOR: null,
     });
     expect(c.freeShipping).toBe(true); // 42.500 ≥ 40.000
-    // Con los montos de respaldo (GBA 50.000) no llega.
-    expect(buildCheckout(cart([["vib", 1]]), products, GBA, quoted).freeShipping).toBe(false);
+    // Con un monto más alto no llega.
+    expect(buildCheckout(cart([["vib", 1]]), products, GBA, quoted, HIGH).freeShipping).toBe(false);
     expect(c.choices.map((o) => [o.code, o.label, o.charged, o.cost])).toEqual([
       ["moova-flex", "Envío rápido a domicilio", 0, 7_085],
       ["ca-cp-suc", "Retiro en sucursal de Correo", 1_185, 8_270],
@@ -76,8 +78,8 @@ describe("checkout (todo cotizado por SM)", () => {
     expect(c.lines[0]!.source).toBe("DROPSHIP");
   });
 
-  it("Mar del Plata es Interior: paga lo cotizado, sin envío gratis", () => {
-    const c = buildCheckout(cart([["succ", 1]]), products, MDP, quoted);
+  it("Mar del Plata es Interior: si no llega al monto, paga lo cotizado", () => {
+    const c = buildCheckout(cart([["succ", 1]]), products, MDP, quoted, HIGH);
     expect(c.freeShipping).toBe(false);
     expect(c.choices.map((o) => o.charged)).toEqual([7_085, 8_270, 13_303]);
   });
@@ -91,10 +93,11 @@ describe("checkout (todo cotizado por SM)", () => {
       products,
       INT,
       quoted,
+      HIGH,
     );
     expect(c.lines.map((l) => l.productId)).toEqual(["vib"]);
     expect(c.leftOut).toEqual(["sin"]);
-    expect(c.freeShipping).toBe(false); // Interior: sin envío gratis
+    expect(c.freeShipping).toBe(false); // no llega al monto
     expect(c.choices[0].charged).toBe(7_085);
   });
 
@@ -109,7 +112,7 @@ describe("checkout (todo cotizado por SM)", () => {
   });
 
   it("totales: mismo precio con transferencia o MP", () => {
-    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted);
+    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted, HIGH);
     expect(checkoutTotals(c, "ca-cp-dom", "TRANSFER")).toMatchObject({
       subtotal: 54_900,
       discount: 0,
@@ -123,7 +126,7 @@ describe("checkout (todo cotizado por SM)", () => {
   });
 
   it("totales: bienvenida del club con transferencia, si deja el 15 %", () => {
-    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted);
+    const c = buildCheckout(cart([["succ", 1]]), products, INT, quoted, HIGH);
     const club = (cost: number) => ({ eligible: true, costs: new Map([["succ", cost]]) });
     expect(checkoutTotals(c, "ca-cp-dom", "TRANSFER", club(30_000))).toMatchObject({
       discount: 5_490,

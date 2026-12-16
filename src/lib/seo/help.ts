@@ -17,9 +17,12 @@ const money = formatMoney;
 
 /**
  * "desde $ 45.000 en CABA, desde $ 50.000 en GBA y desde $ 60.000 en el resto del país" con los
- * montos calculados (`getFreeShipping()`); vacío si ninguna zona tiene envío gratis.
+ * montos vigentes (`getFreeShipping()`); "desde $ 40.000 en todo el país" si son iguales; vacío si ninguna zona tiene envío gratis.
  */
 export function freeShippingList(f: FreeThresholds): string {
+  if (f.CABA != null && f.CABA === f.GBA && f.CABA === f.INTERIOR) {
+    return `desde ${money(f.CABA)} en todo el país`;
+  }
   const parts = [
     f.CABA != null ? `desde ${money(f.CABA)} en CABA` : null,
     f.GBA != null ? `desde ${money(f.GBA)} en GBA` : null,

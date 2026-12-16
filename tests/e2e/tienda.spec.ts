@@ -220,10 +220,10 @@ test("lencería: talle de la ficha; banner con el 10 % y +18 en el pie", async (
   await expect(page.getByRole("contentinfo").getByText("Solo mayores de 18 años")).toBeVisible();
 });
 
-test("pie con los datos del vendedor y las páginas legales", async ({ page }) => {
+test("pie sin datos del vendedor (van en las páginas legales)", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByText(/CUIT 20-39600004-1/)).toBeVisible();
+  await expect(footer.getByText(/CUIT/)).toHaveCount(0);
   await expect(
     footer.getByRole("link", { name: /Defensa de las y los consumidores/ }),
   ).toHaveAttribute("href", /argentina\.gob\.ar/);

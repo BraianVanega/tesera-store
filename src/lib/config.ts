@@ -16,9 +16,9 @@ export const config = {
    * guardan en la base; estos son solo el respaldo si todavía no hay cálculo guardado.
    */
   freeShipping: {
-    CABA: 50_000,
-    GBA: 65_000,
-    INTERIOR: 80_000,
+    CABA: 40_000,
+    GBA: 40_000,
+    INTERIOR: 40_000,
   } as Record<"CABA" | "GBA" | "INTERIOR", number | null>,
 
   /**
@@ -28,6 +28,8 @@ export const config = {
    * en el interior se toma el más caro de los tres.
    */
   freeShippingRule: {
+    /** Monto fijo para todas las zonas (Brai, 16/12). `null` = calculado con `floorPct`. */
+    fixedAmount: 40_000 as number | null,
     floorPct: 10,
     roundTo: 5_000,
     referenceCps: {

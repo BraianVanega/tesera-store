@@ -82,9 +82,9 @@ async function FreeShippingCard() {
         {r
           ? `Calculado el ${fmtDate.format(new Date(r.computedAt))} con margen típico ${r.marginPct ?? "—"} %. `
           : "Todavía no se calculó: se usan los montos de respaldo. "}
-        Cada pedido gratis deja al menos {config.freeShippingRule.floorPct} % de ganancia después
-        del envío más barato y el cargo de SM. Se recalcula solo todos los días y al aplicar
-        márgenes.
+        {config.freeShippingRule.fixedAmount != null
+          ? `El monto es fijo: ${formatMoney(config.freeShippingRule.fixedAmount)} en todo el país. No cambia con los márgenes.`
+          : `Cada pedido gratis deja al menos ${config.freeShippingRule.floorPct} % de ganancia después del envío más barato y el cargo de SM. Se recalcula solo todos los días y al aplicar márgenes.`}
       </p>
       <form action={recalcFreeShippingAction}>
         <button type="submit" className="p-btn-sec">

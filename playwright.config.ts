@@ -46,7 +46,6 @@ export default defineConfig({
       MP_ACCESS_TOKEN: FAKE.mpToken,
       MP_API_BASE_URL: `http://127.0.0.1:${FAKE.mpPort}`,
       MP_WEBHOOK_SECRET: FAKE.mpSecret,
-      TRANSFER_HOLDER: "Titular de Prueba",
       TRANSFER_CBU: "0000003100000000000001",
       TRANSFER_ALIAS: "tesera.prueba",
       WHATSAPP_NUMBER: "5492230000000",
