@@ -76,7 +76,7 @@ La app de MP se creó con la **API de Orders** (27/11/2026): el panel avisa que 
 
 Ver flujo completo en `03-modelo-datos.md`. Resumen técnico:
 
-- Datos de la cuenta (alias/CBU/titular) en `config`/env, **no** en el código del cliente (`TRANSFER_ALIAS`, `TRANSFER_CBU`, `TRANSFER_HOLDER`).
+- Datos de la cuenta (alias/CBU; el titular no se muestra, Brai 16/12) en `config`/env, **no** en el código del cliente (`TRANSFER_ALIAS`, `TRANSFER_CBU`).
 - El monto exacto = `transferPrice(subtotal) + envío`. Mostrar y permitir copiar.
 - Comprobante → **solo por WhatsApp** (Brai, 10/12): `wa.me/<WHATSAPP_NUMBER>` con solo el código del pedido, nunca productos. Antes se subía a Vercel Blob privado; se sacó cuando Blob quedó pausado. Los comprobantes viejos se siguen viendo desde el panel. Hasta el panel (Fase 7) Eric confirma con `pnpm order:mark-paid TS-XXXXXX --by eric`, que usa el mismo `markPaid` que el webhook.
 - Opcional (más adelante): conciliación automática leyendo movimientos de MP si la transferencia llega a una cuenta de MP (CVU); no entra en v1.

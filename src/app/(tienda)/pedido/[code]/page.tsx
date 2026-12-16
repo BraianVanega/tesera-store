@@ -55,8 +55,8 @@ async function Order({ params, searchParams }: PageProps<"/pedido/[code]">) {
     lastMpStatus: order.paymentEvents[0]?.status ?? null,
   });
   const e = env();
+  // Solo CBU y alias: el nombre del titular no se muestra (Brai, 16/12).
   const account = [
-    ["Titular", e.TRANSFER_HOLDER],
     ["CBU / CVU", e.TRANSFER_CBU],
     ["Alias", e.TRANSFER_ALIAS],
   ].filter((r): r is [string, string] => Boolean(r[1]));

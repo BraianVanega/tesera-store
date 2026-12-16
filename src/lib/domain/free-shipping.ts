@@ -76,7 +76,7 @@ export function thresholdFor(args: {
 }
 
 /**
- * Montos por zona. Si falta el costo de una zona (falló la cotización) o el margen, se conserva el
+ * Montos por zona. Con `fixedAmount` (Brai, 16/12) es el mismo para todas. Si falta el costo de una zona (falló la cotización) o el margen, se conserva el
  * monto anterior: nunca se apaga el envío gratis por un error de SM.
  */
 export function computeThresholds(args: {
@@ -86,7 +86,10 @@ export function computeThresholds(args: {
   feePerOrder: number;
   floorPct: number;
   roundTo: number;
+  fixedAmount?: number | null;
 }): FreeThresholds {
+  const fixed = args.fixedAmount;
+  if (fixed != null) return { CABA: fixed, GBA: fixed, INTERIOR: fixed };
   const out = { ...args.previous };
   for (const key of FREE_SHIPPING_KEYS) {
     const cost = args.costs[key];

@@ -59,6 +59,18 @@ describe("envío gratis calculado", () => {
     ).toEqual(previous);
   });
 
+  it("monto fijo: el mismo en todas las zonas, sin importar margen ni costos", () => {
+    expect(
+      computeThresholds({
+        ...rule,
+        marginPct: null,
+        costs: { CABA: 5_800, GBA: null, INTERIOR: 11_200 },
+        previous: { CABA: 50_000, GBA: 65_000, INTERIOR: 80_000 },
+        fixedAmount: 40_000,
+      }),
+    ).toEqual({ CABA: 40_000, GBA: 40_000, INTERIOR: 40_000 });
+  });
+
   it("cotizaciones: la opción más barata; en la zona, el CP más caro", () => {
     expect(zoneCost([7_700, null, 8_000])).toBe(8_000);
     expect(zoneCost([null])).toBeNull();

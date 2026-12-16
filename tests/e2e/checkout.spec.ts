@@ -67,6 +67,8 @@ test("Mar del Plata con transferencia: Correo cotizado, mismo precio que MP y da
   await expect(page.getByText("$ 25.203").first()).toBeVisible();
   await expect(page.getByText("Tiempo para pagar")).toBeVisible();
   await expect(page.getByText("tesera.prueba")).toBeVisible();
+  await expect(page.getByText("0000003100000000000001")).toBeVisible();
+  await expect(page.getByText("Titular", { exact: true })).toHaveCount(0); // solo CBU y alias
   const code = page.url().match(/TS-[A-Z0-9]{6}/)![0];
   const wa = await page.getByRole("link", { name: "Enviarlo por WhatsApp" }).getAttribute("href");
   expect(decodeURIComponent(wa!)).toContain(code);

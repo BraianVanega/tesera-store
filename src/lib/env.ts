@@ -45,7 +45,6 @@ export const envSchema = z.object({
   // Transferencia (Fase 5, docs/05). TODO(brai): datos reales de la cuenta, solo en Vercel.
   TRANSFER_ALIAS: optional(z.string().min(1)),
   TRANSFER_CBU: optional(z.string().regex(/^\d{22}$/, "El CBU/CVU tiene 22 dígitos")),
-  TRANSFER_HOLDER: optional(z.string().min(1)),
 
   // Emails (Fase 8) y comprobantes (Fase 5)
   RESEND_API_KEY: optional(z.string().min(1)),
