@@ -78,7 +78,7 @@ Una sola entrega por pedido (todo sale de SM).Mapeo a `OrderStatus` / `EncargoSt
 
 - LCP < 2,5 s en mobile 4G; imágenes con `next/image`; Three.js fuera del bundle inicial.
 - **Primera visita** (Brai, 11/12): las funciones corren en `iad1`, al lado de la base (Supabase `us-east-1`), y el catálogo se trae en una sola consulta (`relationLoadStrategy: "join"`).
-- **Fotos:** pocos anchos en el optimizador (`src/lib/images/sizes.ts`: 640/828/1200/1920 y 128/256/384 para miniaturas), así cada versión guardada sirve a más clientes y se gastan menos transformaciones del cupo de Vercel. El cron diario `warm-images` (08 UTC) pide la **foto principal** de cada producto en 640/828/1200 (`config.imageWarm`): el primer cliente no espera a que se baje de SM. Solo la principal, para no gastar el cupo. A mano: `pnpm sm:sync warm-images`.
+- **Fotos:** sin el optimizador de Vercel (`images.unoptimized`): el 17/12 se agotó el cupo del plan gratis y todas las fotos daban 402. Salen directo de `/img/<id>`, que ya son WebP livianos (la home completa suma ~1 MB), con caché de 1 año en el CDN. El cron diario `warm-images` (08 UTC) pide la **foto principal** de cada producto. A mano: `pnpm sm:sync warm-images`.
 - Contraste AA en ambos temas; foco visible; todo clickeable ≥ 44 px; textos alternativos neutros en modo discreto.
 - Animaciones respetan `prefers-reduced-motion`.
 

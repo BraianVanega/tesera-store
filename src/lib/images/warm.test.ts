@@ -1,36 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { IMAGE_DEVICE_SIZES, IMAGE_SIZES } from "./sizes";
-import { optimizedImageUrl, warmImages, warmImageUrls } from "./warm";
+import { warmImages, warmImageUrls } from "./warm";
 
 describe("precalentado de fotos", () => {
-  it("arma la URL del optimizador como next/image", () => {
-    expect(optimizedImageUrl("https://tesera.com.ar/", "/img/abc", 640)).toBe(
-      "https://tesera.com.ar/_next/image?url=%2Fimg%2Fabc&w=640&q=75",
-    );
-  });
-
-  it("solo la foto principal de cada producto, sin repetir, en cada ancho", () => {
-    const urls = warmImageUrls(
-      "https://t.ar",
-      [
-        { images: [{ url: "/img/a" }, { url: "/img/a2" }] },
-        { images: [] },
-        { images: [{ url: "/img/a" }] },
-        { images: [{ url: "/img/combo/c/v1" }] },
-      ],
-      [640, 828],
-    );
-    expect(urls).toEqual([
-      "https://t.ar/_next/image?url=%2Fimg%2Fa&w=640&q=75",
-      "https://t.ar/_next/image?url=%2Fimg%2Fa&w=828&q=75",
-      "https://t.ar/_next/image?url=%2Fimg%2Fcombo%2Fc%2Fv1&w=640&q=75",
-      "https://t.ar/_next/image?url=%2Fimg%2Fcombo%2Fc%2Fv1&w=828&q=75",
+  it("solo la foto principal de cada producto, sin repetir y directo de /img", () => {
+    const urls = warmImageUrls("https://t.ar/", [
+      { images: [{ url: "/img/a" }, { url: "/img/a2" }] },
+      { images: [] },
+      { images: [{ url: "/img/a" }] },
+      { images: [{ url: "/img/combo/c/v1" }] },
     ]);
-  });
-
-  it("los anchos de tarjeta existen en la config del optimizador", () => {
-    expect(IMAGE_DEVICE_SIZES).toEqual(expect.arrayContaining([640, 828, 1200]));
-    expect(IMAGE_SIZES.every((s) => s < IMAGE_DEVICE_SIZES[0]!)).toBe(true);
+    expect(urls).toEqual(["https://t.ar/img/a", "https://t.ar/img/combo/c/v1"]);
   });
 
   it("pide de a varias, cuenta errores y no se corta", async () => {

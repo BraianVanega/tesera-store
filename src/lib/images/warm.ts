@@ -1,24 +1,12 @@
-import { IMAGE_QUALITY } from "./sizes";
-
 /**
- * Precalentado de fotos (docs/02 "Fotos"): pide al optimizador la foto principal de cada producto
- * en los anchos de tarjeta, así el primer cliente no espera a que se baje de SM y se achique.
- * Solo la principal: precalentar las ~900 fotos gastaría buena parte del cupo mensual de Vercel.
+ * Precalentado de fotos (docs/02 "Fotos"): pide la foto principal de cada producto a /img, así
+ * queda en la caché del CDN y no hay que ir a buscarla a SM.
  */
 
-/** URL del optimizador tal como la pide el navegador (next/image, misma calidad). */
-export function optimizedImageUrl(site: string, src: string, width: number): string {
-  return `${site.replace(/\/+$/, "")}/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${IMAGE_QUALITY}`;
-}
-
-/** URLs a precalentar: la primera foto de cada producto (sin repetir) en cada ancho. */
-export function warmImageUrls(
-  site: string,
-  products: { images: { url: string }[] }[],
-  widths: readonly number[],
-): string[] {
-  const srcs = [...new Set(products.flatMap((p) => (p.images[0] ? [p.images[0].url] : [])))];
-  return srcs.flatMap((src) => widths.map((w) => optimizedImageUrl(site, src, w)));
+/** URLs a precalentar: la primera foto de cada producto, sin repetir. */
+export function warmImageUrls(site: string, products: { images: { url: string }[] }[]): string[] {
+  const srcs = new Set(products.flatMap((p) => (p.images[0] ? [p.images[0].url] : [])));
+  return [...srcs].map((src) => new URL(src, site).href);
 }
 
 export type WarmResult = { requested: number; ok: number; failed: number; ms: number };

@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { IMAGE_DEVICE_SIZES, IMAGE_QUALITY, IMAGE_SIZES } from "./src/lib/images/sizes";
 
 /**
  * Headers de seguridad (Fase 10). `Referrer-Policy: same-origin`: ninguna URL de producto viaja a
@@ -46,14 +45,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Los artículos del blog se leen del disco en el servidor (src/lib/blog/posts.ts).
   outputFileTracingIncludes: { "/**": ["./content/blog/**/*.mdx"] },
-  // Fotos de producto: solo desde nuestro storage (Vercel Blob), nunca hotlink al proveedor.
-  images: {
-    // Pocos anchos (src/lib/images/sizes.ts): más aciertos de caché y menos transformaciones.
-    deviceSizes: IMAGE_DEVICE_SIZES,
-    imageSizes: IMAGE_SIZES,
-    qualities: [IMAGE_QUALITY],
-    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
-  },
+  // Fotos sin el optimizador de Vercel: al agotarse el cupo del plan gratis devuelve 402 y la tienda
+  // queda sin fotos (17/12). Salen directo de /img/<id>: ya son WebP livianos y se cachean en el CDN.
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

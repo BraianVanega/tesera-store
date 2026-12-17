@@ -52,10 +52,10 @@ export async function runFreeShippingRecalc() {
   return { thresholds: t, marginPct: r.marginPct, costs: r.costs, failedCps: r.failedCps };
 }
 
-/** Pide al optimizador la foto principal de cada producto publicado (ver src/lib/images/warm.ts). */
+/** Pide la foto principal de cada producto publicado (ver src/lib/images/warm.ts). */
 export async function runImageWarm() {
-  const { widths, concurrency, timeoutMs } = config.imageWarm;
-  const urls = warmImageUrls(env().SITE_URL, await listPublished(db()), widths);
+  const { concurrency, timeoutMs } = config.imageWarm;
+  const urls = warmImageUrls(env().SITE_URL, await listPublished(db()));
   const r = await warmImages(
     urls,
     async (url) => {
