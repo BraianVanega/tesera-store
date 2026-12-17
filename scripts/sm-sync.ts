@@ -72,8 +72,8 @@ async function main() {
       });
       console.log({ ...r, saved: !args["dry-run"] });
     } else if (command === "warm-images") {
-      const { widths, concurrency, timeoutMs } = config.imageWarm;
-      const urls = warmImageUrls(args.site, await listPublished(db), widths);
+      const { concurrency, timeoutMs } = config.imageWarm;
+      const urls = warmImageUrls(args.site, await listPublished(db));
       const times: number[] = [];
       const r = await warmImages(
         urls,

@@ -41,9 +41,9 @@ export const config = {
 
   /**
    * Precalentado diario de fotos (cron warm-images, src/lib/images/warm.ts): la foto principal de
-   * cada producto en los anchos de tarjeta. Tienen que estar en src/lib/images/sizes.ts.
+   * cada producto.
    */
-  imageWarm: { widths: [640, 828, 1200], concurrency: 6, timeoutMs: 20_000 },
+  imageWarm: { concurrency: 6, timeoutMs: 20_000 },
 
   /** CABA por CP numérico (C1000–C1499). El resto de AMBA se considera GBA. */
   cabaPostalRange: { from: 1000, to: 1499 },
