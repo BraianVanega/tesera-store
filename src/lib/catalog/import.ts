@@ -1,4 +1,4 @@
-import { listPriceFromCost, marginPctFor, toPesos } from "../domain/pricing";
+import { marginPctFor, smListPrice, toPesos } from "../domain/pricing";
 import type { SmProduct } from "../sm/schemas";
 import { UNCATEGORIZED } from "./categories";
 
@@ -91,7 +91,11 @@ export function mapSmProduct(
     draft: {
       slug: uniqueSlug(p.nombre, sku, opts.slugTaken ?? (() => false)),
       name: p.nombre.trim(),
-      price: listPriceFromCost(toPesos(p.costoCliente), marginPctFor(UNCATEGORIZED)),
+      price: smListPrice(
+        toPesos(p.costoCliente),
+        marginPctFor(UNCATEGORIZED),
+        toPesos(p.precioSugeridoPublico),
+      ),
       category: UNCATEGORIZED,
       brand: p.marca?.trim() || null,
       isConsumable: false,

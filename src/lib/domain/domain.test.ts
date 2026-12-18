@@ -5,7 +5,9 @@ import {
   dropshipOrderCost,
   dropshipOrderMargin,
   freeShippingStatus,
+  friendlyPrice,
   listPriceFromCost,
+  smListPrice,
   marginPctFor,
   orderTotals,
   percentOff,
@@ -45,6 +47,19 @@ describe("pricing", () => {
     expect(listPriceFromCost(18_743, 25)).toBe(24_600);
     expect(listPriceFromCost(10_000, 50)).toBe(15_750);
     expect(listPriceFromCost(10_000, 30, 0)).toBe(13_000);
+  });
+  it("precio amigable: el …90 más cercano", () => {
+    expect(friendlyPrice(7_514)).toBe(7_490);
+    expect(friendlyPrice(7_560)).toBe(7_590);
+    expect(friendlyPrice(7_590)).toBe(7_590);
+    expect(friendlyPrice(149_135)).toBe(149_090);
+    expect(friendlyPrice(104_088)).toBe(104_090);
+    expect(friendlyPrice(40)).toBe(90);
+  });
+  it("precio de SM: el sugerido, salvo que el margen dé más; siempre …90", () => {
+    expect(smListPrice(17_987, 25, 44_967)).toBe(44_990);
+    expect(smListPrice(10_000, 25, 12_000)).toBe(13_090);
+    expect(smListPrice(10_000, 25, null)).toBe(13_090);
   });
   it("margen: el del producto, si no el de la categoría, si no el general", () => {
     expect(marginPctFor("vibradores")).toBe(25);
