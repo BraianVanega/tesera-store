@@ -109,11 +109,7 @@ export function priceFor(
   const cost = referenceCost(p.offers);
   return cost == null
     ? null
-    : smListPrice(
-        cost,
-        marginPctFor(p.category, p.marginPct, rules),
-        referenceSuggested(p.offers),
-      );
+    : smListPrice(cost, marginPctFor(p.category, p.marginPct, rules), referenceSuggested(p.offers));
 }
 
 /** SM cambió el costo desde que se calculó el precio (los productos viejos sin `pricedCost`, no). */
