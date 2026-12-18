@@ -127,6 +127,7 @@ async function Product({ params }: PageProps<"/panel/catalogo/[id]">) {
               featured: p.featured,
             }}
             cost={cost}
+            suggestedPrice={data.suggestedPrice}
             minPrice={data.minPrice}
             suggested={data.suggested}
             rules={rules}

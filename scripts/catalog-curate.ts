@@ -63,7 +63,7 @@ async function productBySku(sku: string) {
   if (!offer) return null;
   return db.product.findUnique({
     where: { id: offer.productId },
-    include: { offers: { where: { supplier: "SM" }, select: { cost: true } } },
+    include: { offers: { where: { supplier: "SM" }, select: { cost: true, suggested: true } } },
   });
 }
 
@@ -184,7 +184,7 @@ async function set() {
 async function reprice() {
   const products = await db.product.findMany({
     where: { offers: { some: { supplier: "SM" } } },
-    include: { offers: { where: { supplier: "SM" }, select: { cost: true } } },
+    include: { offers: { where: { supplier: "SM" }, select: { cost: true, suggested: true } } },
   });
   const rules = await loadRules(db);
   let changed = 0;

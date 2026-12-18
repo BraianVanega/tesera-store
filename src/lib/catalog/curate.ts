@@ -1,11 +1,12 @@
 import { config } from "../config";
-import { listPriceFromCost, marginPctFor } from "../domain/pricing";
+import { marginPctFor, smListPrice } from "../domain/pricing";
 import { isCategory, type CategorySlug } from "./categories";
 
 /**
  * Curado del catálogo (lógica pura; el script `pnpm catalog:curate` solo orquesta).
  *
- * Precio de lista = costo de SM × (1 + margen) × 1,05. Margen: el propio del producto
+ * Precio de lista (Brai, 18/12) = el precio público sugerido de SM o, si da más, costo de SM ×
+ * (1 + margen) × 1,05; siempre redondeado a un número terminado en 90 (`smListPrice`). Margen: el propio del producto
  * (`Product.marginPct`), si no el de su categoría, si no el general. Los márgenes por categoría
  * viven en la tabla `PricingRule` (editables desde el panel); sin fila, `config.listPrice`.
  */
@@ -85,10 +86,19 @@ export function referenceCost(offers: { cost: number }[]): number | null {
   return offers.length ? Math.min(...offers.map((o) => o.cost)) : null;
 }
 
-/** Precio de lista: el fijo si lo tiene; si no, según su costo, categoría y margen propio. */
+/** Sugerido de SM: el mayor entre las ofertas (dropship y stock traen el mismo). */
+export function referenceSuggested(offers: { suggested?: number | null }[]): number | null {
+  const s = offers.flatMap((o) => (o.suggested ? [o.suggested] : []));
+  return s.length ? Math.max(...s) : null;
+}
+
+/**
+ * Precio de lista: el fijo si lo tiene; si no, el sugerido de SM o el de su margen (el mayor),
+ * redondeado a un número terminado en 90.
+ */
 export function priceFor(
   p: {
-    offers: { cost: number }[];
+    offers: { cost: number; suggested?: number | null }[];
     category: string;
     marginPct: number | null;
     fixedPrice?: number | null;
@@ -99,7 +109,7 @@ export function priceFor(
   const cost = referenceCost(p.offers);
   return cost == null
     ? null
-    : listPriceFromCost(cost, marginPctFor(p.category, p.marginPct, rules));
+    : smListPrice(cost, marginPctFor(p.category, p.marginPct, rules), referenceSuggested(p.offers));
 }
 
 /** SM cambió el costo desde que se calculó el precio (los productos viejos sin `pricedCost`, no). */
