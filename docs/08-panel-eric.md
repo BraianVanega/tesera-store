@@ -15,7 +15,8 @@ Mobile first (390 px), ruta `/panel`, `noindex`. Referencia: `design/reference/P
 | Vista | Qué hace |
 |---|---|
 | **Hoy** ✅ | Transferencias a verificar y pedidos con `needsAttention`. |
-| **Stock propio** ✅ | Lista con cantidad en mano; "Entrada", "Contar" y (solo OWNER) "Venta" manual. La carga desde la Nota de Pedido de SM está en `12-carga-stock-desde-pdf.md`. |
+| **Stock propio** ✅ | Tabla (22/12): en mano, costo de la última compra, costo de lista de SM y precio de venta (costos solo OWNER). Al tocar un producto: "Entrada", "Contar" y (solo OWNER) "Venta" manual. |
+| **Costos** ✅ (solo OWNER, pestaña propia desde 22/12) | Cargar compra desde la Nota de Pedido de SM (PDF + envío de la compra, `12-carga-stock-desde-pdf.md`), compras cargadas con su detalle y su envío, gastos del mes. Ventas usa estos costos para la ganancia. |
 | **Pedidos** ✅ | Filtros por estado, zona, medio de pago y código. Detalle con línea de tiempo y solo las acciones válidas para el estado (`orderActions`). OWNER ve además la ganancia estimada. |
 | **Transferencias a verificar** ✅ (dentro de Hoy) | Comprobante por WhatsApp (los viejos, subidos a Blob privado, se ven en `/panel/pedidos/[code]/comprobante` con sesión), monto exacto, vencimiento; "Marcar pagado" (`markPaid`, guarda `verifiedBy`) o "Cancelar pedido" (`cancelOrder`). |
 | **Catálogo** (solo `OWNER`, Fase 5.5) | Buscar todos los productos de SM; publicar, categoría, margen propio o precio fijo, con precio y ganancia en vivo; acciones en lote; aviso de costos nuevos de SM. **Destacar en la home** (Brai, 09/12): casilla en la ficha, acción en lote y filtro "Destacados en la home". La home muestra primero los destacados **con stock** y completa con los últimos publicados; en las categorías, los sin stock van al final. |
