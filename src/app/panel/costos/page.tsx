@@ -13,9 +13,14 @@ import { shortDate } from "@/lib/panel/order-forms";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "@/lib/panel/sales-math";
 import { requirePanelPage } from "@/lib/panel/session";
 import { formatMoney } from "@/lib/shop/format";
+import { RestockUpload } from "@/components/panel/restock-upload";
+import { restockUnitCosts } from "@/lib/domain/pricing";
 import { costAction } from "./actions";
 
-/** Gastos del mes y flete de las compras (solo OWNER). Alimenta la liquidación de Ventas. */
+/**
+ * Costos (solo OWNER): compras de stock desde la Nota de Pedido de SM (con su envío), gastos del
+ * mes y fletes. Es una sección aparte; Ventas los usa para la ganancia.
+ */
 export default function CostsPage(props: PageProps<"/panel/costos">) {
   return (
     <>
@@ -46,6 +51,17 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
             {msg}
           </p>
         ) : null}
+        <section className="p-card" aria-labelledby="h-upload" style={{ gap: 10 }}>
+          <h2 id="h-upload" className="p-section">
+            Cargar compra de stock
+          </h2>
+          <p className="p-hint">
+            Subí la Nota de Pedido que te manda SM: ves qué productos entraron y a qué costo, le
+            sumás el envío y entra al stock con el costo real.
+          </p>
+          <RestockUpload />
+        </section>
+
         <nav className="flex items-center justify-between" aria-label="Mes">
           <Link className="p-chip" href={`/panel/costos?mes=${monthKey(shiftMonth(month, -1))}`}>
             ←
@@ -149,10 +165,11 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
 
           <section className="p-card" aria-labelledby="h-freight" style={{ gap: 10 }}>
             <h2 id="h-freight" className="p-section">
-              Flete de compras de stock
+              Compras de stock
             </h2>
             <p className="p-hint">
-              Se reparte entre los productos de la compra según su valor y sube su costo por unidad.
+              El envío de cada compra se reparte entre sus productos según su valor y sube su costo
+              por unidad.
             </p>
             {c.restocks.map((r) => (
               <form key={r.id} action={costAction} className="flex flex-col gap-2">
@@ -172,14 +189,15 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
                     {r.receivedAt ? shortDate(r.receivedAt).slice(0, 5) : r.status.toLowerCase()}
                   </span>
                 </div>
+                <RestockLines lines={r.lines} shipping={r.shippingCost ?? 0} />
                 <div className="flex gap-2">
                   <input
                     className="p-input"
                     name="amount"
                     inputMode="numeric"
                     defaultValue={r.shippingCost ?? ""}
-                    placeholder="Flete pagado"
-                    aria-label={`Flete de la compra ${r.supplierRef ?? ""}`}
+                    placeholder="Envío pagado"
+                    aria-label={`Envío de la compra ${r.supplierRef ?? ""}`}
                     required
                   />
                   <button className="p-btn-sec" type="submit">
@@ -194,7 +212,70 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
           </section>
         </div>
       </main>
-      <PanelTabs current="ventas" owner />
+      <PanelTabs current="costos" owner />
     </>
+  );
+}
+
+type Line = {
+  id: string;
+  code: string;
+  description: string;
+  qtyOrdered: number;
+  qtyReceived: number | null;
+  netUnitCost: { toString(): string };
+  name: string | null;
+};
+
+/** Qué entró en una compra y a qué costo por unidad (con su parte del envío). */
+function RestockLines({ lines, shipping }: { lines: Line[]; shipping: number }) {
+  const rows = lines.map((l) => ({
+    ...l,
+    qty: l.qtyReceived ?? l.qtyOrdered,
+    net: Number(l.netUnitCost.toString()),
+  }));
+  const withShipping = restockUnitCosts(
+    rows.map((l) => ({ netUnitCost: l.net, quantity: Math.max(1, l.qty) })),
+    shipping,
+  );
+  return (
+    <details>
+      <summary className="p-chip" style={{ display: "inline-flex" }}>
+        Ver productos
+      </summary>
+      <div className="p-table-wrap" style={{ marginTop: 8 }}>
+        <table className="p-table">
+          <thead>
+            <tr>
+              <th scope="col">Producto</th>
+              <th scope="col" className="num">
+                Cant.
+              </th>
+              <th scope="col" className="num">
+                Pagaste c/u
+              </th>
+              <th scope="col" className="num">
+                Con envío
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((l, i) => (
+              <tr key={l.id}>
+                <td>
+                  {l.name ?? l.description}
+                  <span className="p-hint" style={{ display: "block" }}>
+                    {l.code}
+                  </span>
+                </td>
+                <td className="num">{l.qty}</td>
+                <td className="num">{formatMoney(Math.round(l.net))}</td>
+                <td className="num">{formatMoney(withShipping[i])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }

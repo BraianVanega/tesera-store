@@ -69,3 +69,36 @@ export function readCostAction(form: FormData) {
 export function todayInput(now: Date): string {
   return new Date(now.getTime() - 3 * 60 * 60_000).toISOString().slice(0, 10);
 }
+
+/** Tope del PDF de la Nota de Pedido (las de SM pesan ~150 KB). */
+export const NP_MAX_BYTES = 2_000_000;
+
+/**
+ * Cargar compra desde la Nota de Pedido de SM (docs/12): `preview` lee el PDF y muestra qué
+ * entra; `confirm` lo vuelve a leer y lo carga. `force` confirma aunque la NP no cierre.
+ */
+export const restockFormSchema = z.object({
+  intent: z.enum(["preview", "confirm"]),
+  shipping: pesos.default(0),
+  force: z.boolean(),
+});
+
+export function readRestockForm(form: FormData) {
+  const v = (k: string) => {
+    const x = form.get(k);
+    return typeof x === "string" && x.trim() !== "" ? x.trim() : undefined;
+  };
+  return restockFormSchema.safeParse({
+    intent: v("intent"),
+    shipping: v("shipping"),
+    force: form.get("force") === "on",
+  });
+}
+
+/** El archivo subido es un PDF razonable (por tamaño y por su firma `%PDF`). */
+export function pdfFileError(bytes: Uint8Array | null): string | null {
+  if (!bytes || bytes.length === 0) return "Elegí el PDF de la Nota de Pedido.";
+  if (bytes.length > NP_MAX_BYTES) return "El PDF es demasiado grande.";
+  const head = String.fromCharCode(...bytes.slice(0, 5));
+  return head === "%PDF-" ? null : "El archivo no es un PDF.";
+}

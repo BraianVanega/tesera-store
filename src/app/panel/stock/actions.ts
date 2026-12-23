@@ -20,6 +20,9 @@ export async function stockAction(form: FormData): Promise<void> {
     const v = form.get(k);
     if (typeof v === "string" && v) back.searchParams.set(k, v.slice(0, 80));
   }
+  // Vuelve con el mismo producto abierto.
+  const sel = form.get("productId");
+  if (typeof sel === "string" && sel) back.searchParams.set("sel", sel.slice(0, 40));
   let message: string;
   if (!parsed.success) message = firstError(parsed.error);
   else if (parsed.data.kind === "sale" && user.role !== "OWNER") {

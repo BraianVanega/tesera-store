@@ -105,4 +105,4 @@ Nunca commitear `.env*`. Ver `.env.example`. Tokens de MP y SM solo en variables
 
 ## Pendientes que bloquean fases (no inventar: preguntar a Brai)
 - **Tope diario de pedidos de SM** y valores de `fulfillmentStatus`: bloquean el cierre de la Fase 3.
-- **Carga de stock desde factura de SM**: segunda parte; en v1 es carga manual.
+- **Carga de stock desde factura de SM**: hecha desde la Nota de Pedido (22/12, panel → Costos). Falta la factura propiamente dicha cuando haya un ejemplo.

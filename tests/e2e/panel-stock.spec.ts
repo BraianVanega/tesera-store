@@ -4,7 +4,7 @@ import { encode } from "next-auth/jwt";
 import { createPrisma } from "../../src/lib/prisma";
 import { E2E_AUTH } from "./fakes";
 
-/** Panel · Stock: Eric (OPERATOR) carga una entrada y corrige un conteo. */
+/** Panel · Stock (lista): Eric (OPERATOR) carga una entrada y corrige un conteo; el dueño vende. */
 
 const COOKIE = "authjs.session-token";
 const OPERATOR = "eric-stock-e2e@tesera.test";
@@ -43,14 +43,16 @@ test("Eric suma una entrada y guarda un conteo", async ({ page, context }, info)
   ]);
 
   await page.goto("/panel/stock?q=body");
-  const card = page.locator("li").filter({ has: page.getByText("Body de tul", { exact: true }) });
+  await expect(page.getByRole("columnheader", { name: "Últ. compra" })).toHaveCount(0); // sin costos
+  await page.getByRole("link", { name: "Body de tul", exact: true }).click();
+  const card = page.locator("#acciones");
   await card.getByText("Entrada").click();
   await expect(card.getByLabel(/Costo por unidad/)).toHaveCount(0); // Eric no ve costos
   await card.getByLabel("Unidades que llegaron").fill("3");
   await card.getByRole("button", { name: "Sumar al stock" }).click();
   await expect(page.getByRole("status")).toHaveText(`Listo: quedan ${before + 3}.`);
 
-  const again = page.locator("li").filter({ has: page.getByText("Body de tul", { exact: true }) });
+  const again = page.locator("#acciones"); // vuelve con el producto abierto
   await again.getByText("Contar").click();
   await again.getByLabel("Cuántas hay en mano").fill(String(before));
   await again.getByPlaceholder(/Motivo/).fill("conteo e2e");
@@ -90,8 +92,10 @@ test("el dueño registra una venta manual y la anula desde Ventas", async ({
   const note = `e2e ${Date.now()}`;
 
   await page.goto("/panel/stock?q=body");
-  const card = page.locator("li").filter({ has: page.getByText("Body de tul", { exact: true }) });
-  await card.getByText("Venta", { exact: true }).click();
+  await expect(page.getByRole("columnheader", { name: "Últ. compra" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Costo lista SM" })).toBeVisible();
+  await page.getByRole("link", { name: "Body de tul", exact: true }).click();
+  const card = page.locator("#acciones"); // la venta ya viene abierta
   await card.getByLabel("Unidades vendidas").fill("1");
   await card.getByLabel("Cobrado por unidad").fill("20.000");
   await card.getByPlaceholder("Nota (opcional, sin nombres ni teléfonos)").fill(note);

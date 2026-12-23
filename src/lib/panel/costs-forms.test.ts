@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { firstError } from "./stock-forms";
-import { expenseLabel, readCostAction, todayInput } from "./costs-forms";
+import {
+  expenseLabel,
+  NP_MAX_BYTES,
+  pdfFileError,
+  readCostAction,
+  readRestockForm,
+  todayInput,
+} from "./costs-forms";
 
 const fd = (o: Record<string, string>) => {
   const f = new FormData();
@@ -61,5 +68,33 @@ describe("costos · formularios", () => {
     expect(expenseLabel({ category: "FLETE", note: null })).toBe("Flete");
     expect(expenseLabel({ category: "OTRO", note: "cinta" })).toBe("Otro · cinta");
     expect(todayInput(new Date("2026-12-04T02:00:00Z"))).toBe("2026-12-03");
+  });
+});
+
+describe("cargar compra desde la Nota de Pedido", () => {
+  const f = (o: Record<string, string>) => {
+    const d = new FormData();
+    for (const [k, v] of Object.entries(o)) d.set(k, v);
+    return d;
+  };
+  it("intención, envío opcional en pesos y confirmar igual", () => {
+    expect(readRestockForm(f({ intent: "preview" })).data).toEqual({
+      intent: "preview",
+      shipping: 0,
+      force: false,
+    });
+    expect(
+      readRestockForm(f({ intent: "confirm", shipping: "$ 12.500", force: "on" })).data,
+    ).toEqual({ intent: "confirm", shipping: 12_500, force: true });
+    expect(readRestockForm(f({ intent: "borrar" })).success).toBe(false);
+    expect(readRestockForm(f({ intent: "preview", shipping: "-3" })).success).toBe(false);
+  });
+  it("el archivo tiene que ser un PDF", () => {
+    const pdf = new TextEncoder().encode("%PDF-1.4 ...");
+    expect(pdfFileError(pdf)).toBeNull();
+    expect(pdfFileError(null)).toMatch(/Elegí/);
+    expect(pdfFileError(new Uint8Array())).toMatch(/Elegí/);
+    expect(pdfFileError(new TextEncoder().encode("hola mundo"))).toMatch(/no es un PDF/);
+    expect(pdfFileError(new Uint8Array(NP_MAX_BYTES + 1))).toMatch(/grande/);
   });
 });
