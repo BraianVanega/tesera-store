@@ -33,6 +33,7 @@ export default defineConfig({
         "src/lib/email/order-emails.ts",
         "src/lib/panel/sales-math.ts",
         "src/lib/panel/costs-forms.ts",
+        "src/lib/panel/np-parse.ts",
         "src/lib/prelaunch.ts",
         "src/lib/analytics.ts",
         "src/lib/blog/care.ts",
