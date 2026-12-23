@@ -14,6 +14,7 @@ import {
   parseSelection,
   priceFor,
   referenceCost,
+  referenceSuggested,
 } from "./curate";
 import { mapSmProduct, slugify, uniqueSlug } from "./import";
 import { toCatalogProduct } from "./queries";
@@ -52,7 +53,7 @@ describe("importación desde SM", () => {
     expect(m.draft).toEqual({
       slug: "producto-de-ejemplo",
       name: "Producto de ejemplo",
-      price: 24_600, // 18.743 × 1,25 × 1,05
+      price: 24_990, // sugerido de SM (con margen daría 24.600)
       category: "sin-categoria",
       brand: "Marca X",
       isConsumable: false,
@@ -310,7 +311,9 @@ describe("producto de catálogo", () => {
     const noPhotos = toCatalogProduct(
       {
         ...combo,
-        components: [{ ...combo.components[0]!, product: { ...part("a", 5, "/a.jpg"), images: [] } }],
+        components: [
+          { ...combo.components[0]!, product: { ...part("a", 5, "/a.jpg"), images: [] } },
+        ],
       },
       now,
     );
@@ -351,9 +354,9 @@ describe("curado del catálogo", () => {
   });
   it("precio según categoría y margen propio, con el menor costo de SM", () => {
     const offers = [{ cost: 10_000 }, { cost: 12_000 }];
-    expect(priceFor({ offers, category: "vibradores", marginPct: null })).toBe(13_125);
-    expect(priceFor({ offers, category: "lubricantes", marginPct: null })).toBe(15_750);
-    expect(priceFor({ offers, category: "lubricantes", marginPct: 30 })).toBe(13_650);
+    expect(priceFor({ offers, category: "vibradores", marginPct: null })).toBe(13_090);
+    expect(priceFor({ offers, category: "lubricantes", marginPct: null })).toBe(15_790);
+    expect(priceFor({ offers, category: "lubricantes", marginPct: 30 })).toBe(13_690);
     expect(priceFor({ offers: [], category: "anal", marginPct: null })).toBeNull();
     expect(referenceCost([])).toBeNull();
   });
@@ -363,8 +366,28 @@ describe("curado del catálogo", () => {
       8_990,
     );
     expect(priceFor({ offers, category: "lubricantes", marginPct: null, fixedPrice: null })).toBe(
-      9_181,
+      9_190,
     );
+  });
+  it("precio público sugerido de SM: es el piso del precio con margen (Brai, 18/12)", () => {
+    // Costo 40 % del sugerido (juguetes): con 70 % de margen daría 17.850; gana el sugerido.
+    const offers = [{ cost: 10_000, suggested: 24_990 }];
+    expect(priceFor({ offers, category: "vibradores", marginPct: 70 })).toBe(24_990);
+    expect(priceFor({ offers, category: "vibradores", marginPct: 150 })).toBe(26_290);
+    // Sugerido sin terminar en 90 → el …90 más cercano.
+    expect(
+      priceFor({
+        offers: [{ cost: 5_000, suggested: 10_716 }],
+        category: "lenceria",
+        marginPct: null,
+      }),
+    ).toBe(10_690);
+    // El precio fijo sigue ganando.
+    expect(priceFor({ offers, category: "vibradores", marginPct: null, fixedPrice: 19_990 })).toBe(
+      19_990,
+    );
+    expect(referenceSuggested([{ suggested: null }, { suggested: 9_000 }])).toBe(9_000);
+    expect(referenceSuggested([{}])).toBeNull();
   });
   it("lee el precio fijo", () => {
     expect(parseFixedPrice("8990")).toBe(8_990);

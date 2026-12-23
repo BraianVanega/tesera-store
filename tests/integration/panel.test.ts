@@ -190,11 +190,11 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     const before = await db.product.findUniqueOrThrow({ where: { id: gel.id } });
     expect(await savePrice(db, { id: gel.id, marginPct: 80, fixedPrice: null }, user.id)).toEqual({
       ok: true,
-      price: 11_017, // 5.829 × 1,80 × 1,05
+      price: 10_990, // 5.829 × 1,80 × 1,05 = 11.017 → …90
     });
     const after = await db.product.findUniqueOrThrow({ where: { id: gel.id } });
     expect(after).toMatchObject({
-      price: 11_017,
+      price: 10_990,
       marginPct: 80,
       fixedPrice: null,
       name: before.name,
@@ -205,7 +205,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     const [log] = await db.auditLog.findMany({ where: { entityId: gel.id } });
     expect(log.meta).toEqual({
       marginPct: { from: null, to: 80 },
-      price: { from: 9_181, to: 11_017 },
+      price: { from: 9_181, to: 10_990 },
     });
     const listed = await listAdminProducts(db, parseCatalogFilters({ q: before.name }));
     expect(listed.rows[0]).toMatchObject({ marginPct: 80, fixedPrice: null, minPrice: 6_136 });
@@ -252,7 +252,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect(cat.updated).toBe(1);
     expect(await db.product.findUniqueOrThrow({ where: { id: draft.id } })).toMatchObject({
       category: "vibradores",
-      price: 100_955, // 76.918 × 1,25 × 1,05
+      price: 100_990, // 76.918 × 1,25 × 1,05 = 100.955 → …90
       pricedCost: 76_918,
       isConsumable: false,
     });
@@ -269,7 +269,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect(await db.product.findUniqueOrThrow({ where: { id: gel.id } })).toMatchObject({
       category: "parejas",
       isConsumable: false,
-      price: 7_651, // 5.829 × 1,25 × 1,05
+      price: 7_690, // 5.829 × 1,25 × 1,05 = 7.651 → …90
     });
     expect(await db.auditLog.count()).toBe(5);
 
@@ -290,7 +290,7 @@ describe.skipIf(!url)("catálogo del panel (integración)", () => {
     expect(await previewMargins(db, next)).toEqual({ total: 2, published: 1 }); // gel y el borrador
     const r = await applyMargins(db, next, user.id);
     expect(r.repriced).toBe(2);
-    expect((await db.product.findUniqueOrThrow({ where: { id: gel.id } })).price).toBe(8_569); // 5.829 × 1,4 × 1,05
+    expect((await db.product.findUniqueOrThrow({ where: { id: gel.id } })).price).toBe(8_590); // 5.829 × 1,4 × 1,05 = 8.569 → …90
     expect((await db.product.findUniqueOrThrow({ where: { id: fixed.id } })).price).toBe(9_990);
     expect(
       (await db.pricingRule.findUniqueOrThrow({ where: { category: "lubricantes" } })).marginPct,

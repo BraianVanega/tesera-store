@@ -10,6 +10,7 @@ import {
   priceFor,
   profitBreakdown,
   referenceCost,
+  referenceSuggested,
   rulesFromRows,
   suggestCategory,
   type PricingRules,
@@ -37,7 +38,14 @@ export const PAGE_SIZE = 30;
 
 const smOffers = {
   where: { supplier: "SM" as const },
-  select: { cost: true, stock: true, stockState: true, supplierSku: true, mode: true },
+  select: {
+    cost: true,
+    suggested: true,
+    stock: true,
+    stockState: true,
+    supplierSku: true,
+    mode: true,
+  },
   orderBy: { mode: "asc" as const },
 };
 
@@ -47,7 +55,13 @@ const comboParts = {
   include: { product: { select: { id: true, name: true, offers: smOffers } } },
 };
 
-type Offer = { cost: number; stock: number; stockState: string | null; supplierSku: string };
+type Offer = {
+  cost: number;
+  suggested?: number | null;
+  stock: number;
+  stockState: string | null;
+  supplierSku: string;
+};
 
 /**
  * Las ofertas con las que el panel calcula precio, costo y stock: las del producto o, si es un
@@ -185,6 +199,7 @@ export async function getAdminProduct(db: PrismaClient, id: string) {
     rules,
     cost,
     minPrice: minFixedPrice(offers),
+    suggestedPrice: referenceSuggested(offers),
     costChanged: costChanged({ pricedCost: p.pricedCost, offers }),
     suggested: suggestCategory(p.name),
     categoryMargin: marginPctFor(p.category, null, rules),

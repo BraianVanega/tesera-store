@@ -80,8 +80,8 @@ describe("reglas de precio desde la base", () => {
   it("priceFor usa las reglas que recibe", () => {
     const rules = rulesFromRows([{ category: "vibradores", marginPct: 40 }]);
     const offers = [{ cost: 10_000 }];
-    expect(priceFor({ offers, category: "vibradores", marginPct: null }, rules)).toBe(14_700);
-    expect(priceFor({ offers, category: "anal", marginPct: null }, rules)).toBe(13_125);
+    expect(priceFor({ offers, category: "vibradores", marginPct: null }, rules)).toBe(14_690);
+    expect(priceFor({ offers, category: "anal", marginPct: null }, rules)).toBe(13_090);
   });
   it("costo nuevo: solo si se conoce el costo con el que se calculó", () => {
     expect(costChanged({ pricedCost: 10_000, offers: [{ cost: 11_000 }] })).toBe(true);

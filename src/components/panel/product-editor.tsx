@@ -19,6 +19,8 @@ type Props = {
     featured: boolean;
   };
   cost: number | null;
+  /** Precio público sugerido de SM (el piso del precio con margen). */
+  suggestedPrice: number | null;
   minPrice: number | null;
   suggested: string | null;
   rules: PricingRules;
@@ -33,6 +35,7 @@ type Props = {
 export function ProductEditor({
   product: p,
   cost,
+  suggestedPrice,
   minPrice,
   suggested,
   rules,
@@ -47,7 +50,7 @@ export function ProductEditor({
   const [margin, setMargin] = useState(p.marginPct != null ? String(p.marginPct) : "");
   const [fixed, setFixed] = useState(p.fixedPrice != null ? String(p.fixedPrice) : "");
 
-  const offers = cost != null ? [{ cost }] : [];
+  const offers = cost != null ? [{ cost, suggested: suggestedPrice }] : [];
   const marginNum = /^\d{1,3}$/.test(margin) ? Number(margin) : null;
   const fixedNum = /^\d{1,9}$/.test(fixed.replace(/\./g, ""))
     ? Number(fixed.replace(/\./g, ""))
@@ -158,6 +161,9 @@ export function ProductEditor({
             />
             <span className="p-hint">
               Vacío = el de la categoría ({categoryMargin} %). Se suma el {fees.mpFeePct} % de MP.
+              {suggestedPrice
+                ? ` Nunca queda debajo del sugerido de SM (${formatMoney(suggestedPrice)}); se redondea a …90.`
+                : " Se redondea a …90."}
             </span>
             {err.marginPct ? <span className="p-error">{err.marginPct}</span> : null}
           </label>

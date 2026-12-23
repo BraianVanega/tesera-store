@@ -27,6 +27,23 @@ export function listPriceFromCost(
 }
 
 /**
+ * Precio "amigable" (Brai, 18/12): el número terminado en 90 más cercano (7.514 → 7.490,
+ * 7.560 → 7.590, 149.135 → 149.090). Nunca menos de 90.
+ */
+export function friendlyPrice(amount: number): number {
+  return Math.max(90, round((amount - 90) / 100) * 100 + 90);
+}
+
+/**
+ * Precio de lista de un producto de SM (Brai, 18/12): el precio público sugerido de SM, salvo que
+ * el margen dé más (costo alto), redondeado con `friendlyPrice`. Sin sugerido, el del margen.
+ * La comisión de MP sale de adentro del sugerido (el costo de SM ronda el 40–55 % del sugerido).
+ */
+export function smListPrice(cost: number, marginPct: number, suggested: number | null): number {
+  return friendlyPrice(Math.max(listPriceFromCost(cost, marginPct), suggested ?? 0));
+}
+
+/**
  * Descuento en pesos de un `pct` % sobre un subtotal a lista. Desde el 11/12 no hay descuento
  * general por transferencia: solo la bienvenida del Club Tésera (`domain/club.ts`).
  */
