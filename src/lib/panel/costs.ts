@@ -30,14 +30,38 @@ export async function loadCosts(db: PrismaClient, m: Month) {
         receivedAt: true,
         issuedAt: true,
         _count: { select: { lines: true } },
+        lines: {
+          orderBy: { lineTotal: "desc" },
+          select: {
+            id: true,
+            code: true,
+            description: true,
+            qtyOrdered: true,
+            qtyReceived: true,
+            netUnitCost: true,
+            productId: true,
+          },
+        },
       },
     }),
   ]);
+  // RestockLine guarda solo el id del producto: los nombres se buscan aparte.
+  const ids = [...new Set(restocks.flatMap((r) => r.lines.map((l) => l.productId)))].filter(
+    (x): x is string => x != null,
+  );
+  const names = new Map(
+    (
+      await db.product.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })
+    ).map((p) => [p.id, p.name]),
+  );
   return {
+    restocks: restocks.map((r) => ({
+      ...r,
+      lines: r.lines.map((l) => ({ ...l, name: (l.productId && names.get(l.productId)) || null })),
+    })),
     recurring: expenses.filter((e) => e.recurring),
     oneOff: expenses.filter((e) => !e.recurring),
     total: expenses.reduce((a, e) => a + e.amount, 0),
-    restocks,
   };
 }
 
