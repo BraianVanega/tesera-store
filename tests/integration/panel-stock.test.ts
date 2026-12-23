@@ -57,6 +57,7 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
         price: 42_500,
         quantity: 4,
         lastCost: 18_000,
+        listCost: null,
       },
     ]);
     const log = await db.auditLog.findFirstOrThrow({ where: { entityId: vib.id } });

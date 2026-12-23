@@ -16,6 +16,8 @@ export type StockRow = {
   quantity: number;
   /** Último costo de entrada (solo se muestra a OWNER). */
   lastCost: number | null;
+  /** Lo que cobra SM hoy por el producto (`costoCliente` de su oferta; solo OWNER). */
+  listCost: number | null;
 };
 
 export async function listStock(db: PrismaClient, f: StockFilters): Promise<StockRow[]> {
@@ -31,6 +33,12 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
       id: true,
       name: true,
       price: true,
+      offers: {
+        where: { supplier: "SM" },
+        orderBy: { cost: "asc" },
+        take: 1,
+        select: { cost: true },
+      },
       localStock: {
         select: {
           quantity: true,
@@ -53,6 +61,7 @@ export async function listStock(db: PrismaClient, f: StockFilters): Promise<Stoc
         price: p.price,
         quantity: s.quantity,
         lastCost: s.movements[0]?.unitCost ?? null,
+        listCost: p.offers[0]?.cost ?? null,
       };
     })
     .sort((a, b) => Number(b.quantity > 0) - Number(a.quantity > 0));
