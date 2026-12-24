@@ -41,6 +41,14 @@ export const stockMoveSchema = z.discriminatedUnion("kind", [
     quantity: intField.min(1, "Poné cuántas unidades vendiste.").max(999),
     unitPrice: intField.min(1, "Poné cuánto cobraste por unidad.").max(10_000_000),
     note: z.string().trim().max(200).optional(),
+    /** Día de la venta (por defecto hoy): "2026-12-20" → mediodía de Argentina de ese día. */
+    soldAt: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha de la venta.")
+      .transform((v) => new Date(`${v}T12:00:00-03:00`))
+      .refine((d) => !Number.isNaN(d.getTime()), "Elegí la fecha de la venta.")
+      .refine((d) => d.getTime() <= Date.now() + 12 * 60 * 60_000, "La fecha no puede ser futura.")
+      .optional(),
   }),
 ]);
 
@@ -62,6 +70,7 @@ export function readStockMove(form: FormData) {
       .replace(/\./g, ""),
     count: get("count"),
     note: get("note"),
+    soldAt: get("soldAt"),
   });
 }
 

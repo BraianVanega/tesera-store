@@ -139,6 +139,7 @@ export async function recordStockMove(
           quantity: move.quantity,
           unitPrice: move.unitPrice,
           unitCost: lastIn?.unitCost ?? null,
+          ...(move.soldAt ? { soldAt: move.soldAt } : {}),
           note: move.note || null,
           createdBy: userId,
         },

@@ -8,6 +8,9 @@ import { monthSales } from "@/lib/panel/sales";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "@/lib/panel/sales-math";
 import { requirePanelPage } from "@/lib/panel/session";
 import { formatMoney, pluralize } from "@/lib/shop/format";
+import { NewSaleForm } from "@/components/panel/new-sale-form";
+import { todayInput } from "@/lib/panel/costs-forms";
+import { listStock } from "@/lib/panel/stock";
 import { voidManualSaleAction } from "../stock/actions";
 
 /** Ventas de la tienda, ventas manuales y liquidación del mes (solo OWNER, docs/08 y docs/03). */
@@ -35,7 +38,13 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
   await requirePanelPage("OWNER");
   const sp = await searchParams;
   const month = parseMonth(sp.mes, new Date());
-  const s = await monthSales(db(), month);
+  const [s, stock] = await Promise.all([
+    monthSales(db(), month),
+    listStock(db(), { q: "", ver: "con" }),
+  ]);
+  const forSale = stock
+    .filter((r) => r.quantity > 0)
+    .map(({ id, name, quantity, price, lastCost }) => ({ id, name, quantity, price, lastCost }));
   const st = s.settlement;
   const msg = typeof sp.msg === "string" ? sp.msg.slice(0, 300) : null;
 
@@ -129,6 +138,14 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           <h2 id="h-man" className="p-section">
             Ventas manuales (stock propio)
           </h2>
+          <details className="p-card" open={!s.manual.rows.length}>
+            <summary className="p-chip" style={{ display: "inline-flex" }}>
+              Nueva venta
+            </summary>
+            <div className="pt-2">
+              <NewSaleForm products={forSale} today={todayInput(new Date())} />
+            </div>
+          </details>
           {s.manual.rows.length ? (
             <div className="p-card" style={{ gap: 6 }}>
               <Row k="Ingreso" v={formatMoney(s.manual.revenue)} />
@@ -142,7 +159,7 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
               <p className="p-hint">Aparte de la liquidación: no entran en el % del operador.</p>
             </div>
           ) : (
-            <p className="p-hint">Se cargan desde Stock → Venta.</p>
+            <p className="p-hint">Todavía no hay ventas manuales este mes.</p>
           )}
           <ul className="p-list flex flex-col gap-2" aria-label="Ventas manuales del mes">
             {s.manual.rows.map((m) => (

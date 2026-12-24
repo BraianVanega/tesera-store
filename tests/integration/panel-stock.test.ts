@@ -154,6 +154,19 @@ describe.skipIf(!url)("stock del panel (integración)", () => {
     });
   });
 
+  it("venta manual con fecha de otro día (desde Ventas)", async () => {
+    const { user, gel } = await seed();
+    const soldAt = new Date("2026-12-20T15:00:00.000Z");
+    expect(
+      await recordStockMove(
+        db,
+        { kind: "sale", productId: gel.id, quantity: 1, unitPrice: 39_000, soldAt },
+        user.id,
+      ),
+    ).toEqual({ ok: true, quantity: 2 });
+    expect((await db.manualSale.findFirstOrThrow()).soldAt).toEqual(soldAt);
+  });
+
   it("venta manual sin costo cargado ni nota", async () => {
     const { user, gel } = await seed();
     expect(

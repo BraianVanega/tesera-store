@@ -68,6 +68,19 @@ describe("stock · formularios", () => {
     );
     expect(!none.success && firstError(none.error)).toBe("Poné cuántas unidades vendiste.");
   });
+  it("venta manual con fecha: mediodía de Argentina; ni futura ni inválida", () => {
+    const base = { kind: "sale", productId: "p1", quantity: "1", unitPrice: "39000" };
+    const r = readStockMove(fd({ ...base, soldAt: "2026-12-20" }));
+    expect(r.success && r.data).toMatchObject({
+      soldAt: new Date("2026-12-20T15:00:00.000Z"),
+    });
+    const future = readStockMove(fd({ ...base, soldAt: "2999-01-01" }));
+    expect(!future.success && firstError(future.error)).toBe("La fecha no puede ser futura.");
+    const bad = readStockMove(fd({ ...base, soldAt: "20/12/2026" }));
+    expect(!bad.success && firstError(bad.error)).toBe("Elegí la fecha de la venta.");
+    const nan = readStockMove(fd({ ...base, soldAt: "2026-13-45" }));
+    expect(!nan.success && firstError(nan.error)).toBe("Elegí la fecha de la venta.");
+  });
   it("sin tipo o error genérico: «Revisá los datos.»", () => {
     const r = readStockMove(fd({ productId: "p1" }));
     expect(!r.success && firstError(r.error)).toBe("Revisá los datos.");
