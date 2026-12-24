@@ -85,11 +85,11 @@ test("OWNER publica un borrador con precio fijo y la tienda lo muestra", async (
   await page.getByRole("link", { name: new RegExp(name) }).click();
   await expect(page).toHaveURL(/\/panel\/catalogo\/[^/?]+$/);
 
-  // Precio en vivo: costo 10.000 + 25 % + 5 % de MP.
+  // Precio en vivo: costo 10.000 + 25 % + 5 % de MP = 13.125, redondeado al …90.
   // Next 16 deja la lista montada (oculta): se busca el campo de la ficha por su name.
   const editor = page.locator("form").filter({ has: page.locator('input[name="id"]') });
   await editor.locator('select[name="category"]').selectOption("vibradores");
-  await expect(editor.getByText("$ 13.125")).toBeVisible();
+  await expect(editor.getByText("$ 13.090")).toBeVisible();
 
   // Por debajo del mínimo no deja guardar.
   await editor.getByText("Precio fijo").click();
@@ -220,7 +220,7 @@ test("OWNER ve Ventas y Stock; sin operador no hay fila de su %", async ({ page,
   await expect(page.getByRole("heading", { name: "Ventas manuales (stock propio)" })).toBeVisible();
   await page.getByRole("link", { name: "Stock" }).click();
   await expect(page.getByRole("heading", { name: "stock" })).toBeVisible();
-  await expect(page.getByText(/último costo/).first()).toBeVisible(); // OWNER ve costos
+  await expect(page.getByRole("columnheader", { name: "Últ. compra" })).toBeVisible(); // OWNER ve costos
 });
 
 test("OWNER carga un gasto del mes y la liquidación lo descuenta", async ({

@@ -3,27 +3,29 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { recordStockMove } from "@/lib/panel/stock";
-import { firstError, readStockMove } from "@/lib/panel/stock-forms";
+import { readManualSaleForm } from "@/lib/panel/manual-sale-forms";
+import { recordManualSale } from "@/lib/panel/stock";
+import { firstError } from "@/lib/panel/stock-forms";
 import { requirePanelAction } from "@/lib/panel/session";
+import { pluralize } from "@/lib/shop/format";
 
 /**
- * Nueva venta del stock propio desde Ventas (solo OWNER). Misma regla que Stock → Venta
- * (`recordStockMove`: descuenta el stock y toma el costo de la última entrada), con fecha.
- * Vuelve a Ventas, al mes de la venta.
+ * Nueva venta del stock propio desde Ventas (solo OWNER): uno o más productos, cliente (consumidor
+ * final, de la lista o nuevo), envío cobrado y fecha. `recordManualSale` descuenta el stock y toma
+ * el costo de la última entrada de cada producto. Vuelve a Ventas, al mes de la venta.
  */
 export async function newManualSaleAction(form: FormData): Promise<void> {
   const user = await requirePanelAction("OWNER");
-  form.set("kind", "sale");
-  const parsed = readStockMove(form);
+  const parsed = readManualSaleForm(form);
   const back = new URL("/panel/ventas", "http://panel.local");
   let message: string;
   if (!parsed.success) message = firstError(parsed.error);
   else {
-    const r = await recordStockMove(db(), parsed.data, user.id);
+    const r = await recordManualSale(db(), parsed.data, user.id);
     if (r.ok) {
       updateTag("catalog");
-      message = `Venta registrada: quedan ${r.quantity}.`;
+      const units = parsed.data.lines.reduce((a, l) => a + l.quantity, 0);
+      message = `Venta registrada: ${pluralize(units, "unidad", "unidades")}.`;
     } else message = r.error;
   }
   const day = form.get("soldAt");

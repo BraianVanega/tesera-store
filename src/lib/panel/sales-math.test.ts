@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   expensesForMonth,
+  manualSaleTotals,
   manualSalesSummary,
   monthKey,
   monthLabel,
@@ -77,12 +78,29 @@ describe("ventas manuales (stock propio)", () => {
   it("ingreso y ganancia; sin costo no suma ganancia", () => {
     expect(
       manualSalesSummary([
-        { quantity: 2, unitPrice: 10_000, unitCost: 6_000 },
-        { quantity: 1, unitPrice: 5_000, unitCost: null },
+        {
+          shipping: 3_500,
+          lines: [
+            { quantity: 2, unitPrice: 10_000, unitCost: 6_000 },
+            { quantity: 1, unitPrice: 5_000, unitCost: null },
+          ],
+        },
+        { shipping: 0, lines: [{ quantity: 1, unitPrice: 7_000, unitCost: 3_000 }] },
       ]),
-    ).toEqual({ revenue: 25_000, profit: 8_000, unknown: 1 });
+    ).toEqual({ revenue: 35_500, shipping: 3_500, profit: 12_000, unknown: 1 });
+  });
+  it("una venta: productos, total con envío y ganancia sin el envío", () => {
+    expect(
+      manualSaleTotals({
+        shipping: 3_500,
+        lines: [
+          { quantity: 3, unitPrice: 9_000, unitCost: 4_000 },
+          { quantity: 1, unitPrice: 2_000, unitCost: null },
+        ],
+      }),
+    ).toEqual({ products: 29_000, total: 32_500, profit: 15_000, unknown: 1 });
   });
   it("sin ventas → todo en cero", () => {
-    expect(manualSalesSummary([])).toEqual({ revenue: 0, profit: 0, unknown: 0 });
+    expect(manualSalesSummary([])).toEqual({ revenue: 0, shipping: 0, profit: 0, unknown: 0 });
   });
 });
