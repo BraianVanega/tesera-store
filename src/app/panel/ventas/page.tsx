@@ -4,7 +4,7 @@ import { PanelTabs, PanelTop } from "@/components/panel/top";
 import { db } from "@/lib/db";
 import { PAYMENT_LABEL, ZONE_LABEL, shortDate } from "@/lib/panel/order-forms";
 import { expenseLabel } from "@/lib/panel/costs-forms";
-import { monthSales } from "@/lib/panel/sales";
+import { manualClients, monthSales } from "@/lib/panel/sales";
 import { monthKey, monthLabel, parseMonth, shiftMonth } from "@/lib/panel/sales-math";
 import { requirePanelPage } from "@/lib/panel/session";
 import { formatMoney, pluralize } from "@/lib/shop/format";
@@ -38,9 +38,10 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
   await requirePanelPage("OWNER");
   const sp = await searchParams;
   const month = parseMonth(sp.mes, new Date());
-  const [s, stock] = await Promise.all([
+  const [s, stock, clients] = await Promise.all([
     monthSales(db(), month),
     listStock(db(), { q: "", ver: "con" }),
+    manualClients(db()),
   ]);
   const forSale = stock
     .filter((r) => r.quantity > 0)
@@ -143,16 +144,23 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
               Nueva venta
             </summary>
             <div className="pt-2">
-              <NewSaleForm products={forSale} today={todayInput(new Date())} />
+              <NewSaleForm
+                products={forSale}
+                clients={clients.map(({ id, name }) => ({ id, name }))}
+                today={todayInput(new Date())}
+              />
             </div>
           </details>
           {s.manual.rows.length ? (
             <div className="p-card" style={{ gap: 6 }}>
-              <Row k="Ingreso" v={formatMoney(s.manual.revenue)} />
+              <Row k="Cobrado" v={formatMoney(s.manual.revenue)} />
+              {s.manual.shipping ? (
+                <Row k="De eso, envíos" v={formatMoney(s.manual.shipping)} />
+              ) : null}
               <Row k="Ganancia" v={formatMoney(s.manual.profit)} strong />
               {s.manual.unknown ? (
                 <p className="p-urgent">
-                  {pluralize(s.manual.unknown, "venta", "ventas")} sin costo cargado: no suman
+                  {pluralize(s.manual.unknown, "producto", "productos")} sin costo cargado: no suman
                   ganancia.
                 </p>
               ) : null}
@@ -163,34 +171,86 @@ async function Sales({ searchParams }: PageProps<"/panel/ventas">) {
           )}
           <ul className="p-list flex flex-col gap-2" aria-label="Ventas manuales del mes">
             {s.manual.rows.map((m) => (
-              <li key={m.id} className="p-card" style={{ gap: 4 }}>
-                <div className="m-row">
-                  <strong>
-                    {m.quantity} × {m.product.name}
-                  </strong>
-                  <strong>{formatMoney(m.unitPrice * m.quantity)}</strong>
-                </div>
-                <div className="m-row">
-                  <span className="p-hint">
-                    {shortDate(m.soldAt)}
-                    {m.note ? ` · ${m.note}` : ""}
-                  </span>
-                  <span className={m.unitCost === null ? "p-urgent" : "p-hint"}>
-                    {m.unitCost === null
-                      ? "sin costo"
-                      : `gana ${formatMoney((m.unitPrice - m.unitCost) * m.quantity)}`}
-                  </span>
-                </div>
-                <form action={voidManualSaleAction}>
-                  <input type="hidden" name="saleId" value={m.id} />
-                  <input type="hidden" name="mes" value={monthKey(month)} />
-                  <button className="p-btn-sec" type="submit">
-                    Anular
-                  </button>
-                </form>
+              <li key={m.id}>
+                <details className="p-card" style={{ gap: 4 }}>
+                  <summary style={{ listStyle: "none", cursor: "pointer" }}>
+                    <div className="m-row">
+                      <strong>{m.client?.name ?? "Consumidor final"}</strong>
+                      <strong>{formatMoney(m.total)}</strong>
+                    </div>
+                    <div className="m-row">
+                      <span className="p-hint">
+                        {shortDate(m.soldAt)} ·{" "}
+                        {m.lines.length === 1
+                          ? `${m.lines[0]!.quantity} × ${m.lines[0]!.product.name}`
+                          : pluralize(m.lines.length, "producto", "productos")}
+                      </span>
+                      <span className={m.unknown ? "p-urgent" : "p-hint"}>
+                        {m.unknown === m.lines.length
+                          ? "sin costo"
+                          : `gana ${formatMoney(m.profit)}${m.unknown ? " (falta costo)" : ""}`}
+                      </span>
+                    </div>
+                  </summary>
+                  <div className="flex flex-col gap-1 pt-2">
+                    {m.lines.map((l, i) => (
+                      <div key={i} className="m-row">
+                        <span>
+                          {l.quantity} × {l.product.name}
+                        </span>
+                        <span>
+                          {formatMoney(l.unitPrice * l.quantity)}
+                          <span className="p-hint">
+                            {" "}
+                            ·{" "}
+                            {l.unitCost === null
+                              ? "sin costo"
+                              : `costo ${formatMoney(l.unitCost * l.quantity)}`}
+                          </span>
+                        </span>
+                      </div>
+                    ))}
+                    {m.shipping ? <Row k="Envío cobrado" v={formatMoney(m.shipping)} /> : null}
+                    {m.note ? <p className="p-hint">{m.note}</p> : null}
+                    <form action={voidManualSaleAction}>
+                      <input type="hidden" name="saleId" value={m.id} />
+                      <input type="hidden" name="mes" value={monthKey(month)} />
+                      <button className="p-btn-sec" type="submit">
+                        Anular venta
+                      </button>
+                    </form>
+                  </div>
+                </details>
               </li>
             ))}
           </ul>
+          {clients.length ? (
+            <details className="p-card" style={{ gap: 6 }}>
+              <summary className="p-chip" style={{ display: "inline-flex" }}>
+                Clientes ({clients.length})
+              </summary>
+              <ul className="p-list flex flex-col gap-2 pt-2" aria-label="Clientes">
+                {clients.map((c) => (
+                  <li key={c.id} className="flex flex-col">
+                    <div className="m-row">
+                      <strong>{c.name}</strong>
+                      <span>{formatMoney(c.total)}</span>
+                    </div>
+                    <span className="p-hint">
+                      {pluralize(c.purchases, "compra", "compras")}
+                      {c.lastAt ? ` · última ${shortDate(c.lastAt)}` : ""}
+                      {c.phone ? (
+                        <>
+                          {" · "}
+                          <a href={`tel:${c.phone.replace(/[\s-]/g, "")}`}>{c.phone}</a>
+                        </>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </section>
       </main>
       <PanelTabs current="ventas" owner />

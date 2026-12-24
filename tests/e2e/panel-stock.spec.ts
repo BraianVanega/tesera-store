@@ -105,8 +105,9 @@ test("el dueño registra una venta manual y la anula desde Ventas", async ({
   await page.goto("/panel/ventas");
   const sale = page.locator("li").filter({ hasText: note });
   await expect(sale).toContainText("1 × Body de tul");
-  page.on("dialog", (d) => d.accept());
-  await sale.getByRole("button", { name: "Anular" }).click();
+  await expect(sale).toContainText("Consumidor final");
+  await sale.locator("summary").click();
+  await sale.getByRole("button", { name: "Anular venta" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Venta anulada: las unidades volvieron al stock.",
   );
@@ -114,4 +115,71 @@ test("el dueño registra una venta manual y la anula desde Ventas", async ({
   expect(
     (await db.localStock.findUniqueOrThrow({ where: { productId: product.id } })).quantity,
   ).toBe(before);
+});
+
+test("el dueño vende dos productos a un cliente nuevo desde Ventas y la anula", async ({
+  page,
+  context,
+}, info) => {
+  test.slow();
+  test.skip(info.project.name !== "desktop", "toca stock compartido: una sola vez por corrida");
+  const OWNER = "brai-stock-e2e@tesera.test";
+  await db.user.upsert({
+    where: { email: OWNER },
+    create: { email: OWNER, role: "OWNER" },
+    update: { role: "OWNER" },
+  });
+  const slugs = ["bala-vibradora-mini", "gel-base-agua"]; // en orden de slug
+  const stockOf = async () =>
+    (
+      await db.product.findMany({
+        where: { slug: { in: slugs } },
+        orderBy: { slug: "asc" },
+        include: { localStock: true },
+      })
+    ).map((p) => p.localStock?.quantity ?? 0);
+  const before = await stockOf();
+  expect(Math.min(...before)).toBeGreaterThan(0);
+  const value = await encode({
+    token: { email: OWNER, name: "E2E", sub: OWNER },
+    secret: E2E_AUTH.secret,
+    salt: COOKIE,
+  });
+  await context.addCookies([
+    { name: COOKIE, value, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+  const client = `Cliente e2e ${Date.now()}`;
+
+  await page.goto("/panel/ventas");
+  const nueva = page.locator("details").filter({ has: page.getByText("Nueva venta") });
+  if ((await nueva.getAttribute("open")) === null) await nueva.locator("summary").click();
+  const productSelects = nueva.locator('select[name="productId"]');
+  await productSelects.first().selectOption({ label: `Gel base agua · quedan ${before[1]}` });
+  await nueva.getByLabel("Cobrado por unidad").fill("10.000");
+  await nueva.getByRole("button", { name: "+ Agregar producto" }).click();
+  await productSelects.nth(1).selectOption({ label: `Bala vibradora Mini · quedan ${before[0]}` });
+  await nueva.getByLabel("Unidades").nth(1).fill("1");
+  await nueva.getByLabel("Cobrado por unidad").nth(1).fill("20000");
+  await nueva.locator('select[name="client"]').selectOption("new");
+  await nueva.getByLabel("Nombre o apodo").fill(client);
+  await nueva.getByLabel("Envío cobrado").fill("3.500");
+  await expect(nueva).toContainText(/\$\s33\.500/);
+  await nueva.getByRole("button", { name: "Registrar venta" }).click();
+  await expect(page.getByRole("status")).toHaveText("Venta registrada: 2 unidades.");
+  expect(await stockOf()).toEqual(before.map((q) => q - 1));
+
+  const sale = page
+    .getByRole("list", { name: "Ventas manuales del mes" })
+    .locator("li")
+    .filter({ hasText: client });
+  await expect(sale).toContainText("2 productos");
+  await expect(sale).toContainText(/\$\s33\.500/);
+  await sale.locator("summary").click();
+  await expect(sale).toContainText("Envío cobrado");
+  await sale.getByRole("button", { name: "Anular venta" }).click();
+  await expect(page.getByRole("status")).toHaveText(
+    "Venta anulada: las unidades volvieron al stock.",
+  );
+  expect(await stockOf()).toEqual(before);
+  await db.manualClient.deleteMany({ where: { name: client } });
 });
