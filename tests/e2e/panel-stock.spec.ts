@@ -103,15 +103,17 @@ test("el dueño registra una venta manual y la anula desde Ventas", async ({
   await expect(page.getByRole("status")).toHaveText(`Venta registrada: quedan ${before - 1}.`);
 
   await page.goto("/panel/ventas");
-  const sale = page.locator("li").filter({ hasText: note });
+  const sales = page.getByRole("table", { name: "Ventas manuales del mes" });
+  const sale = sales.locator("tr").filter({ hasText: note });
   await expect(sale).toContainText("1 × Body de tul");
-  await expect(sale).toContainText("Consumidor final");
-  await sale.locator("summary").click();
-  await sale.getByRole("button", { name: "Anular venta" }).click();
+  await sale.getByRole("link", { name: "Consumidor final" }).click();
+  const detail = page.locator("#venta");
+  await expect(detail).toContainText("1 × Body de tul");
+  await detail.getByRole("button", { name: "Anular venta" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Venta anulada: las unidades volvieron al stock.",
   );
-  await expect(page.locator("li").filter({ hasText: note })).toHaveCount(0);
+  await expect(page.locator("tr").filter({ hasText: note })).toHaveCount(0);
   expect(
     (await db.localStock.findUniqueOrThrow({ where: { productId: product.id } })).quantity,
   ).toBe(before);
@@ -169,14 +171,16 @@ test("el dueño vende dos productos a un cliente nuevo desde Ventas y la anula",
   expect(await stockOf()).toEqual(before.map((q) => q - 1));
 
   const sale = page
-    .getByRole("list", { name: "Ventas manuales del mes" })
-    .locator("li")
+    .getByRole("table", { name: "Ventas manuales del mes" })
+    .locator("tr")
     .filter({ hasText: client });
-  await expect(sale).toContainText("2 productos");
+  await expect(sale).toContainText("1 × Gel base agua");
+  await expect(sale).toContainText("1 × Bala vibradora Mini");
   await expect(sale).toContainText(/\$\s33\.500/);
-  await sale.locator("summary").click();
-  await expect(sale).toContainText("Envío cobrado");
-  await sale.getByRole("button", { name: "Anular venta" }).click();
+  await sale.getByRole("link", { name: client }).click();
+  const detail = page.locator("#venta");
+  await expect(detail).toContainText("Envío cobrado");
+  await detail.getByRole("button", { name: "Anular venta" }).click();
   await expect(page.getByRole("status")).toHaveText(
     "Venta anulada: las unidades volvieron al stock.",
   );
