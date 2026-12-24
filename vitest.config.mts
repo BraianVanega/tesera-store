@@ -30,6 +30,7 @@ export default defineConfig({
         "src/lib/panel/catalog-forms.ts",
         "src/lib/panel/order-forms.ts",
         "src/lib/panel/stock-forms.ts",
+        "src/lib/panel/manual-sale-forms.ts",
         "src/lib/email/order-emails.ts",
         "src/lib/panel/sales-math.ts",
         "src/lib/panel/costs-forms.ts",

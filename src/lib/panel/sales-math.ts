@@ -98,15 +98,42 @@ export function expensesForMonth<T extends ExpenseForMonth>(expenses: T[], m: Mo
   );
 }
 
-export type ManualSaleForMonth = { quantity: number; unitPrice: number; unitCost: number | null };
+export type ManualSaleLineForMonth = {
+  quantity: number;
+  unitPrice: number;
+  unitCost: number | null;
+};
+export type ManualSaleForMonth = { shipping: number; lines: readonly ManualSaleLineForMonth[] };
 
 /**
- * Ventas manuales de stock propio (Brai, 08/12): ingreso y ganancia aparte de la liquidación
- * (no entran en el % del operador). Una venta sin costo conocido no suma ganancia.
+ * Una venta manual: lo cobrado (productos + envío) y la ganancia de los productos con costo
+ * conocido. El envío cobrado no es ganancia de producto (Brai, 23/12).
+ */
+export function manualSaleTotals(sale: ManualSaleForMonth) {
+  const products = sale.lines.reduce((a, l) => a + l.unitPrice * l.quantity, 0);
+  const known = sale.lines.filter((l) => l.unitCost !== null);
+  const profit = known.reduce((a, l) => a + (l.unitPrice - l.unitCost!) * l.quantity, 0);
+  return {
+    products,
+    total: products + sale.shipping,
+    profit,
+    /** Productos sin costo cargado: su ganancia no suma. */
+    unknown: sale.lines.length - known.length,
+  };
+}
+
+/**
+ * Ventas manuales de stock propio (Brai, 08/12): cobrado y ganancia aparte de la liquidación
+ * (no entran en el % del operador). Un producto sin costo conocido no suma ganancia.
  */
 export function manualSalesSummary(sales: readonly ManualSaleForMonth[]) {
-  const revenue = sales.reduce((a, s) => a + s.unitPrice * s.quantity, 0);
-  const known = sales.filter((s) => s.unitCost !== null);
-  const profit = known.reduce((a, s) => a + (s.unitPrice - s.unitCost!) * s.quantity, 0);
-  return { revenue, profit, unknown: sales.length - known.length };
+  const t = sales.map(manualSaleTotals);
+  const sum = (k: "products" | "total" | "profit" | "unknown") => t.reduce((a, x) => a + x[k], 0);
+  return {
+    /** Lo cobrado, envíos incluidos. */
+    revenue: sum("total"),
+    shipping: sales.reduce((a, s) => a + s.shipping, 0),
+    profit: sum("profit"),
+    unknown: sum("unknown"),
+  };
 }

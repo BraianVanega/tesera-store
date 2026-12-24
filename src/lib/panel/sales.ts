@@ -2,7 +2,13 @@ import type { PrismaClient } from "@prisma/client";
 import { config } from "../config";
 import { monthExpenses } from "./costs";
 import { orderProfit } from "./order-forms";
-import { manualSalesSummary, monthRange, settlement, type Month } from "./sales-math";
+import {
+  manualSaleTotals,
+  manualSalesSummary,
+  monthRange,
+  settlement,
+  type Month,
+} from "./sales-math";
 
 /**
  * Ventas del mes (solo OWNER, docs/08): pedidos pagados en el mes (por `paidAt`), sin los
@@ -40,12 +46,18 @@ export async function monthSales(db: PrismaClient, m: Month) {
       orderBy: { soldAt: "desc" },
       select: {
         id: true,
-        quantity: true,
-        unitPrice: true,
-        unitCost: true,
+        shipping: true,
         note: true,
         soldAt: true,
-        product: { select: { name: true } },
+        client: { select: { name: true } },
+        lines: {
+          select: {
+            quantity: true,
+            unitPrice: true,
+            unitCost: true,
+            product: { select: { name: true } },
+          },
+        },
       },
     }),
   ]);
@@ -64,8 +76,53 @@ export async function monthSales(db: PrismaClient, m: Month) {
     expenses,
     settlement: st,
     /** Ventas manuales de stock propio: aparte, no entran en el % del operador (Brai, 08/12). */
-    manual: { rows: manual, ...manualSummary },
+    manual: { rows: manual.map((m) => ({ ...m, ...manualSaleTotals(m) })), ...manualSummary },
     /** Lo que le queda a Brai: su parte de la tienda + la ganancia de las ventas manuales. */
     ownerTotal: st.owner + manualSummary.profit,
   };
+}
+
+export type ManualClientRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+  purchases: number;
+  /** Lo cobrado en todas sus compras, envíos incluidos. */
+  total: number;
+  lastAt: Date | null;
+};
+
+/**
+ * Clientes de las ventas manuales (solo OWNER): cuántas compras, cuánto y cuándo fue la última.
+ * Los que compraron hace poco primero.
+ */
+export async function manualClients(db: PrismaClient): Promise<ManualClientRow[]> {
+  const clients = await db.manualClient.findMany({
+    select: {
+      id: true,
+      name: true,
+      phone: true,
+      sales: {
+        orderBy: { soldAt: "desc" },
+        select: {
+          soldAt: true,
+          shipping: true,
+          lines: { select: { quantity: true, unitPrice: true, unitCost: true } },
+        },
+      },
+    },
+  });
+  return clients
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      phone: c.phone,
+      purchases: c.sales.length,
+      total: c.sales.reduce((a, s) => a + manualSaleTotals(s).total, 0),
+      lastAt: c.sales[0]?.soldAt ?? null,
+    }))
+    .sort(
+      (a, b) =>
+        (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0) || a.name.localeCompare(b.name),
+    );
 }

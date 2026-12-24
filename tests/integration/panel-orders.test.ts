@@ -279,10 +279,19 @@ describe.skipIf(!url)("pedidos del panel (integración)", () => {
 
     // Venta manual de stock propio: aparte, suma a lo del dueño, no a la liquidación.
     await db.manualSale.create({
-      data: { productId: gel.id, quantity: 2, unitPrice: 4_500, unitCost: 2_353 },
+      data: {
+        shipping: 3_500,
+        lines: { create: { productId: gel.id, quantity: 2, unitPrice: 4_500, unitCost: 2_353 } },
+      },
     });
     const withManual = await monthSales(db, month);
-    expect(withManual.manual).toMatchObject({ revenue: 9_000, profit: 4_294, unknown: 0 });
+    expect(withManual.manual).toMatchObject({
+      revenue: 12_500,
+      shipping: 3_500,
+      profit: 4_294,
+      unknown: 0,
+    });
+    expect(withManual.manual.rows[0]).toMatchObject({ total: 12_500, profit: 4_294, client: null });
     expect(withManual.settlement.net).toBe(expected - 50_000);
     expect(withManual.ownerTotal).toBe(expected - 50_000 + 4_294);
 

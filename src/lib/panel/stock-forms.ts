@@ -19,7 +19,18 @@ export function parseStockFilters(sp: Record<string, string | string[] | undefin
   return filtersSchema.parse({ q: one(sp.q) ?? "", ver: one(sp.ver) ?? "con" });
 }
 
-const intField = z.coerce.number().int("Usá números enteros.");
+export const intField = z.coerce.number().int("Usá números enteros.");
+
+/** Día de la venta (por defecto hoy): "2026-12-20" → mediodía de Argentina de ese día. */
+export const soldAtField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha de la venta.")
+  .transform((v) => new Date(`${v}T12:00:00-03:00`))
+  .refine((d) => !Number.isNaN(d.getTime()), "Elegí la fecha de la venta.")
+  .refine((d) => d.getTime() <= Date.now() + 12 * 60 * 60_000, "La fecha no puede ser futura.");
+
+/** "$ 39.000" → "39000". */
+export const pesosText = (v: string | undefined) => v?.replace(/^\$\s*/, "").replace(/\./g, "");
 
 export const stockMoveSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -41,14 +52,7 @@ export const stockMoveSchema = z.discriminatedUnion("kind", [
     quantity: intField.min(1, "Poné cuántas unidades vendiste.").max(999),
     unitPrice: intField.min(1, "Poné cuánto cobraste por unidad.").max(10_000_000),
     note: z.string().trim().max(200).optional(),
-    /** Día de la venta (por defecto hoy): "2026-12-20" → mediodía de Argentina de ese día. */
-    soldAt: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Elegí la fecha de la venta.")
-      .transform((v) => new Date(`${v}T12:00:00-03:00`))
-      .refine((d) => !Number.isNaN(d.getTime()), "Elegí la fecha de la venta.")
-      .refine((d) => d.getTime() <= Date.now() + 12 * 60 * 60_000, "La fecha no puede ser futura.")
-      .optional(),
+    soldAt: soldAtField.optional(),
   }),
 ]);
 
@@ -65,9 +69,7 @@ export function readStockMove(form: FormData) {
     productId: get("productId"),
     quantity: get("quantity"),
     unitCost: get("unitCost")?.replace(/\./g, ""),
-    unitPrice: get("unitPrice")
-      ?.replace(/^\$\s*/, "")
-      .replace(/\./g, ""),
+    unitPrice: pesosText(get("unitPrice")),
     count: get("count"),
     note: get("note"),
     soldAt: get("soldAt"),

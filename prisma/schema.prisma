@@ -75,29 +75,29 @@ enum Role {
 // ── Catálogo ──────────────────────────────────────────────────────────
 
 model Product {
-  id           String   @id @default(cuid())
-  slug         String   @unique
+  id           String           @id @default(cuid())
+  slug         String           @unique
   name         String
   description  String?
-  price        Int                              // precio de lista (incluye +5% comisión MP)
-  marginPct    Int?                             // margen propio (%); null = el de la categoría (config.listPrice)
-  fixedPrice   Int?                             // precio de lista fijo (gana sobre el margen; reprice no lo pisa)
-  pricedCost   Int?                             // costo de SM con el que se calculó el precio (≠ costo actual → "costo nuevo")
+  price        Int // precio de lista (incluye +5% comisión MP)
+  marginPct    Int? // margen propio (%); null = el de la categoría (config.listPrice)
+  fixedPrice   Int? // precio de lista fijo (gana sobre el margen; reprice no lo pisa)
+  pricedCost   Int? // costo de SM con el que se calculó el precio (≠ costo actual → "costo nuevo")
   category     String
   brand        String?
-  isConsumable Boolean  @default(false)         // geles, aceites, preservativos
-  published    Boolean  @default(false)
-  featured     Boolean  @default(false)         // destacado en "lo más elegido" de la home (Brai, 09/12)
+  isConsumable Boolean          @default(false) // geles, aceites, preservativos
+  published    Boolean          @default(false)
+  featured     Boolean          @default(false) // destacado en "lo más elegido" de la home (Brai, 09/12)
   images       ProductImage[]
   offers       SupplierOffer[]
   localStock   LocalStock?
   orderItems   OrderItem[]
-  manualSales  ManualSale[]
+  manualSales  ManualSaleLine[]
   stockAlerts  StockAlert[]
-  components   ComboItem[] @relation("ComboComponents") // si tiene, es un combo (sin ofertas propias)
-  componentOf  ComboItem[] @relation("ComboComponent")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  components   ComboItem[]      @relation("ComboComponents") // si tiene, es un combo (sin ofertas propias)
+  componentOf  ComboItem[]      @relation("ComboComponent")
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
 
   @@index([category, published])
 }
@@ -125,8 +125,8 @@ model ProductImage {
   id        String  @id @default(cuid())
   productId String
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  url       String                               // nuestro storage/CDN
-  sourceUrl String?                              // URL original del proveedor (hash de contenido → evita re-descarga)
+  url       String // nuestro storage/CDN
+  sourceUrl String? // URL original del proveedor (hash de contenido → evita re-descarga)
   position  Int     @default(1)
 
   @@unique([productId, sourceUrl])
@@ -139,11 +139,11 @@ model SupplierOffer {
   supplier    Supplier
   supplierSku String
   mode        FulfillmentMode
-  cost        Int                                // dropship: costoCliente; stock: precio mayorista
-  stock       Int                                // SM: tope 20, NO es el real
-  stockState  String?                            // disponible | bajo_stock | agotado
-  suggested   Int?                               // precioSugeridoPublico (referencia)
-  campaign    Json?                              // { nombre, descuentoPct, hasta }
+  cost        Int // dropship: costoCliente; stock: precio mayorista
+  stock       Int // SM: tope 20, NO es el real
+  stockState  String? // disponible | bajo_stock | agotado
+  suggested   Int? // precioSugeridoPublico (referencia)
+  campaign    Json? // { nombre, descuentoPct, hasta }
   weightGr    Int?
   dimensions  Json?
   vatPct      Decimal?        @db.Decimal(5, 2)
@@ -158,22 +158,22 @@ model SupplierOffer {
 model LocalStock {
   productId String          @id
   product   Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
-  quantity  Int             @default(0)          // recalculado desde movimientos
+  quantity  Int             @default(0) // recalculado desde movimientos
   movements StockMovement[]
 }
 
 model StockMovement {
-  id         String      @id @default(cuid())
+  id         String       @id @default(cuid())
   productId  String
-  localStock LocalStock  @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  localStock LocalStock   @relation(fields: [productId], references: [productId], onDelete: Cascade)
   type       MovementType
-  quantity   Int                                  // + o -
-  unitCost   Int?                                 // IN: costo real (incluye envío prorrateado)
+  quantity   Int // + o -
+  unitCost   Int? // IN: costo real (incluye envío prorrateado)
   note       String?
   orderId    String?
   restockId  String?
   createdBy  String?
-  createdAt  DateTime    @default(now())
+  createdAt  DateTime     @default(now())
 
   @@index([productId, createdAt])
 }
@@ -181,115 +181,138 @@ model StockMovement {
 /// Venta de stock propio fuera de la tienda (Brai, 08/12): la carga OWNER desde el panel.
 /// Descuenta stock (StockMovement SALE) y se muestra aparte en Ventas: no entra en el % del operador.
 model ManualSale {
-  id        String   @id @default(cuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id])
-  quantity  Int
-  unitPrice Int                                    // lo que se cobró por unidad
-  unitCost  Int?                                   // costo al momento (última entrada con costo)
-  note      String?                                // sin PII: nada de nombres ni teléfonos
-  soldAt    DateTime @default(now())
+  id        String           @id @default(cuid())
+  clientId  String? // null = consumidor final
+  client    ManualClient?    @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  shipping  Int              @default(0) // envío cobrado al cliente: suma al cobro, no a la ganancia
+  note      String? // sin PII: nada de nombres ni teléfonos (eso va en el cliente)
+  soldAt    DateTime         @default(now())
   createdBy String?
-  createdAt DateTime @default(now())
+  createdAt DateTime         @default(now())
+  lines     ManualSaleLine[]
 
   @@index([soldAt])
+  @@index([clientId])
+}
+
+model ManualSaleLine {
+  id        String     @id @default(cuid())
+  saleId    String
+  sale      ManualSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product    @relation(fields: [productId], references: [id])
+  quantity  Int
+  unitPrice Int // lo que se cobró por unidad
+  unitCost  Int? // costo al momento (última entrada con costo)
+
+  @@index([saleId])
+}
+
+// Clientes de las ventas manuales: solo del panel (no son cuentas del Club). Datos mínimos y nunca
+// en logs ni auditoría.
+model ManualClient {
+  id        String       @id @default(cuid())
+  name      String // nombre o apodo ("Marta – MdP")
+  phone     String? // para escribirle por WhatsApp
+  createdAt DateTime     @default(now())
+  sales     ManualSale[]
 }
 
 // ── Compras de stock propio a SM ──────────────────────────────────────
 
-model RestockOrder {                              // compra de stock propio (Nota de Pedido de SM)
+model RestockOrder {
   id           String        @id @default(cuid())
   supplier     Supplier
-  supplierRef  String?                            // SM: número de Nota de Pedido (NP); evita cargar dos veces
+  supplierRef  String? // SM: número de Nota de Pedido (NP); evita cargar dos veces
   status       RestockStatus @default(BORRADOR)
-  shippingCost Int?                               // se prorratea entre los ítems (carga manual)
-  total        Int?                               // Neto de la NP (IVA incluido)
-  paymentTerms String?                            // ej. "CUENTA CORRIENTE 4 DIAS"
-  paymentDueAt DateTime?                          // fecha de ingreso + plazo (recordatorio en el panel)
-  pdfUrl       String?                            // Blob privado (contiene datos personales del titular)
+  shippingCost Int? // se prorratea entre los ítems (carga manual)
+  total        Int? // Neto de la NP (IVA incluido)
+  paymentTerms String? // ej. "CUENTA CORRIENTE 4 DIAS"
+  paymentDueAt DateTime? // fecha de ingreso + plazo (recordatorio en el panel)
+  pdfUrl       String? // Blob privado (contiene datos personales del titular)
   issuedAt     DateTime?
-  cutoffAt     DateTime?                          // cierre (ej. jueves)
+  cutoffAt     DateTime? // cierre (ej. jueves)
   receivedAt   DateTime?
   lines        RestockLine[]
 
   @@unique([supplier, supplierRef])
 }
 
-model RestockLine {                               // línea de una Nota de Pedido
-  id            String       @id @default(cuid())
-  restockId     String
-  restock       RestockOrder @relation(fields: [restockId], references: [id], onDelete: Cascade)
-  code          String                            // código normalizado (sin espacios)
-  description   String
-  productId     String?                           // null = producto sin vincular
-  qtyOrdered    Int
-  qtyReceived   Int?
-  listPrice     Decimal      @db.Decimal(12, 2)   // P.Unitario (precio de lista de SM, NO es nuestro costo)
-  discountPct   Decimal      @db.Decimal(5, 2)    // Bonif.
-  lineTotal     Decimal      @db.Decimal(12, 2)   // P.Total (IVA incluido)
-  netUnitCost   Decimal      @db.Decimal(12, 2)   // lineTotal / qtyOrdered = costo real por unidad
-  warnings      Json?
+model RestockLine {
+  id          String       @id @default(cuid())
+  restockId   String
+  restock     RestockOrder @relation(fields: [restockId], references: [id], onDelete: Cascade)
+  code        String // código normalizado (sin espacios)
+  description String
+  productId   String? // null = producto sin vincular
+  qtyOrdered  Int
+  qtyReceived Int?
+  listPrice   Decimal      @db.Decimal(12, 2) // P.Unitario (precio de lista de SM, NO es nuestro costo)
+  discountPct Decimal      @db.Decimal(5, 2) // Bonif.
+  lineTotal   Decimal      @db.Decimal(12, 2) // P.Total (IVA incluido)
+  netUnitCost Decimal      @db.Decimal(12, 2) // lineTotal / qtyOrdered = costo real por unidad
+  warnings    Json?
 }
 
 // ── Pedidos ───────────────────────────────────────────────────────────
 
 model Order {
-  id              String        @id @default(cuid())
-  code            String        @unique           // legible, no secuencial: TS-7K3QX9 (= externalOrderId en SM)
-  channel         Channel       @default(WEB)
-  paymentMethod   PaymentMethod
-  status          OrderStatus   @default(PENDING_PAYMENT)
-  zone            Zone
+  id            String        @id @default(cuid())
+  code          String        @unique // legible, no secuencial: TS-7K3QX9 (= externalOrderId en SM)
+  channel       Channel       @default(WEB)
+  paymentMethod PaymentMethod
+  status        OrderStatus   @default(PENDING_PAYMENT)
+  zone          Zone
 
   // Montos (pesos enteros)
-  subtotal        Int                              // a precio de lista
-  discount        Int           @default(0)        // 10% si TRANSFER
-  shippingCharged Int           @default(0)        // lo que paga el cliente
-  shippingCost    Int           @default(0)        // lo que nos cobra SM por el envío
+  subtotal        Int // a precio de lista
+  discount        Int @default(0) // 10% si TRANSFER
+  shippingCharged Int @default(0) // lo que paga el cliente
+  shippingCost    Int @default(0) // lo que nos cobra SM por el envío
   total           Int
 
   // Pago
-  paymentDueAt    DateTime?                        // TRANSFER: createdAt + 24 h
+  paymentDueAt    DateTime? // TRANSFER: createdAt + 24 h
   paymentProofUrl String?
-  verifiedBy      String?                          // Eric
+  verifiedBy      String? // Eric
   paidAt          DateTime?
 
   // Entrega (snapshot; se anonimiza según retención)
-  customerName    String?
-  customerPhone   String?
-  customerEmail   String?
-  street          String?
-  streetNumber    String?
-  floor           String?
-  locality        String?
-  postalCode      String
-  provinceId      Int?
-  province        String?
-  deliveryNotes   String?                          // indicaciones para la entrega (timbre, horario)
-  anonymizedAt    DateTime?
+  customerName  String?
+  customerPhone String?
+  customerEmail String?
+  street        String?
+  streetNumber  String?
+  floor         String?
+  locality      String?
+  postalCode    String
+  provinceId    Int?
+  province      String?
+  deliveryNotes String? // indicaciones para la entrega (timbre, horario)
+  anonymizedAt  DateTime?
 
   // Dropship / SM
-  shippingCode    String?                          // ej. moova-flex, ca-cp-dom
-  quoteId         String?                          // de la cotización del CHECKOUT (con calle y número)
-  agencyId        String?
-  supplierOrderId Int?                             // pedidoId de SM
-  supplierStatus  String?                          // fulfillmentStatus crudo de SM (valores no documentados)
+  shippingCode     String? // ej. moova-flex, ca-cp-dom
+  quoteId          String? // de la cotización del CHECKOUT (con calle y número)
+  agencyId         String?
+  supplierOrderId  Int? // pedidoId de SM
+  supplierStatus   String? // fulfillmentStatus crudo de SM (valores no documentados)
   supplierWarnings Json?
-  trackingCode    String?
-  dispatchedAt    DateTime?
+  trackingCode     String?
+  dispatchedAt     DateTime?
 
   // Club Tésera (Brai, 09/12): cuenta del cliente (opcional)
-  customerId      String?
-  customer        Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
-  needsAttention  Boolean       @default(false)
-  attentionNote   String?
-  trackingToken   String        @unique            // para /pedido/[code]?t=
+  needsAttention Boolean @default(false)
+  attentionNote  String?
+  trackingToken  String  @unique // para /pedido/[code]?t=
 
-  items           OrderItem[]
-  paymentEvents   PaymentEvent[]
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  items         OrderItem[]
+  paymentEvents PaymentEvent[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([status, createdAt])
   @@index([paymentDueAt])
@@ -300,9 +323,9 @@ model Order {
 /// (Brai, 10/12): guarda datos de entrega y el modo discreto, historial y avisos de stock.
 model Customer {
   id              String    @id @default(cuid())
-  email           String    @unique                  // en minúsculas
-  passwordHash    String                             // scrypt (src/lib/account/password.ts)
-  emailVerifiedAt DateTime?                          // los avisos por email piden el email verificado
+  email           String    @unique // en minúsculas
+  passwordHash    String // scrypt (src/lib/account/password.ts)
+  emailVerifiedAt DateTime? // los avisos por email piden el email verificado
   name            String?
   phone           String?
   // Datos de entrega guardados (opcionales)
@@ -314,14 +337,14 @@ model Customer {
   provinceId      Int?
   province        String?
   deliveryNotes   String?
-  discreet        Boolean   @default(false)          // modo discreto guardado en la cuenta
+  discreet        Boolean   @default(false) // modo discreto guardado en la cuenta
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  orders          Order[]
-  sessions        CustomerSession[]
-  tokens          CustomerToken[]
-  stockAlerts     StockAlert[]
+  orders      Order[]
+  sessions    CustomerSession[]
+  tokens      CustomerToken[]
+  stockAlerts StockAlert[]
 }
 
 /// Sesión de cliente: la cookie lleva un token aleatorio; acá solo su sha256.
@@ -358,7 +381,7 @@ model CustomerToken {
 /// Intentos fallidos de login y pedidos de restablecer (límite por email e IP). Claves hasheadas.
 model AuthAttempt {
   id        String   @id @default(cuid())
-  key       String                                   // sha256 de "email:…" o "ip:…"
+  key       String // sha256 de "email:…" o "ip:…"
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
@@ -385,9 +408,9 @@ model OrderItem {
   productId String
   product   Product           @relation(fields: [productId], references: [id])
   quantity  Int
-  unitPrice Int                                    // precio de lista al momento de la compra
+  unitPrice Int // precio de lista al momento de la compra
   source    FulfillmentSource
-  unitCost  Int?                                   // costo real al momento (para liquidación)
+  unitCost  Int? // costo real al momento (para liquidación)
 }
 
 // ── Pagos ─────────────────────────────────────────────────────────────
@@ -396,38 +419,38 @@ model PaymentEvent {
   id         String   @id @default(cuid())
   orderId    String
   order      Order    @relation(fields: [orderId], references: [id])
-  provider   String                                // MP | TRANSFER | ...
-  externalId String                                // payment.id
+  provider   String // MP | TRANSFER | ...
+  externalId String // payment.id
   status     String
   amount     Int?
   createdAt  DateTime @default(now())
 
-  @@unique([provider, externalId, status])         // idempotencia de webhooks
+  @@unique([provider, externalId, status]) // idempotencia de webhooks
 }
 
 // ── Operación ─────────────────────────────────────────────────────────
 
 model User {
-  id    String @id @default(cuid())
-  email String @unique
+  id    String  @id @default(cuid())
+  email String  @unique
   name  String?
   role  Role
 }
 
-model IntegrationLog {                             // SIN PII
-  id        String   @id @default(cuid())
-  service   String                                  // SM | MP | CRON
-  action    String
-  ok        Boolean
+model IntegrationLog {
+  id         String   @id @default(cuid())
+  service    String // SM | MP | CRON
+  action     String
+  ok         Boolean
   httpStatus Int?
-  orderCode String?
-  message   String?
-  createdAt DateTime @default(now())
+  orderCode  String?
+  message    String?
+  createdAt  DateTime @default(now())
 
   @@index([service, createdAt])
 }
 
-model SyncState {                                  // cursores de jobs (ej. sm.products.since)
+model SyncState {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
@@ -453,13 +476,13 @@ enum ExpenseCategory {
   OTRO
 }
 
-model Expense {                                   // gastos que bajan la ganancia del mes (panel → Costos)
+model Expense {
   id        String          @id @default(cuid())
   category  ExpenseCategory
-  amount    Int                                   // pesos
+  amount    Int // pesos
   note      String?
-  date      DateTime                              // mes en que cuenta (si es fijo: desde cuándo)
-  recurring Boolean         @default(false)       // se repite todos los meses hasta endedAt
+  date      DateTime // mes en que cuenta (si es fijo: desde cuándo)
+  recurring Boolean         @default(false) // se repite todos los meses hasta endedAt
   endedAt   DateTime?
   createdBy String?
   createdAt DateTime        @default(now())
