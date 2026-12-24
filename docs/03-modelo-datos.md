@@ -72,7 +72,7 @@ Un combo (Brai, 09/12) es un `Product` con filas en `ComboItem` (componente + ca
 
 ## Stock propio y ventas manuales
 
-Desde el 08/12 el stock propio no se vende en la tienda. Se controla en `/panel/stock` (entradas y conteos) y cada venta a conocidos se carga a mano (**Venta**, solo OWNER): crea un `ManualSale` (unidades, precio cobrado, último costo de entrada, nota sin PII) y un `StockMovement` SALE. Se ve aparte en `/panel/ventas` y no entra en el % del operador. Anularla borra la venta y devuelve las unidades (`RETURN`).
+Desde el 08/12 el stock propio no se vende en la tienda. Se controla en `/panel/stock` (entradas y conteos) y cada venta a conocidos se carga a mano (solo OWNER). Desde el 23/12 (Brai) una venta (`ManualSale`) tiene **uno o más productos** (`ManualSaleLine`: unidades, precio cobrado, último costo de entrada), un **cliente** opcional (`ManualClient`: nombre o apodo y teléfono opcional, solo del panel, nunca en logs ni auditoría; sin cliente = consumidor final), el **envío cobrado** (suma a lo cobrado, no a la ganancia) y una nota sin PII. Se carga desde `/panel/ventas` → Nueva venta (`recordManualSale`: una sola transacción; si un producto no alcanza no se registra nada) o desde Stock → Venta (un producto, consumidor final). Cada producto genera un `StockMovement` SALE. Se ve aparte en `/panel/ventas` y no entra en el % del operador. Anularla borra la venta entera y devuelve las unidades de cada producto (`RETURN`); el cliente queda.
 
 
 `LocalStock.quantity` se recalcula desde `StockMovement` (IN, SALE, ADJUST, RETURN). `unitCost` en IN incluye el envío prorrateado de la compra.
@@ -85,7 +85,7 @@ Cada compra a SM (Nota de Pedido, ver `12`) es un `RestockOrder` con sus líneas
 
 - Dropship: `precio − (Σ costoCliente×cant + 2.300 por pedido + envío cotizado absorbido) − comisión MP/ML` (0 en transferencia; se resta la bienvenida si se aplicó). **El cargo de acondicionamiento de SM es $2.300 por pedido** (corregido por SM el 25/11). Costo del pedido = `dropshipOrderCost(lines)` en `pricing.ts`.
 - **Regla de publicación:** el cargo fijo por pedido pesa más en pedidos de un solo producto barato. Definir un **pedido mínimo** o un margen mínimo por pedido (`config.minDropshipMarginPct`, lo define Brai). Brai, 04/12: los consumibles van por dropship sin pedido mínimo (el cargo por pedido no le afecta el margen). Cuantos más productos por pedido, mejor se diluye el cargo: sugiere subir el carrito mínimo en AMBA/Interior.
-- Venta manual de stock propio: `precio cobrado − último costo de entrada` (fuera de la liquidación del operador).
+- Venta manual de stock propio: `Σ (precio cobrado − último costo de entrada) × unidades` por producto; el envío cobrado no suma (fuera de la liquidación del operador).
 - Costos fijos mensuales: **abono de SM $50.000** (`config.fixedMonthlyCosts`). ⏳ Brai define si se descuenta **antes** de calcular el % del operador (supuesto del kit) o lo absorbe él.
 - Liquidación mensual: `ganancia de ventas − costos fijos` = ganancia neta; **% del operador (Eric) = `config.operatorProfitSharePct`, hoy 40 %**, y el resto es de Brai. Es un acuerdo transitorio (hasta que el negocio se estabilice): el % debe poder cambiar sin tocar código y la liquidación guarda el % vigente de cada mes. Los costos reales vienen de `unitCost` y `shippingCost`. El panel muestra también el **punto de equilibrio** del mes (cuánto margen falta para cubrir el abono).
 
