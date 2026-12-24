@@ -208,13 +208,50 @@
 .p-narrow {
   display: none;
 }
+/* Lo importante de cada fila, más grande; el dato secundario abajo y chico. */
+.p-table .p-big {
+  font-size: 16px;
+  font-weight: 700;
+}
+.p-table .p-sub {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.p-table .p-sub.p-narrow {
+  display: none;
+}
+.p-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.p-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.p-kpi span {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.p-kpi strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
 /* Celular: el precio actual va abajo del nombre para que los márgenes entren sin deslizar. */
 @media (max-width: 520px) {
   .p-wide {
     display: none;
   }
-  .p-narrow {
+  .p-narrow,
+  .p-table .p-sub.p-narrow {
     display: block;
+  }
+  .p-kpi strong {
+    font-size: 18px;
   }
   .p-table {
     min-width: 0;
