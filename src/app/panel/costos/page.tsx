@@ -151,8 +151,9 @@ async function Costs({ searchParams }: PageProps<"/panel/costos">) {
                 />
               </label>
               <input className="p-input" name="note" placeholder="Detalle (opcional)" />
-              <label className="p-check">
-                <input type="checkbox" name="recurring" /> Se repite todos los meses
+              <label className="flex items-center gap-3">
+                <input className="p-check" type="checkbox" name="recurring" /> Se repite todos los
+                meses
               </label>
               <button className="p-btn" type="submit">
                 Agregar
