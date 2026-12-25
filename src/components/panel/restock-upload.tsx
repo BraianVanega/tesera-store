@@ -132,8 +132,9 @@ export function RestockUpload() {
             </table>
           </div>
           {state.warnings?.length ? (
-            <label className="p-label" style={{ flexDirection: "row", gap: 8 }}>
-              <input type="checkbox" name="force" /> Cargar igual (revisé la Nota de Pedido)
+            <label className="flex items-center gap-3">
+              <input className="p-check" type="checkbox" name="force" /> Cargar igual (revisé la
+              Nota de Pedido)
             </label>
           ) : null}
         </>
