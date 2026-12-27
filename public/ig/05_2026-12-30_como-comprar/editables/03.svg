@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+<defs><radialGradient id="g" cx="50%" cy="28%" r="60%"><stop offset="0" stop-color="#5C1A2C" stop-opacity="0.7"/><stop offset="1" stop-color="#1D1311" stop-opacity="0"/></radialGradient></defs>
+<rect width="1080" height="1350" fill="#1D1311"/><rect width="1080" height="1350" fill="url(#g)"/>
+<circle cx="98" cy="108" r="6" fill="#EFE6DA"/><text x="116" y="116" font-family="Hanken Grotesk Medium" font-size="28" fill="#EFE6DA">cómo comprar</text>
+<rect x="882" y="78" width="108" height="56" rx="28.0" fill="none" stroke="#C2B5A8" stroke-width="2"/><text x="936.0" y="115.0" text-anchor="middle" font-family="Hanken Grotesk Medium" font-size="26" fill="#C2B5A8">3/5</text>
+<text x="90" y="826" font-family="Hanken Grotesk Medium" font-size="200" letter-spacing="-7.0" fill="#D9A27E">2. pagás</text><text x="94" y="912" font-family="Hanken Grotesk Medium" font-size="38" fill="#C2B5A8">Mercado Pago (tarjeta, cuotas o saldo),</text>
+<text x="94" y="963" font-family="Hanken Grotesk Medium" font-size="38" fill="#C2B5A8">transferencia con 10% off</text>
+<text x="94" y="1015" font-family="Hanken Grotesk Medium" font-size="38" fill="#C2B5A8">o efectivo en Rapipago y Pago Fácil.</text>
+<text x="90" y="1272" font-family="Marcellus" font-size="42" letter-spacing="8" fill="#EFE6DA">TÉSERA</text>
+<g transform="translate(901 1207) scale(0.9)">
+<path d="M2,50 L50,22 L54,42 L46,58 L50,78 Z M16,50 L29,43 L40,50 L29,57 Z" fill="#D9A27E" fill-rule="evenodd" stroke="#D9A27E" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M50,22 L98,50 L50,78 L46,58 L54,42 Z M60,50 L71,43 L84,50 L71,57 Z" fill="#8C2F3C" fill-rule="evenodd" stroke="#8C2F3C" stroke-width="0.6" stroke-linejoin="round"/></g>
+</svg>

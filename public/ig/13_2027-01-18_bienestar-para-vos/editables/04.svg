@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">
+<defs><radialGradient id="g" cx="50%" cy="28%" r="60%"><stop offset="0" stop-color="#E3A98A" stop-opacity="0.35"/><stop offset="1" stop-color="#F3F0EB" stop-opacity="0"/></radialGradient></defs>
+<rect width="1080" height="1350" fill="#F3F0EB"/><rect width="1080" height="1350" fill="url(#g)"/>
+<circle cx="98" cy="108" r="6" fill="#1B1512"/><text x="116" y="116" font-family="Hanken Grotesk Medium" font-size="28" fill="#1B1512">para vos</text>
+<rect x="882" y="78" width="108" height="56" rx="28.0" fill="none" stroke="#5C554E" stroke-width="2"/><text x="936.0" y="115.0" text-anchor="middle" font-family="Hanken Grotesk Medium" font-size="26" fill="#5C554E">4/4</text>
+<g transform="translate(675 185) scale(2.9)">
+<path d="M2,50 L50,22 L54,42 L46,58 L50,78 Z M16,50 L29,43 L40,50 L29,57 Z" fill="#5C1A2C" fill-rule="evenodd" stroke="#5C1A2C" stroke-width="0.6" stroke-linejoin="round"/>
+<path d="M50,22 L98,50 L50,78 L46,58 L54,42 Z M60,50 L71,43 L84,50 L71,57 Z" fill="#D9A27E" fill-rule="evenodd" stroke="#D9A27E" stroke-width="0.6" stroke-linejoin="round"/></g><text x="90" y="810" font-family="Hanken Grotesk Medium" font-size="132" letter-spacing="-4.6" fill="#1B1512">tu intimidad,</text>
+<text x="90" y="942" font-family="Hanken Grotesk Medium" font-size="132" letter-spacing="-4.6" fill="#5C1A2C">en privado.</text><text x="94" y="1028" font-family="Hanken Grotesk Medium" font-size="38" fill="#5C554E">seguinos para más.</text>
+<text x="90" y="1272" font-family="Marcellus" font-size="42" letter-spacing="8" fill="#1B1512">TÉSERA</text>
+<rect x="740" y="1226" width="250" height="64" rx="32.0" fill="#1B1512"/><text x="865.0" y="1268.0" text-anchor="middle" font-family="Hanken Grotesk SemiBold" font-size="28" fill="#F3F0EB">seguinos</text>
+</svg>
