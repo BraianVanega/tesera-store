@@ -121,6 +121,25 @@ describe.skipIf(!url)("SM ↔ base (integración)", () => {
     );
   });
 
+  it("stock: cuenta solo los cambios que se ven en la tienda", async () => {
+    const client = fakeClient();
+    await syncProducts({ db, client, log }, "full");
+    // Borradores: cambie lo que cambie, la tienda no los muestra.
+    await db.supplierOffer.updateMany({ where: { supplierSku: "ABC123" }, data: { stock: 0 } });
+    expect((await syncStock({ db, client, log })).visibleChanges).toBe(0);
+
+    const offer = await db.supplierOffer.findFirstOrThrow({ where: { supplierSku: "ABC123" } });
+    await db.product.update({ where: { id: offer.productId }, data: { published: true } });
+    // Publicado y con el mismo stock: nada que rearmar.
+    expect((await syncStock({ db, client, log })).visibleChanges).toBe(0);
+    // Publicado y vuelve a tener stock: las dos ofertas (dropship y stock) cuentan.
+    await db.supplierOffer.updateMany({ where: { supplierSku: "ABC123" }, data: { stock: 0 } });
+    expect((await syncStock({ db, client, log })).visibleChanges).toBe(2);
+    // 12 → 5 sigue "con stock": no cuenta.
+    await db.supplierOffer.updateMany({ where: { supplierSku: "ABC123" }, data: { stock: 5 } });
+    expect((await syncStock({ db, client, log })).visibleChanges).toBe(0);
+  });
+
   it("stock: error de SM no borra y queda registrado", async () => {
     const client = fakeClient();
     client.stockPage.mockRejectedValueOnce(new Error("timeout"));

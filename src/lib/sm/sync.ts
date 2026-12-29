@@ -136,6 +136,8 @@ export type StockSyncStats = {
   seen: number;
   updated: number;
   unknown: number;
+  /** Ofertas con un cambio que se ve en la tienda (ver syncStock). */
+  visibleChanges: number;
   complete: boolean;
   error?: string;
 };
@@ -143,7 +145,14 @@ export type StockSyncStats = {
 export async function syncStock(deps: Omit<SyncDeps, "images">): Promise<StockSyncStats> {
   const { db, client, log } = deps;
   const now = deps.now ?? new Date();
-  const stats: StockSyncStats = { pages: 0, seen: 0, updated: 0, unknown: 0, complete: false };
+  const stats: StockSyncStats = {
+    pages: 0,
+    seen: 0,
+    updated: 0,
+    unknown: 0,
+    visibleChanges: 0,
+    complete: false,
+  };
 
   try {
     for await (const items of pages<SmStockItem>((page) => client.stockPage(page))) {
@@ -152,14 +161,27 @@ export async function syncStock(deps: Omit<SyncDeps, "images">): Promise<StockSy
       // Una sola consulta por página: 200 updates sueltos en una transacción pasaban los 5 s
       // desde Vercel (09/12) y el stock quedaba vencido.
       const skus = items.map((i) => i.sku.trim());
-      const rows = await db.$queryRaw<{ sku: string }[]>`
+      // `visible`: cambió algo que la tienda muestra (con o sin stock, "últimas unidades") en un
+      // producto publicado o parte de un combo. Solo eso obliga a rearmar el catálogo (CPU, 29/12).
+      const rows = await db.$queryRaw<{ sku: string; visible: boolean }[]>`
         UPDATE "SupplierOffer" AS o
         SET "stock" = v.stock, "stockState" = v.state, "syncedAt" = ${now}
-        FROM unnest(${skus}::text[], ${items.map((i) => i.stock)}::int[],
-                    ${items.map((i) => i.estado)}::text[]) AS v(sku, stock, state)
-        WHERE o."supplier" = 'SM' AND o."supplierSku" = v.sku
-        RETURNING o."supplierSku" AS sku`;
+        FROM (
+          SELECT x."id", v.stock, v.state,
+            ((x."stock" > 0) IS DISTINCT FROM (v.stock > 0)
+              OR x."stockState" IS DISTINCT FROM v.state)
+            AND (p."published" OR EXISTS (
+              SELECT 1 FROM "ComboItem" c WHERE c."productId" = x."productId")) AS visible
+          FROM "SupplierOffer" x
+          JOIN "Product" p ON p."id" = x."productId"
+          JOIN unnest(${skus}::text[], ${items.map((i) => i.stock)}::int[],
+                      ${items.map((i) => i.estado)}::text[]) AS v(sku, stock, state)
+            ON x."supplier" = 'SM' AND x."supplierSku" = v.sku
+        ) AS v
+        WHERE o."id" = v."id"
+        RETURNING o."supplierSku" AS sku, v.visible AS visible`;
       const known = new Set(rows.map((r) => r.sku));
+      stats.visibleChanges += rows.filter((r) => r.visible).length;
       for (const sku of skus) {
         if (known.has(sku)) stats.updated++;
         else stats.unknown++; // SKU de SM que no importamos: se ignora
@@ -174,7 +196,8 @@ export async function syncStock(deps: Omit<SyncDeps, "images">): Promise<StockSy
     action: "sync.stock",
     ok: stats.complete,
     message:
-      `paginas=${stats.pages} vistos=${stats.seen} actualizados=${stats.updated} sinImportar=${stats.unknown}` +
+      `paginas=${stats.pages} vistos=${stats.seen} actualizados=${stats.updated} sinImportar=${stats.unknown} ` +
+      `visibles=${stats.visibleChanges}` +
       (stats.error ? ` error=${stats.error}` : ""),
   });
   return stats;
