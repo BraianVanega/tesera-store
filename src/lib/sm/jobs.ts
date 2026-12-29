@@ -20,7 +20,9 @@ export async function runProductSync(mode: "full" | "incremental") {
     { db: db(), client: requireSmClient(), log: integrationLogger(db()), images: BY_REFERENCE },
     mode,
   );
-  revalidateTag("catalog", "max");
+  // El completo (diario) rearma siempre: así un sync caído termina mostrando "sin stock"
+  // (config.sm.staleHours). El incremental, solo si SM trajo cambios.
+  if (mode === "full" || stats.seen > 0) revalidateTag("catalog", "max");
   return stats;
 }
 
@@ -30,7 +32,8 @@ export async function runStockSync() {
     client: requireSmClient(),
     log: integrationLogger(db()),
   });
-  revalidateTag("catalog", "max");
+  // Rearmar el catálogo cuesta CPU en cada página: solo si cambió algo que se ve (29/12).
+  if (stats.visibleChanges > 0) revalidateTag("catalog", "max");
   return stats;
 }
 

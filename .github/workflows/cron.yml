@@ -3,7 +3,7 @@ name: Crons
 # Vercel Hobby solo permite crons diarios: los diarios están en vercel.json (catálogo 03 h, stock
 # 06 h, pedidos 07 h y seguimiento de SM 18 h, hora argentina). Este workflow es un extra opcional.
 # Los frecuentes los dispara este workflow contra las mismas rutas, con el mismo CRON_SECRET:
-# cada hora, pedidos (vencer transferencias impagas, reintentar despachos) y stock de SM;
+# cada hora, pedidos (vencer transferencias impagas, reintentar despachos); cada 3 h, stock de SM;
 # cada 2 h, catálogo incremental y seguimiento de pedidos en SM.
 # Secrets del repo: CRON_BASE_URL (ej. https://tesera.com.ar) y CRON_SECRET.
 
@@ -27,9 +27,10 @@ jobs:
         if: env.BASE != '' && env.SECRET != ''
         run: |
           curl -fsS --max-time 300 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/orders-maintenance"
-      - name: Stock
+      - name: Stock, cada 3 h (29/12, para gastar menos CPU de Vercel)
         if: env.BASE != '' && env.SECRET != ''
         run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ $(( $(date -u +%-H) % 3 )) -ne 0 ]; then exit 0; fi
           curl -fsS --max-time 300 -H "Authorization: Bearer $SECRET" "$BASE/api/cron/sm-sync-stock"
       - name: Productos (incremental) y seguimiento, horas pares
         if: env.BASE != '' && env.SECRET != ''

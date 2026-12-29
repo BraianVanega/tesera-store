@@ -92,14 +92,14 @@ dispatch.ts   crea la orden en SM al pasar a PAID
 |---|---|---|
 | `syncProductsFull` (campañas, costos, fotos nuevas) | 1×/día, de madrugada | ~total/200 páginas (≈10) |
 | `syncProductsIncremental` (`desde = max(ultimaActualizacion)`) | cada 1–2 h | 1–2 |
-| `syncStock` (`/stock` paginado) | cada 30–60 min | ≈10 con catálogo de ~2000 SKU |
+| `syncStock` (`/stock` paginado) | cada 3 h (29/12) | ≈10 con catálogo de ~2000 SKU |
 
 Con ~2000 SKU, `/stock` completo son ≈10 páginas por corrida: a 30 min serían ~480/día. **Hasta saber el tope diario, empezar en 60 min** y que `client.ts` frene el sync cuando `Daily-Remaining` < 20 % (dejando margen para cotizaciones y pedidos, que tienen prioridad). Alternativa si el tope es bajo: `/stock/{sku}` solo de los ~50 SKUs que vendemos.
 
 ### Reglas
 
 1. Credenciales en env: `SM_API_BASE_URL`, `SM_API_KEY`. Nunca en cliente.
-2. Upsert de ofertas por `[supplier, supplierSku, mode]` con `syncedAt = now`. Si el sync falla **no borrar**: alertar; una oferta con `syncedAt` mayor a `SM_STALE_HOURS` se trata como sin stock.
+2. Upsert de ofertas por `[supplier, supplierSku, mode]` con `syncedAt = now`. El caché del catálogo se rearma solo si cambió algo que se ve (con/sin stock o "últimas unidades" de un producto publicado o parte de un combo; `visibleChanges`) y siempre en el sync completo diario: rearmarlo cada hora gastaba la CPU de Vercel (29/12). Si el sync falla **no borrar**: alertar; una oferta con `syncedAt` mayor a `SM_STALE_HOURS` se trata como sin stock.
 3. Catálogo nuestro (curado ~50 productos, textos de marca) y datos de SM (costo, stock, fotos) están separados: `Product` ↔ `SupplierOffer` por `supplierSku`. Un script `scripts/import-sm-catalog.ts` crea borradores de `Product` para que Brai/Eric elijan cuáles publicar.
 4. `Product.price` (Brai, 18/12): el **mayor** entre `precioSugeridoPublico` y `costo × (1 + margen) × 1,05` (margen por categoría o por producto: `PricingRule`, `config.listPrice`), redondeado al número terminado en 90 más cercano (`smListPrice`). El costo de SM ronda el 40–55 % del sugerido, así que casi siempre gana el sugerido. El precio fijo (`fixedPrice`) gana sobre todo. Los precios se recalculan al aplicar márgenes en el panel (no en el sync).
 5. **Despacho** (`dispatch.ts`): al `PAID`, revalidar stock → armar el body con el `quoteId` del checkout → `POST /orders` con `externalOrderId = order.code` → guardar `supplierOrderId`, `warnings`, `dispatchedAt`. Si hay warning de stock o de recálculo de envío, marcar `Order.needsAttention = true` para que se vea en el panel.
